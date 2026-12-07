@@ -1,0 +1,32 @@
+# Plano de implementação — MediaFlow
+
+## Arquitetura
+Flutter Material 3; Riverpod para estado (decisão técnica inicial); domínio puro Dart; SQLite local com migrações e transações; adapters para yt-dlp, FFmpeg/FFprobe e Deno. Inno Setup proposto para Windows. Bibliotecas e versões deverão ser confirmadas antes de fixar dependências; não usar versões inventadas.
+
+Estrutura planejada: lib/core, lib/domain, lib/data, lib/services, lib/features/{home,playlists,downloads,history,settings}, lib/widgets; test, integration_test, assets, docs, scripts, windows. Separar interface de subprocessos e filesystem. Usar diretórios de dados por usuário e opção portátil explícita; staging no volume de destino quando necessário para publicação atômica.
+
+## Persistência
+Entidades: videos (youtube_id), playlists (playlist_id), playlist_items (playlist, posição, vídeo), jobs, artifacts, subtitles, settings, schema_migrations. Permitir repetição de um vídeo em posições diferentes. Índice de job ativo por identidade/perfil/destino; histórico de tentativas separado. Caminhos Windows normalizados sem perder caminho de exibição; detectar colisões inclusive case-insensitive. Transação para estado e artefato final, reconciliação no reinício para falhas entre filesystem e SQLite. Guardar apenas referência/configuração de autenticação, nunca conteúdo de cookies.
+
+## Pipeline
+1. Validar link/destino, consultar metadados JSON sem baixar mídia, apresentar seleção.
+2. Congelar seleção e perfil de saída, resolver pasta, verificar histórico e conflitos.
+3. Registrar tarefas; agendar limites separados de download/conversão.
+4. Baixar em staging usando subprocesso sem shell; capturar progresso estruturado quando suportado; saída UTF-8; tratar streams e cancelamento de árvore no Windows.
+5. Unificar/remux/recodificar com FFmpeg; processar metadados e legendas opcionais; FFprobe valida contêiner, streams e propriedades.
+6. Publicar destino sem substituir não autorizado; concluir registro; limpar temporários só após validação. Em falha manter origem recuperável.
+7. Reconciliar tarefas interrompidas; não repetir automaticamente falha de autenticação ou bloqueio de acesso.
+
+## Fases
+- P00: documentação/identidade, baseline Git.
+- P01: bootstrap Flutter Windows, tema, navegação, configuração, CI.
+- P02: SQLite, migrações, processos, diagnóstico e simuladores.
+- P03: consulta de vídeo e playlist, seleção, nomes, duplicidade e conflitos.
+- P04: download e conversão MP4/MP3, validação, metadados.
+- P05: legendas, fila persistente, cancelamento, histórico e reutilização.
+- P06: autenticação opcional, classificação de erros, logs, atualizações verificadas.
+- P07: clipboard opt-in, bandeja/notificação, acessibilidade e acabamento.
+- P08: testes integrados Windows, instalador/portátil, licenças e homologação.
+
+## Gates
+Cada fase exige testes relevantes, documentação e evidência. CI com format/analyze/test e build Windows quando runner disponível. Testes externos separados dos determinísticos; usar mídia própria ou autorizada. P08 exige execução em Windows real e nenhum problema crítico aberto. Escopo funcional não muda sem aprovação.

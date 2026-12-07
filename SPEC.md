@@ -1,0 +1,38 @@
+# MediaFlow — Especificação funcional v1.0.0
+Status: escopo aprovado; detalhes técnicos sujeitos à validação. Data: 06/12/2026 (Brasil).
+
+## R01 — Plataforma e UX
+Windows x64, Flutter Desktop/Dart, pt-BR, Material 3, tema claro/escuro/sistema. Navegação: Início, Playlists, Downloads, Histórico, Configurações. Identidade aprovada em docs/identity/IDENTITY.md. Aplicativo gratuito sem anúncios/assinatura; distribuição portátil e instalador. Sem servidor obrigatório.
+
+## R02 — Entrada e consulta
+Colar um ou vários links YouTube, detectar links copiados mediante configuração de monitoramento da área de transferência, sem enviar conteúdo não relacionado. Consultar título, canal, miniatura, duração e formatos quando disponíveis. Distinguir vídeo individual, playlist e link com vídeo + playlist (oferecer escolha). Nenhum download antes de confirmação. Mostrar metadados ausentes explicitamente.
+
+## R03 — Playlists
+Consultar itens antes do download; exibir título, posição original, duração/miniatura quando disponível e estado. Seleção individual, marcar/desmarcar todos, inverter, pesquisar e selecionar somente novos. Manter seleção ao filtrar. Permitir qualidade e legendas por item além da configuração global. Criar pasta com título original da playlist ao iniciar os selecionados; nome editável quando necessário. Preservar posição internamente, nunca no nome. Itens privados/excluídos/indisponíveis não impedem os demais, salvo bloqueio global de acesso.
+
+## R04 — Vídeo
+MP4 final. Original = maior resolução disponível; alta até 1080p, média até 720p, baixa até 480p; não ampliar artificialmente. Preferir H.264/AAC para compatibilidade, remux sem perda quando compatível; recodificar quando necessário. Original significa resolução máxima, não necessariamente bytes/codec originais. Exibir resolução real e avisar sobre fallback. Baixar primeiro, depois unificar/converter localmente; validar com FFprobe antes de concluir.
+
+## R05 — Áudio
+Baixar apenas faixa de áudio quando disponível; MP3 final em 320/192/128 kbps ou taxa personalizada válida. Não prometer melhora de qualidade pela conversão. Adicionar título, artista quando identificável, capa quando disponível; metadados MP4 disponíveis preservados quando viável. Falhas em metadados opcionais devem ser reportadas sem corromper mídia.
+
+## R06 — Legendas opcionais
+Desativadas por padrão. Consultar idiomas e disponibilidade; português preferencial, inglês/espanhol e outros idiomas disponíveis. Preferir oficiais; permitir automáticas como alternativa. SRT padrão, VTT opcional. Arquivo separado, incorporado ao MP4 como faixa selecionável ou ambos; jamais gravar na imagem por padrão. Permitir baixar somente legendas, inclusive depois de concluir mídia ou no modo MP3 (separadas). Para MP4, converter faixa de legenda a codec compatível quando necessário. Ausência/falha de legenda não bloqueia mídia; mostrar aviso e permitir tentar novamente somente a legenda. Registrar por vídeo, idioma, origem, formato, destino e modo.
+
+## R07 — Arquivos e pastas
+Vídeo individual diretamente no destino; playlist em subpasta com título original. Nome final = título original + .mp4 ou .mp3. Sem número, ID, nome de canal ou qualidade adicionados. Preservar Unicode e espaços; tratar somente incompatibilidades Windows (caracteres inválidos, nomes reservados, pontos/espaços finais e limites de caminho). Legenda separada: título + código de idioma + extensão. Nunca usar metadados como caminho sem sanitização e contenção no diretório escolhido. Para colisões de nomes, oferecer substituir, ignorar ou renomear explicitamente; não sobrescrever por padrão. Não gerar sufixos automáticos de mídia sem autorização. Destino de playlist com mesmo título mas ID diferente: detectar e pedir decisão. Gravar em staging, validar e publicar sem sobrescrita silenciosa. Remover temporários apenas após êxito; preservar mídia original em caso de falha, e permitir manter original.
+
+## R08 — SQLite e duplicidade
+Guardar youtube_id (não no nome do arquivo), playlist_id, título, posição, formato, qualidade solicitada, resolução/bitrate efetivos, caminho, tamanho, status, datas e dados de legenda. Identificar downloads por ID + perfil de saída + destino normalizado; perfil inclui qualidade/bitrate e outros parâmetros relevantes. Conferir existência e validade do arquivo final antes de ignorar. MP3/MP4 e qualidades distintas são permitidos, sujeitos a conflito de nome. Se arquivo excluído ou falha anterior, permitir novo download. Título alterado não muda identidade. Outra playlist: oferecer cópia de arquivo válido existente, sem novo download; verificar conflito/destino. Impedir duplicidade ativa concorrente e manter histórico persistente.
+
+## R09 — Fila e execução
+Fila persistente com progresso individual e geral, velocidade, ETA quando conhecido, fases de consulta, download, unificação, conversão, validação, sucesso, erro, cancelamento, indisponível e pausa. Downloads simultâneos configuráveis 1–5 (padrão 1); conversões simultâneas configuráveis (padrão 1). Pausar fila, cancelar item ou lote, repetir item com erro, retomar quando suportado. Se aplicativo encerrar, persistir fila e reconciliar tarefas interrompidas no próximo início. Erro isolado não impede demais; bloqueios globais pausam fila. Notificar término e permitir minimizar na bandeja. Abrir arquivo/pasta, histórico, pesquisar e filtrar.
+
+## R10 — Autenticação e acesso
+Padrão sem autenticação. Modos mutuamente exclusivos: sem autenticação, navegador/perfil explicitamente autorizado, arquivo cookies.txt fornecido pelo usuário. Não pedir senha Google; não misturar parâmetros nem armazenar conteúdo de cookies no SQLite/logs. Configurar/testar acesso de forma explícita; mostrar limitações dos navegadores. Erros de sessão expirada ou verificação de robô pausam fila sem retry automático; orientar acesso oficial e só retomar por ação do usuário se permitido. Não contornar CAPTCHA, restrições ou proteções de navegador. HTTP 429 pausa solicitações; respeitar limites. Informar riscos de uso de conta. Uso somente para conteúdo autorizado.
+
+## R11 — Diagnóstico, manutenção e segurança
+Diagnosticar versões e presença de yt-dlp, FFmpeg, FFprobe, Deno, acesso, disco e permissão de destino. Classificar erros e preservar evidência sanitizada. Defaults conservadores: 2 fragmentos, sem limitação de velocidade forçada e sem throttled-rate; até 3 novas tentativas de falhas transitórias, com espera limitada. Sem retry automático para autenticação. Atualização independente de componentes e aplicativo via fontes oficiais, integridade verificável, teste e rollback; sem atualizar durante tarefa ativa. Logs em português com detalhe técnico sanitizado, exportar/copiar/limpar. Não expor cookies, tokens ou URLs sensíveis. Não versionar dados privados, binários ou mídia.
+
+## R12 — Distribuição e aceite
+Instalador e portátil Windows x64, dependências resolvidas de forma explícita. Revisar licenças dos componentes e disponibilidade comercial do nome antes de distribuir. Testar build Windows, instalador, conversões, recuperação, legendas, UX e acesso com conteúdo autorizado. Nenhuma promessa de funcionamento irrestrito no YouTube.
