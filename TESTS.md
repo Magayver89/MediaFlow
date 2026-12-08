@@ -76,5 +76,7 @@ O aceite da interface da P01 cobre o escopo de T21. Em T22, foram verificados o 
 | Integração P02 | 8/8. Argumentos e Unicode, streams volumosos, erros de início, timeout, cancelamento concorrente, limpeza de filhos e encerramento do proprietário, armazenamento e SQLite do pacote. |
 | ICO | 1/1. SHA-256 idêntico ao aprovado na P01. |
 | Motores reais | 4/4 comandos de versão passaram com binários verificados por SHA-256. |
+| Build Windows Release | PASS. Aplicativo, auxiliar e DLLs nativas conferidos como PE x64. |
+| GitHub Actions Windows x64 | SUCCESS. Build, suíte nativa e pacote Release com 16 arquivos, incluindo o manifesto. |
 
 A P02 cobre a infraestrutura de T08 e T18. A publicação e recuperação de mídia de T08 dependem das fases posteriores. [Relatório da P02](docs/evidence/p02-infrastructure/REPORT.md).

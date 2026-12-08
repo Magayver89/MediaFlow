@@ -1,0 +1,209 @@
+{
+  "formatVersion": 1,
+  "algorithm": "SHA-256",
+  "evidenceTextEncoding": "UTF-8 LF",
+  "implementationCommit": "24d6a822bb7f0afe16a1a165088c007ca370cc9a",
+  "sqlite": {
+    "sqliteVersion": "3.53.4",
+    "schemaVersion": 1,
+    "journalMode": "wal",
+    "busyTimeoutMs": 3000,
+    "foreignKeys": 1
+  },
+  "officialEngineAssets": [
+    {
+      "release": "https://github.com/yt-dlp/yt-dlp/releases/tag/2026.12.06",
+      "asset": "yt-dlp.exe",
+      "archiveSha256": "ac8abef21e2c2a6a341cff7969b05497aad40390b22beb5ab1bd1cdcf8792df5",
+      "executables": [
+        {
+          "name": "yt-dlp.exe",
+          "sha256": "ac8abef21e2c2a6a341cff7969b05497aad40390b22beb5ab1bd1cdcf8792df5"
+        }
+      ]
+    },
+    {
+      "release": "https://github.com/GyanD/codexffmpeg/releases/tag/9.1",
+      "asset": "ffmpeg-9.1-essentials_build.zip",
+      "archiveSha256": "b9bbbb3acece000cbeec994f856649354e52c773807841e78908374b24d658fd",
+      "executables": [
+        {
+          "name": "ffmpeg.exe",
+          "sha256": "ed8f66cb877087a96f5bbb40a2944f0e764f2ad8870d5cb647360d912e62bc07"
+        },
+        {
+          "name": "ffprobe.exe",
+          "sha256": "df0199f606faa88e9ad192732a7c3987acfb647663534c297772e17730611a08"
+        }
+      ]
+    },
+    {
+      "release": "https://github.com/denoland/deno/releases/tag/v2.9.8",
+      "asset": "deno-x86_64-pc-windows-msvc.zip",
+      "archiveSha256": "cba84b26e0df5ae7f74fc66b86a95b866872a86292ebd84fa1e959927edd93bf",
+      "executables": [
+        {
+          "name": "deno.exe",
+          "sha256": "924397800533d3eb0ed0c889b20ad70e18b970d93acd8135bc043f425e528266"
+        }
+      ]
+    }
+  ],
+  "engineVersionProbes": [
+    {
+      "engine": "yt-dlp",
+      "state": "available",
+      "version": "2026.12.06"
+    },
+    {
+      "engine": "ffmpeg",
+      "state": "available",
+      "version": "9.1-essentials_build-www.gyan.dev"
+    },
+    {
+      "engine": "ffprobe",
+      "state": "available",
+      "version": "9.1-essentials_build-www.gyan.dev"
+    },
+    {
+      "engine": "Deno",
+      "state": "available",
+      "version": "2.9.8"
+    }
+  ],
+  "localRelease": {
+    "algorithm": "SHA-256",
+    "commit": "24d6a822bb7f0afe16a1a165088c007ca370cc9a",
+    "files": [
+      {
+        "path": "data/app.so",
+        "bytes": 6603664,
+        "sha256": "28606BD1E22571223CB98DF7936F21FD73E3F4222B6F74F1D2F922581A6A0C35"
+      },
+      {
+        "path": "data/flutter_assets/AssetManifest.bin",
+        "bytes": 174,
+        "sha256": "95C932846048ABAF939829D68CF863353C5871E075904800DE08E5CEA55A335A"
+      },
+      {
+        "path": "data/flutter_assets/assets/logos/mediaflow.svg",
+        "bytes": 606,
+        "sha256": "7F8165B26EB92B1253D652424E8E74871988935A5E0930559363457DC3EEB652"
+      },
+      {
+        "path": "data/flutter_assets/FontManifest.json",
+        "bytes": 82,
+        "sha256": "28B1EB2B3D2E1AD60B8C8B0F9100B1CCBF492F7FA97F5BEBB51EA97E73926E7D"
+      },
+      {
+        "path": "data/flutter_assets/fonts/MaterialIcons-Regular.otf",
+        "bytes": 1645184,
+        "sha256": "D9865B671A09D683D13A863089D8825E0F61A37696CE5D7D448BC8023AA62453"
+      },
+      {
+        "path": "data/flutter_assets/NativeAssetsManifest.json",
+        "bytes": 131,
+        "sha256": "4AC70F7D67ABB2FFC105D2CABFDEE68C9AA138D132107E5BE4949C539F7CE379"
+      },
+      {
+        "path": "data/flutter_assets/NOTICES.Z",
+        "bytes": 105081,
+        "sha256": "8C0A1EE103A7A41AA7A2156860FD61A84219F309C7ACAC401AEEC32A7CBE91D6"
+      },
+      {
+        "path": "data/flutter_assets/packages/material_ui/shaders/ink_sparkle.frag",
+        "bytes": 21856,
+        "sha256": "1FE8436A743884CB65078FE8C7B38E18F5365F2A2961270916F426FD13C604AF"
+      },
+      {
+        "path": "data/flutter_assets/shaders/ink_sparkle.frag",
+        "bytes": 21856,
+        "sha256": "1FE8436A743884CB65078FE8C7B38E18F5365F2A2961270916F426FD13C604AF"
+      },
+      {
+        "path": "data/flutter_assets/shaders/stretch_effect.frag",
+        "bytes": 17624,
+        "sha256": "62A899FF4E168AC6CA888CE7C2F40E5D3FBF8CA20A1C3DED781A116A6D7907E2"
+      },
+      {
+        "path": "data/icudtl.dat",
+        "bytes": 862304,
+        "sha256": "998367809A821D595928089C197B3F7959F0420F81F79D4D0DAEE53378492ED5"
+      },
+      {
+        "path": "flutter_windows.dll",
+        "bytes": 21284352,
+        "sha256": "3168C546AEB0B0E6A77ABC97E0DE95B45D13ADA150FAAAD6DE75E79ACAF3B050"
+      },
+      {
+        "path": "MediaFlow.exe",
+        "bytes": 132608,
+        "sha256": "C663608188DCD7EF94E880DC3686664050C6BF319210D9DA13D0385322498907"
+      },
+      {
+        "path": "MediaFlowProcessHost.exe",
+        "bytes": 19968,
+        "sha256": "FA917903DEBDC45CB1AC8A5CC9E2C51C79CAA4CA3EAE0A4229EABDD1A2173EB3"
+      },
+      {
+        "path": "sqlite3.dll",
+        "bytes": 1709056,
+        "sha256": "2BF39F2AADAFDC59A90B260F582A8FCCEBC5B89EB94175FDBAA9148C1E1F084D"
+      }
+    ]
+  },
+  "evidenceFiles": [
+    {
+      "path": "docs/evidence/p02-infrastructure/REPORT.md",
+      "bytes": 5167,
+      "sha256": "645427FACCF70F666EE21182327DC21CD889A6F5B750C4EB22637789A3F71373"
+    },
+    {
+      "path": "docs/decisions/0002-sqlite-and-data-directories.md",
+      "bytes": 3200,
+      "sha256": "793F68497BE8662FB40717C656A3F0A28AB0F41212876A148EE308CC23D89077"
+    },
+    {
+      "path": "docs/decisions/0003-windows-process-runner.md",
+      "bytes": 1627,
+      "sha256": "79A65DDC312CA313B39BAE649F7967E587B706968CF22ECE612AAE6308700D76"
+    },
+    {
+      "path": "docs/decisions/0004-engine-discovery-and-diagnostics.md",
+      "bytes": 2229,
+      "sha256": "CE4D8DE26CED9DE05A22A99E6EEC96F0AE783609C721A7B727DAE363E0686FDC"
+    },
+    {
+      "path": "lib/data/sqlite/schema.dart",
+      "bytes": 3690,
+      "sha256": "8A53C91FAA540E397B29BD99E231DE3767DDF3BB5E5BDE300A46E211AF580B2E"
+    },
+    {
+      "path": "pubspec.lock",
+      "bytes": 14959,
+      "sha256": "F5AD30A7A2BDB50F7ECB5F02543FD6BF5ED4C25D4F0614B7EDD46ED67D7EEA6B"
+    },
+    {
+      "path": ".github/workflows/p01-windows.yml",
+      "bytes": 3273,
+      "sha256": "0777717F5E87260D07EACDD14324FB3A7ECEECE88C7607C6B9E3085042907FD6"
+    }
+  ],
+  "generatedWindowsIcon": {
+    "path": "windows/runner/resources/app_icon.ico",
+    "bytes": 39331,
+    "sha256": "42C31D8E1C435F9F1654D6D6AF04AF55E43761DBD33A2D21B2F3366240BFEB6E"
+  },
+  "githubActionsArtifact": {
+    "name": "MediaFlow-Windows-x64-P02",
+    "workflowRunId": 47984327240,
+    "artifactId": 16133783170,
+    "commit": "24d6a822bb7f0afe16a1a165088c007ca370cc9a",
+    "url": "https://github.com/Magayver89/MediaFlow/actions/runs/47984327240/artifacts/16133783170",
+    "archiveBytes": 13828336,
+    "archiveSha256": "45C08F39AEFC187FF9993E2FD253D206C6975483231603340795886742A599D6",
+    "digestSource": "GitHub Actions upload-artifact log",
+    "uploadedFiles": 16,
+    "internalManifest": "SHA256.json"
+  }
+}

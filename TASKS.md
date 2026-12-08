@@ -8,11 +8,11 @@
 
 Consulte o [aceite da P01-R1](docs/evidence/p01-r1-native-validation/ACCEPTANCE.md).
 
-- [ ] P02-T01 SQLite, migrações, índices e repositórios; persistência e recuperação.
-- [ ] P02-T02 ProcessRunner Windows, stdout/stderr, UTF-8, timeout, cancelamento, mocks.
-- [ ] P02-T03 Descoberta e diagnóstico de motores, espaço e permissões.
+- [x] P02-T01 SQLite, migrações, índices e repositórios; persistência e recuperação.
+- [x] P02-T02 ProcessRunner Windows, stdout/stderr, UTF-8, timeout, cancelamento, mocks.
+- [x] P02-T03 Descoberta e diagnóstico de motores, espaço e permissões.
 
-A infraestrutura da P02 foi implementada e validada localmente. A fase está em validação remota. Consulte o [relatório da P02](docs/evidence/p02-infrastructure/REPORT.md).
+**P02 READY FOR REVIEW.** O início da P03 depende da revisão e aprovação formal da P02. Consulte o [relatório da P02](docs/evidence/p02-infrastructure/REPORT.md).
 
 - [ ] P03-T01 Validar links, consulta individual/playlist, escolha em link misto.
 - [ ] P03-T02 Lista pesquisável, seleção, somente novos, opções globais/individuais.

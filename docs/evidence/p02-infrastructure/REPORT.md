@@ -1,5 +1,7 @@
 # MediaFlow — Evidências da P02
 
+**P02 READY FOR REVIEW**
+
 Validação em 08/12/2026 a partir de `638606ab24e065532e56711d3b8bb366c907cc96`, com Flutter 3.44.0, Dart 3.12.0 e Visual Studio Community 2026 no Windows 11 x64. O escopo é infraestrutura, persistência, processos externos e diagnóstico em Configurações.
 
 ## Dependências e esquema
@@ -28,7 +30,7 @@ Dependências diretas da P02 fixadas em `sqlite3` 3.5.2, `ffi` 2.2.0 e `path` 1.
 | `dart format --output=none --set-exit-if-changed lib test integration_test scripts` | 42 arquivos conferidos. |
 | `flutter analyze --no-pub` | PASS. Nenhuma ocorrência. |
 | `flutter test --no-pub --reporter expanded` | 27 testes passaram na execução local. Os 11 testes da P01 integram esse total. |
-| `flutter test --no-pub scripts/generate_windows_icon_test.dart` | PASS 1/1. O ICO mantém o SHA-256 `42C31D8E1C435F9F1654D6D6AF04AF55E43761DBD33A2D21B2F3366240BFEB6E` da P01. |
+| `flutter test --no-pub scripts/generate_windows_icon_test.dart` | PASS 1/1. O ICO mantém o SHA-256 `42C31D8E1C435F9F1654D6D6AF04AF55E43761DBD33A2D21B2F3366240BFEB6E` da P01. A leitura dos recursos PE do Release confirmou os nove quadros incorporados. |
 | `flutter test --no-pub -d windows integration_test` | PASS 9/9. A regressão P01 e oito cenários P02 passaram, incluindo encerramento da árvore por cancelamento, saída natural e morte do proprietário, e diagnóstico com SQLite do pacote. |
 | `flutter build windows --no-pub` | PASS. Build Release gerado e cabeçalhos PE x64 verificados no aplicativo, no host de processos, na DLL Flutter e na DLL SQLite. |
 
@@ -47,6 +49,10 @@ Os arquivos de origem foram verificados com SHA-256 fornecido pelos releases ofi
 
 ## GitHub Actions e artefato
 
-O workflow Windows x64 compila e verifica o pacote, executa a suíte nativa e publica `MediaFlow-Windows-x64-P02` com o manifesto do próprio build. A execução remota será vinculada após a validação.
+O GitHub Actions concluiu com **Success** no commit de implementação `24d6a822bb7f0afe16a1a165088c007ca370cc9a`. O job executou o build Windows, os testes Flutter, o gerador do ICO e a integração nativa, e publicou o pacote Release. [Execução Windows x64](https://github.com/Magayver89/MediaFlow/actions/runs/47984327240)
+
+O artefato contém 16 arquivos, incluindo o `SHA256.json` gerado pelo CI. O log de upload registrou 13.828.336 bytes no ZIP e digest `45C08F39AEFC187FF9993E2FD253D206C6975483231603340795886742A599D6`. [Artefato MediaFlow-Windows-x64-P02](https://github.com/Magayver89/MediaFlow/actions/runs/47984327240/artifacts/16133783170)
+
+O [manifesto das evidências](SHA256.json) identifica o pacote hospedado pelo digest do GitHub e lista os hashes dos 15 arquivos do Release local, dos binários de teste de origem oficial e dos documentos e configurações relevantes.
 
 O início da P03 depende de revisão e aprovação formal da P02.

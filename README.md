@@ -10,7 +10,7 @@ Aplicativo desktop Windows x64 em Flutter/Dart para download autorizado, convers
 
 **P01-R1 APPROVED — READY FOR P02.** A estrutura inicial foi homologada pelo proprietário em Windows x64. Consulte o [aceite da P01-R1](docs/evidence/p01-r1-native-validation/ACCEPTANCE.md).
 
-A autorização da P02 foi recebida e a infraestrutura está em validação. Consulte as [evidências da P02](docs/evidence/p02-infrastructure/REPORT.md).
+**P02 READY FOR REVIEW.** A infraestrutura foi validada localmente e no GitHub Actions. Consulte o [relatório da P02](docs/evidence/p02-infrastructure/REPORT.md) e o [manifesto SHA-256](docs/evidence/p02-infrastructure/SHA256.json).
 
 ## Desenvolvimento no Windows x64
 

@@ -34,4 +34,4 @@
 - O pin `sqlite3` 3.5.2 mantém compatibilidade com `meta` 1.18.0 do Flutter 3.44.0. O SQLite reportou 3.53.4. Migração 1 usa WAL, chaves estrangeiras e índice parcial único para duplicidade ativa. [SQLite e diretórios de dados](docs/decisions/0002-sqlite-and-data-directories.md)
 - O host Windows instala processos no Job Object a partir da criação e acompanha o aplicativo pai. [Execução de processos](docs/decisions/0003-windows-process-runner.md)
 - Testes de versão confirmaram yt-dlp 2026.12.06, FFmpeg e FFprobe 9.1 Essentials e Deno 2.9.8. Os motores são externos ao pacote. [Descoberta e licenças](docs/decisions/0004-engine-discovery-and-diagnostics.md)
-- A próxima fase depende da revisão e aprovação formal da P02. [Evidências](docs/evidence/p02-infrastructure/REPORT.md)
+- **P02 READY FOR REVIEW.** O GitHub Actions validou o commit de implementação e publicou o pacote Release. A próxima fase depende da revisão e aprovação formal da P02. [Evidências](docs/evidence/p02-infrastructure/REPORT.md)
