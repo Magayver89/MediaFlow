@@ -1,0 +1,382 @@
+import 'dart:convert';
+import 'dart:isolate';
+
+import 'package:path/path.dart' as p;
+
+import '../../core/windows_path.dart';
+import '../../domain/catalog/metadata.dart';
+import '../../domain/catalog/youtube_link.dart';
+import '../../domain/infrastructure/infrastructure_settings.dart';
+import '../engines/engine_manager.dart';
+import '../process/process_runner.dart';
+
+enum QueryProblem {
+  missingEngine,
+  start,
+  timeout,
+  cancelled,
+  videoUnavailable,
+  playlistUnavailable,
+  network,
+  rateLimit,
+  authentication,
+  robot,
+  invalidJson,
+  incomplete,
+  limit,
+  engine,
+}
+
+final class QueryFailure implements Exception {
+  const QueryFailure(this.problem);
+  final QueryProblem problem;
+}
+
+abstract interface class MetadataService {
+  Future<CatalogResult> query(
+    YoutubeLink link,
+    QueryKind kind,
+    ProcessCancellation cancellation,
+  );
+}
+
+final class YoutubeMetadataService implements MetadataService {
+  YoutubeMetadataService(
+    this._settings,
+    this._engines,
+    this._runner, {
+    this.timeout = const Duration(minutes: 2),
+    this.maxOutputBytes = 24 * 1024 * 1024,
+    this.maxItems = 20000,
+  });
+
+  final InfrastructureSettingsRepository _settings;
+  final EngineManager _engines;
+  final ProcessRunner _runner;
+  final Duration timeout;
+  final int maxOutputBytes;
+  final int maxItems;
+
+  @override
+  Future<CatalogResult> query(
+    YoutubeLink link,
+    QueryKind kind,
+    ProcessCancellation cancellation,
+  ) async {
+    final target = link.target(kind);
+    final settings = await _settings.load();
+    final engine = await _engines.resolveEngine(EngineKind.ytDlp, settings);
+    if (cancellation.isCancelled) {
+      throw const QueryFailure(QueryProblem.cancelled);
+    }
+    final executable = engine.executable;
+    if (executable == null) {
+      throw QueryFailure(
+        engine.state == EngineState.missing
+            ? QueryProblem.missingEngine
+            : QueryProblem.start,
+      );
+    }
+    final deno = kind == QueryKind.video
+        ? (await _engines.resolveEngine(EngineKind.deno, settings)).executable
+        : null;
+    final output = StringBuffer();
+    final diagnostic = StringBuffer();
+    final stop = ProcessCancellation();
+    final unsubscribe = cancellation.listen(stop.cancel);
+    var bytes = 0;
+    var overflow = false;
+    var malformed = false;
+    final ProcessReport report;
+    try {
+      report = await _runner.run(
+        ProcessRequest(
+          executable: executable,
+          workingDirectory: WindowsPath.parse(
+            p.windows.dirname(executable.value),
+            localOnly: true,
+          ),
+          timeout: timeout,
+          outputLimit: 0,
+          arguments: [
+            '--ignore-config',
+            '--no-plugin-dirs',
+            '--no-remote-components',
+            '--no-js-runtimes',
+            if (deno != null) ...['--js-runtimes', 'deno:${deno.value}'],
+            '--no-cache-dir',
+            '--encoding',
+            'utf-8',
+            '--no-color',
+            '--skip-download',
+            '--simulate',
+            '--dump-single-json',
+            '--retries',
+            '0',
+            '--extractor-retries',
+            '0',
+            '--socket-timeout',
+            '20',
+            if (kind == QueryKind.playlist) ...[
+              '--yes-playlist',
+              '--flat-playlist',
+            ] else
+              '--no-playlist',
+            '--',
+            target.toString(),
+          ],
+        ),
+        cancellation: stop,
+        onOutput: (chunk) {
+          if (chunk.channel == OutputChannel.stderr) {
+            final remaining = 65536 - diagnostic.length;
+            if (remaining > 0) {
+              diagnostic.write(
+                chunk.text.substring(0, chunk.text.length.clamp(0, remaining)),
+              );
+            }
+            return;
+          }
+          if (overflow) return;
+          bytes += utf8.encode(chunk.text).length;
+          if (bytes > maxOutputBytes) {
+            overflow = true;
+            stop.cancel();
+            return;
+          }
+          malformed |= chunk.text.contains('\uFFFD');
+          output.write(chunk.text);
+        },
+      );
+    } finally {
+      unsubscribe();
+    }
+    if (cancellation.isCancelled) {
+      throw const QueryFailure(QueryProblem.cancelled);
+    }
+    if (overflow) throw const QueryFailure(QueryProblem.limit);
+    switch (report.outcome) {
+      case ProcessOutcome.cancelled:
+        throw const QueryFailure(QueryProblem.cancelled);
+      case ProcessOutcome.timedOut:
+        throw const QueryFailure(QueryProblem.timeout);
+      case ProcessOutcome.startFailed:
+        throw const QueryFailure(QueryProblem.start);
+      case ProcessOutcome.exited:
+        break;
+    }
+    final failure = classifyDiagnostic(
+      diagnostic.toString(),
+      kind,
+      report.exitCode,
+    );
+    if (failure != null) throw QueryFailure(failure);
+    if (malformed) throw const QueryFailure(QueryProblem.invalidJson);
+    final text = output.toString();
+    final count = maxItems;
+    final result = await Isolate.run(() => parseCatalog(text, kind, count));
+    if (cancellation.isCancelled) {
+      throw const QueryFailure(QueryProblem.cancelled);
+    }
+    if ((kind == QueryKind.video &&
+            result.items.single.video.id != link.videoId) ||
+        (kind == QueryKind.playlist && result.playlistId != link.playlistId)) {
+      throw const QueryFailure(QueryProblem.incomplete);
+    }
+    return result;
+  }
+}
+
+QueryProblem? classifyDiagnostic(String stderr, QueryKind kind, int? exitCode) {
+  final messages = stderr
+      .toLowerCase()
+      .split('\n')
+      .where((line) => line.contains('error:'))
+      .join('\n');
+  if (RegExp(r'\b429\b|too many requests').hasMatch(messages)) {
+    return QueryProblem.rateLimit;
+  }
+  if (RegExp(r'not a bot|captcha|verify you are human').hasMatch(messages)) {
+    return QueryProblem.robot;
+  }
+  if (RegExp(
+    r'sign in|log in|login required|authentication|members.only|age.restricted',
+  ).hasMatch(messages)) {
+    return QueryProblem.authentication;
+  }
+  if (RegExp(
+    r'network|connection|timed out|name resolution|certificate|unable to download|http error [45]\d\d',
+  ).hasMatch(messages)) {
+    return QueryProblem.network;
+  }
+  if (exitCode == 0) return null;
+  if (RegExp(
+    r'unavailable|private (video|playlist)|not available|removed|deleted|does not exist',
+  ).hasMatch(messages)) {
+    return kind == QueryKind.video
+        ? QueryProblem.videoUnavailable
+        : QueryProblem.playlistUnavailable;
+  }
+  return QueryProblem.engine;
+}
+
+CatalogResult parseCatalog(String raw, QueryKind kind, int maxItems) {
+  final text = raw.trim();
+  if (text.isEmpty || (text.startsWith('{') && !text.endsWith('}'))) {
+    throw const QueryFailure(QueryProblem.incomplete);
+  }
+  final Object? decoded;
+  try {
+    decoded = jsonDecode(text);
+  } on FormatException catch (error) {
+    throw QueryFailure(
+      error.offset == text.length
+          ? QueryProblem.incomplete
+          : QueryProblem.invalidJson,
+    );
+  }
+  if (decoded is! Map<String, dynamic>) {
+    throw const QueryFailure(QueryProblem.invalidJson);
+  }
+  if (kind == QueryKind.video) {
+    final video = _video(decoded, playlist: false);
+    if (video.id == null) throw const QueryFailure(QueryProblem.incomplete);
+    if (video.availability == Availability.unavailable) {
+      throw const QueryFailure(QueryProblem.videoUnavailable);
+    }
+    return CatalogResult([(position: 1, video: video)]);
+  }
+  final id = _string(decoded['id']);
+  final entries = decoded['entries'];
+  final knownCount =
+      _positive(decoded['playlist_count']) ?? _positive(decoded['n_entries']);
+  if (id == null ||
+      entries is! List ||
+      (knownCount != null && entries.length != knownCount)) {
+    throw const QueryFailure(QueryProblem.incomplete);
+  }
+  if (entries.length > maxItems) throw const QueryFailure(QueryProblem.limit);
+  final items = <CatalogItem>[];
+  var last = 0;
+  for (final entry in entries) {
+    if (entry != null && entry is! Map<String, dynamic>) {
+      throw const QueryFailure(QueryProblem.invalidJson);
+    }
+    final map = entry as Map<String, dynamic>? ?? const {};
+    final position = _positive(map['playlist_index']) ?? last + 1;
+    if (position <= last || position > maxItems) {
+      throw const QueryFailure(QueryProblem.incomplete);
+    }
+    for (var missing = last + 1; missing < position; missing++) {
+      items.add((
+        position: missing,
+        video: const VideoMetadata(availability: Availability.unavailable),
+      ));
+    }
+    items.add((position: position, video: _video(map, playlist: true)));
+    last = position;
+  }
+  if (knownCount != null && items.length != knownCount) {
+    throw const QueryFailure(QueryProblem.incomplete);
+  }
+  return CatalogResult(
+    List.unmodifiable(items),
+    playlistId: id,
+    title: _string(decoded['title']),
+    knownCount: knownCount,
+  );
+}
+
+VideoMetadata _video(Map<String, dynamic> map, {required bool playlist}) {
+  final id = _string(map['id']);
+  final title = _string(map['title']);
+  final validId = YoutubeLink.validVideoId(id) ? id : null;
+  final availability = _string(map['availability']);
+  final unavailable =
+      validId == null ||
+      {
+        'private',
+        'needs_auth',
+        'premium_only',
+        'subscriber_only',
+      }.contains(availability) ||
+      RegExp(
+        r'^\[(private|deleted|unavailable) video\]$',
+        caseSensitive: false,
+      ).hasMatch(title ?? '');
+  final duration = map['duration'];
+  final formats = map['formats'];
+  final thumbnail =
+      _image(map['thumbnail']) ??
+      (map['thumbnails'] is List
+          ? (map['thumbnails'] as List)
+                .whereType<Map>()
+                .map((e) => _image(e['url']))
+                .nonNulls
+                .lastOrNull
+          : null);
+  return VideoMetadata(
+    id: validId,
+    title: title,
+    channel: _string(map['channel']) ?? _string(map['uploader']),
+    durationMs:
+        duration is num &&
+            duration.isFinite &&
+            duration >= 0 &&
+            duration <= 100000000
+        ? (duration * 1000).round()
+        : null,
+    thumbnail: thumbnail,
+    availability: unavailable
+        ? Availability.unavailable
+        : !playlist || {'public', 'unlisted'}.contains(availability)
+        ? Availability.available
+        : Availability.unknown,
+    formats: formats is List
+        ? List.unmodifiable([
+            for (final format in formats.whereType<Map>())
+              (
+                id: _string(format['format_id']),
+                extension: _string(format['ext']),
+                height: _positive(format['height']),
+                audio: format['acodec'] is String && format['acodec'] != 'none',
+                video: format['vcodec'] is String && format['vcodec'] != 'none',
+              ),
+          ])
+        : null,
+    officialLanguages: _languages(map['subtitles']),
+    automaticLanguages: _languages(map['automatic_captions']),
+  );
+}
+
+String? _string(Object? value) =>
+    value is String && value.trim().isNotEmpty ? value : null;
+int? _positive(Object? value) => value is int && value > 0 ? value : null;
+List<String>? _languages(Object? value) => value is Map<String, dynamic>
+    ? List.unmodifiable(
+        value.keys.where(
+          (key) => RegExp(r'^[A-Za-z0-9-]{1,48}$').hasMatch(key),
+        ),
+      )
+    : null;
+
+Uri? _image(Object? value) {
+  final text = _string(value);
+  final uri = text == null ? null : Uri.tryParse(text);
+  if (uri == null ||
+      uri.scheme != 'https' ||
+      uri.authority.contains('@') ||
+      uri.hasPort) {
+    return null;
+  }
+  return {
+        'i.ytimg.com',
+        'i1.ytimg.com',
+        'i2.ytimg.com',
+        'i3.ytimg.com',
+        'i4.ytimg.com',
+        'img.youtube.com',
+      }.contains(uri.host)
+      ? uri
+      : null;
+}

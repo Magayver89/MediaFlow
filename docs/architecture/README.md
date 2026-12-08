@@ -22,3 +22,12 @@ Consulte as [decisões técnicas da P01](../decisions/0001-bootstrap-flutter-win
 - `lib/core/database_startup.dart` conecta a abertura assíncrona do SQLite ao shell inicial e compartilha o serviço com o diagnóstico. A recuperação da fila depende da propriedade exclusiva prevista para a P05.
 
 [SQLite e diretórios de dados](../decisions/0002-sqlite-and-data-directories.md) · [Processos Windows](../decisions/0003-windows-process-runner.md) · [Motores e diagnóstico](../decisions/0004-engine-discovery-and-diagnostics.md)
+
+## Consulta e planejamento da P03
+
+- `lib/domain/catalog` interpreta links e define metadados, seleção, opções de saída e os contratos de persistência.
+- `lib/services/catalog` usa EngineManager e ProcessRunner para as consultas. Resolve caminhos físicos e verifica artefatos registrados com FFprobe.
+- `lib/data/sqlite/sqlite_catalog_repository.dart` mescla dados de consultas planas e detalhadas, persiste as posições da playlist e registra o lote planejado em transação.
+- `lib/features/catalog` fornece o fluxo de consulta e planejamento a Início e Playlists, com uma lista construída sob demanda. Downloads consulta as tarefas registradas.
+
+[Consulta e planejamento de destinos](../decisions/0005-catalog-and-planning.md)

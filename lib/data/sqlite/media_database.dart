@@ -19,7 +19,7 @@ final class MediaDatabase {
 
   static MediaDatabase open(
     File file, {
-    List<Migration> migrations = initialMigrations,
+    List<Migration> migrations = mediaMigrations,
   }) {
     final elapsed = Stopwatch()..start();
     while (true) {

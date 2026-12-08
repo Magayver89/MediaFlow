@@ -1,6 +1,10 @@
 # Changelog
 
 ## [Unreleased]
+- Consulta de metadados de vídeos e playlists do YouTube com seleção, pesquisa e opções de saída globais e individuais.
+- Planejamento de nomes e pastas no Windows, verificação de duplicidade e persistência da seleção e das decisões de conflito.
+- Migração SQLite 2 para metadados complementares e detalhes das tarefas planejadas.
+- Homologação manual da P02-R1 confirmada pelo proprietário com 11/11 cenários aprovados.
 - SQLite inicializado em segundo plano ao abrir o aplicativo, com notificação de falha. A recuperação da fila exige propriedade exclusiva na P05.
 - Cobertura nativa complementar do encerramento por timeout do processo principal e de duas gerações de descendentes.
 - Publicação de `MediaFlow-Windows-x64-P02-R1` com o manifesto SHA-256 do pacote após a regressão Windows x64. [Execução do workflow](https://github.com/Magayver89/MediaFlow/actions/runs/47989686097)

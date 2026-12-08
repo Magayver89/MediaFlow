@@ -29,9 +29,10 @@ foreach ($name in $requiredFiles) {
 }
 
 $manifestPath = Join-Path $package.FullName 'SHA256.json'
+$localNativeAssetMap = Join-Path $package.FullName 'native_assets.json'
 $files = @(
     Get-ChildItem -LiteralPath $package.FullName -Recurse -File -Force |
-        Where-Object { $_.FullName -ne $manifestPath } |
+        Where-Object { $_.FullName -notin @($manifestPath, $localNativeAssetMap) } |
         Sort-Object FullName |
         ForEach-Object {
             [ordered]@{

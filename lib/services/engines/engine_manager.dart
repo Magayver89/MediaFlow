@@ -49,27 +49,38 @@ final class EngineManager {
     ),
   );
 
+  Future<EngineProbe> resolveEngine(
+    EngineKind kind,
+    InfrastructureSettings settings,
+  ) {
+    final manual = settings.executable(kind);
+    final trusted = manual == null ? settings.engineDirectory : null;
+    final configured = manual ?? _configured(kind, trusted);
+    return configured == null
+        ? Future.value((state: EngineState.missing, executable: null))
+        : _files.inspect(configured, trustedDirectory: trusted);
+  }
+
+  WindowsPath? _configured(EngineKind kind, WindowsPath? directory) =>
+      directory == null
+      ? null
+      : WindowsPath.parse(p.windows.join(directory.value, kind.executable));
+
   Future<EngineStatus> inspectEngine(
     EngineKind kind,
     InfrastructureSettings settings, {
     ProcessCancellation? cancellation,
   }) async {
-    final manual = settings.executable(kind);
-    final trusted = manual == null ? settings.engineDirectory : null;
     final configured =
-        manual ??
-        (trusted == null
-            ? null
-            : WindowsPath.parse(
-                p.windows.join(trusted.value, kind.executable),
-              ));
+        settings.executable(kind) ??
+        _configured(kind, settings.engineDirectory);
     EngineStatus result(EngineState state, [String? version]) =>
         (kind: kind, state: state, path: configured?.value, version: version);
     if (cancellation?.isCancelled ?? false) {
       return result(EngineState.cancelled);
     }
     if (configured == null) return result(EngineState.missing);
-    final probe = await _files.inspect(configured, trustedDirectory: trusted);
+    final probe = await resolveEngine(kind, settings);
     final executable = probe.executable;
     if (executable == null) return result(probe.state);
 

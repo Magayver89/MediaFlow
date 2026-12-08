@@ -10,8 +10,9 @@ final class SqliteLibraryRepository implements LibraryRepository {
     _database.connection.execute(
       '''
       INSERT INTO videos(youtube_id, title, channel, duration_ms) VALUES (?, ?, ?, ?)
-      ON CONFLICT(youtube_id) DO UPDATE SET title=excluded.title,
-        channel=excluded.channel, duration_ms=excluded.duration_ms
+      ON CONFLICT(youtube_id) DO UPDATE SET title=coalesce(excluded.title, videos.title),
+        channel=coalesce(excluded.channel, videos.channel),
+        duration_ms=coalesce(excluded.duration_ms, videos.duration_ms)
     ''',
       [video.id, video.title, video.channel, video.durationMs],
     );

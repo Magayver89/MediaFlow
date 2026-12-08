@@ -89,3 +89,33 @@ CREATE TABLE subtitles (
 ) STRICT;
 '''),
 ];
+
+const mediaMigrations = [
+  ...initialMigrations,
+  Migration(2, 'catalog_and_job_planning', '''
+CREATE TABLE catalog_details (
+  youtube_id TEXT PRIMARY KEY REFERENCES videos ON DELETE CASCADE,
+  metadata TEXT NOT NULL
+) STRICT;
+CREATE TABLE catalog_playlist_slots (
+  playlist_id TEXT NOT NULL REFERENCES playlists ON DELETE CASCADE,
+  position INTEGER NOT NULL CHECK (position > 0),
+  youtube_id TEXT REFERENCES videos,
+  metadata TEXT NOT NULL,
+  PRIMARY KEY (playlist_id, position)
+) STRICT;
+CREATE TABLE planned_jobs (
+  job_id INTEGER PRIMARY KEY REFERENCES jobs ON DELETE CASCADE,
+  file_key TEXT NOT NULL,
+  physical_file_key TEXT,
+  folder_key TEXT NOT NULL,
+  options TEXT NOT NULL,
+  conflict TEXT NOT NULL CHECK (conflict IN ('none', 'replace', 'rename')),
+  reuse_path TEXT,
+  original_title TEXT NOT NULL
+) STRICT;
+CREATE INDEX planned_jobs_file ON planned_jobs(file_key);
+CREATE INDEX planned_jobs_physical_file ON planned_jobs(physical_file_key);
+CREATE INDEX planned_jobs_folder ON planned_jobs(folder_key);
+'''),
+];

@@ -10,6 +10,7 @@ import 'package:mediaflow/data/sqlite/media_database.dart';
 import 'package:mediaflow/data/sqlite/sqlite_infrastructure_settings.dart';
 import 'package:mediaflow/domain/settings/appearance_preference.dart';
 import 'package:mediaflow/domain/settings/appearance_repository.dart';
+import 'package:mediaflow/features/catalog/catalog_providers.dart';
 import 'package:mediaflow/features/settings/appearance_controller.dart';
 import 'package:mediaflow/features/settings/diagnostics_panel.dart';
 import 'package:mediaflow/features/settings/settings_page.dart';
@@ -53,6 +54,7 @@ Future<void> _openApp(
     ProviderScope(
       overrides: [
         appearanceRepositoryProvider.overrideWithValue(repository),
+        queuedPlansProvider.overrideWith((ref) async => []),
         databaseStartupProvider.overrideWith(
           (ref) =>
               startup ??

@@ -1,0 +1,51 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../core/database_startup.dart';
+import '../../core/windows_path.dart';
+import '../../data/sqlite/sqlite_catalog_repository.dart';
+import '../../domain/catalog/catalog_repository.dart';
+import '../../services/catalog/download_planner.dart';
+import '../../services/catalog/local_media_validation.dart';
+import '../../services/catalog/windows_planning_paths.dart';
+import '../../services/catalog/youtube_metadata_service.dart';
+import '../../services/engines/engine_manager.dart';
+import '../../services/engines/windows_engine_files.dart';
+import '../../services/process/windows_process_runner.dart';
+
+final catalogRepositoryProvider = Provider<CatalogRepository>(
+  (ref) => SqliteCatalogRepository(
+    ref.watch(infrastructureSettingsProvider).location,
+  ),
+);
+final defaultCatalogDestinationProvider = FutureProvider<WindowsPath?>(
+  (ref) async =>
+      (await ref.watch(infrastructureSettingsProvider).load()).destination,
+  retry: (_, _) => null,
+);
+final _runnerProvider = Provider((ref) => WindowsProcessRunner());
+final _engineProvider = Provider(
+  (ref) =>
+      EngineManager(ref.watch(_runnerProvider), const WindowsEngineFiles()),
+);
+final metadataServiceProvider = Provider<MetadataService>(
+  (ref) => YoutubeMetadataService(
+    ref.watch(infrastructureSettingsProvider),
+    ref.watch(_engineProvider),
+    ref.watch(_runnerProvider),
+  ),
+);
+final downloadPlannerProvider = Provider(
+  (ref) => DownloadPlanner(
+    ref.watch(catalogRepositoryProvider),
+    const WindowsPlanningPaths(),
+    LocalMediaValidation(
+      ref.watch(infrastructureSettingsProvider),
+      ref.watch(_engineProvider),
+      ref.watch(_runnerProvider),
+    ),
+  ),
+);
+final queuedPlansProvider = FutureProvider.autoDispose<List<QueuedPlan>>(
+  (ref) => ref.watch(catalogRepositoryProvider).queued(),
+  retry: (_, _) => null,
+);

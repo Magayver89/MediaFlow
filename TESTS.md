@@ -103,4 +103,18 @@ A P02 cobre a infraestrutura de T08 e T18. A publicação e recuperação de mí
 | Compilação local | PASS. Build Windows Release e confirmação de arquitetura PE x64. |
 | GitHub Actions | SUCCESS. Regressão Windows x64, build Release, 11 testes nativos e publicação de 16 arquivos, incluindo o manifesto do pacote. [Execução do workflow](https://github.com/Magayver89/MediaFlow/actions/runs/47989686097) |
 
-Os resultados desta seção são automatizados. A homologação manual da revisão aguarda confirmação. [Relatório P02-R1](docs/evidence/p02-r1-review/REPORT.md)
+Os resultados desta seção são automatizados. Na autorização para a P03, o proprietário confirmou a homologação manual da P02-R1 com 11/11 cenários aprovados. [Relatório P02-R1](docs/evidence/p02-r1-review/REPORT.md) · [Registro do aceite](docs/evidence/p03-metadata-and-playlists/REPORT.md#aceite-da-p02-r1)
+
+## Execução P03 — 08/12/2026
+
+| Área | Cobertura e resultado local |
+|---|---|
+| Validação do link e metadados | PASS. Vídeo, playlist, misto, Shorts, Live, Music, domínios falsos, argumentos maliciosos, resposta maior que 64 KiB, UTF-8 em blocos, truncamento, limites, indisponibilidade, timeout, cancelamento e falhas globais. |
+| Seleção e opções | PASS. Escolha do link misto, seleção, pesquisa, bloqueio de itens indisponíveis, qualidade, legendas e persistência das opções. |
+| Arquivos e duplicidade | PASS. Unicode, nomes reservados, tamanho e contenção dos caminhos, junctions e hard links NTFS, colisões de nomes e playlists, validação de artefatos, títulos alterados e ausência de alterações em arquivos durante o planejamento. |
+| SQLite | PASS. Migração aditiva da versão 1 para a 2, preservação de campos conhecidos, decisões persistidas e registro concorrente protegido. |
+| Consultas autorizadas | PASS do vídeo e da playlist, executadas separadamente e restritas a metadados. |
+| Regressão Flutter e ICO | 55/55 testes Flutter, 1/1 do ICO, formatação e análise aprovadas. |
+| Regressão Windows x64 | 11/11 testes nativos, build Release e confirmação PE x64. |
+
+[Relatório e capturas](docs/evidence/p03-metadata-and-playlists/REPORT.md)

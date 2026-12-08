@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/app_theme.dart';
 import '../../widgets/brand_mark.dart';
+import '../catalog/catalog_panel.dart';
 
 class HomePage extends StatelessWidget {
   const HomePage({super.key});
@@ -34,7 +35,7 @@ class HomePage extends StatelessWidget {
       ],
     );
 
-    return DecoratedBox(
+    final banner = DecoratedBox(
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(28),
         gradient: LinearGradient(
@@ -73,6 +74,10 @@ class HomePage extends StatelessWidget {
           );
         },
       ),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [banner, const SizedBox(height: 24), const CatalogPanel()],
     );
   }
 }

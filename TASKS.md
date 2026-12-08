@@ -14,7 +14,7 @@ Consulte o [aceite da P01-R1](docs/evidence/p01-r1-native-validation/ACCEPTANCE.
 - [x] P02-R01 Inicializar SQLite ao abrir o aplicativo e separar a recuperação da fila.
 - [x] P02-R02 Verificar o encerramento da árvore de processos por timeout em execuções repetidas.
 
-**P02-R1 READY FOR ACCEPTANCE.** O início da P03 depende da aprovação formal da revisão. [Relatório P02-R1](docs/evidence/p02-r1-review/REPORT.md)
+**P02-R1 APPROVED — READY FOR P03.** O proprietário confirmou 11/11 cenários manuais e autorizou a P03. [Registro do aceite](docs/evidence/p03-metadata-and-playlists/REPORT.md#aceite-da-p02-r1)
 
 - [ ] P03-T01 Validar links, consulta individual/playlist, escolha em link misto.
   - Consultar playlists grandes com leitura incremental de JSON, limites de memória e tratamento explícito de respostas incompletas ou truncadas.

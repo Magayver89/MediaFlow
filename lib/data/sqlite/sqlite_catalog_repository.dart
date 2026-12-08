@@ -1,0 +1,390 @@
+import 'dart:convert';
+import 'dart:io';
+import 'dart:isolate';
+
+import '../../core/windows_path.dart';
+import '../../domain/catalog/catalog_repository.dart';
+import '../../domain/catalog/metadata.dart';
+import '../../domain/catalog/planning.dart';
+import 'media_database.dart';
+import 'sqlite_library_repository.dart';
+
+final class SqliteCatalogRepository implements CatalogRepository {
+  const SqliteCatalogRepository(this.path);
+  final String path;
+
+  Future<T> _read<T>(T Function(MediaDatabase) action) {
+    final location = path;
+    return Isolate.run(() {
+      final database = MediaDatabase.open(File(location));
+      try {
+        return action(database);
+      } finally {
+        database.close();
+      }
+    });
+  }
+
+  @override
+  Future<CatalogResult> saveMetadata(CatalogResult result) => _read(
+    (database) => database.transaction(() {
+      final db = database.connection;
+      final library = SqliteLibraryRepository(database);
+      final merged = <CatalogItem>[];
+      for (final item in result.items) {
+        var current = item.video;
+        final id = current.id;
+        if (id != null) {
+          final detail = db.select(
+            'SELECT metadata FROM catalog_details WHERE youtube_id=?',
+            [id],
+          );
+          final existing = library.findVideo(id);
+          final previous = detail.isNotEmpty
+              ? _deserialize(id, detail.single['metadata'] as String)
+              : existing == null
+              ? null
+              : VideoMetadata(
+                  id: id,
+                  title: existing.title,
+                  channel: existing.channel,
+                  durationMs: existing.durationMs,
+                );
+          current = current.withPrevious(previous);
+          library.saveVideo((
+            id: id,
+            title: current.title,
+            channel: current.channel,
+            durationMs: current.durationMs,
+          ));
+          db.execute(
+            '''
+              INSERT INTO catalog_details(youtube_id, metadata) VALUES (?, ?)
+              ON CONFLICT(youtube_id) DO UPDATE SET metadata=excluded.metadata
+              ''',
+            [id, _serialize(current)],
+          );
+        }
+        merged.add((position: item.position, video: current));
+      }
+      final playlist = result.playlistId;
+      var title = result.title;
+      if (playlist != null) {
+        title ??= library.findPlaylist(playlist)?.title;
+        db.execute(
+          '''
+            INSERT INTO playlists(playlist_id, title) VALUES (?, ?)
+            ON CONFLICT(playlist_id) DO UPDATE SET title=excluded.title
+            ''',
+          [playlist, title],
+        );
+        db.execute('DELETE FROM playlist_items WHERE playlist_id=?', [
+          playlist,
+        ]);
+        db.execute('DELETE FROM catalog_playlist_slots WHERE playlist_id=?', [
+          playlist,
+        ]);
+        for (final item in merged) {
+          final id = item.video.id;
+          db.execute(
+            '''
+              INSERT INTO catalog_playlist_slots(playlist_id, position, youtube_id, metadata)
+              VALUES (?, ?, ?, ?)
+              ''',
+            [playlist, item.position, id, _serialize(item.video)],
+          );
+          if (id != null) {
+            db.execute('INSERT INTO playlist_items VALUES (?, ?, ?)', [
+              playlist,
+              item.position,
+              id,
+            ]);
+          }
+        }
+      }
+      return CatalogResult(
+        List.unmodifiable(merged),
+        playlistId: playlist,
+        title: title,
+        knownCount: result.knownCount,
+      );
+    }),
+  );
+
+  @override
+  Future<PlanningRecords> planningRecords(Set<String> videoIds) =>
+      _read((database) {
+        final db = database.connection;
+        final history = <PlannedHistory>[];
+        final ids = videoIds.toList();
+        for (var start = 0; start < ids.length; start += 400) {
+          final group = ids.skip(start).take(400).toList();
+          final placeholders = List.filled(group.length, '?').join(',');
+          final rows = db.select('''
+        SELECT j.youtube_id, j.output_profile, j.output_format, j.destination,
+          j.destination_key, a.path, a.bytes, a.height, a.bitrate
+        FROM jobs j LEFT JOIN artifacts a ON j.id=a.job_id
+        WHERE j.status='succeeded' AND j.youtube_id IN ($placeholders) ORDER BY j.id DESC
+        ''', group);
+          history.addAll(
+            rows.map(
+              (row) => (
+                videoId: row['youtube_id'] as String,
+                outputIdentity: row['output_profile'] as String,
+                format: row['output_format'] as String,
+                destination: WindowsPath.parse(row['destination'] as String),
+                destinationKey: row['destination_key'] as String,
+                artifact: row['path'] == null
+                    ? null
+                    : WindowsPath.parse(row['path'] as String),
+                bytes: row['bytes'] as int?,
+                height: row['height'] as int?,
+                bitrate: row['bitrate'] as int?,
+              ),
+            ),
+          );
+        }
+        return (
+          history: history,
+          active: [
+            for (final row in db.select('''
+          SELECT j.youtube_id, j.output_profile, j.output_format, j.destination,
+            j.destination_key, p.file_key, p.physical_file_key
+          FROM jobs j LEFT JOIN planned_jobs p ON p.job_id=j.id
+          WHERE j.status IN ($_active)
+          '''))
+              (
+                videoId: row['youtube_id'] as String,
+                outputIdentity: row['output_profile'] as String,
+                format: row['output_format'] as String,
+                destinationKey: row['destination_key'] as String,
+                destination: WindowsPath.parse(row['destination'] as String),
+                fileKey: row['file_key'] as String?,
+                physicalFileKey: row['physical_file_key'] as String?,
+              ),
+          ],
+          folders: [
+            for (final row in db.select('''
+          SELECT DISTINCT j.playlist_id, coalesce(p.folder_key, j.destination_key) AS folder_key
+          FROM jobs j LEFT JOIN planned_jobs p ON p.job_id=j.id
+          WHERE j.playlist_id IS NOT NULL AND (j.status IN ($_active) OR j.status='succeeded')
+          '''))
+              (
+                playlistId: row['playlist_id'] as String,
+                folderKey: row['folder_key'] as String,
+              ),
+          ],
+        );
+      });
+
+  @override
+  Future<QueueResult> register(
+    PlanningRequest request,
+    List<PlannedItem> plans,
+  ) {
+    final playlist = request.catalog.playlistId;
+    final selected = request.selected;
+    final folderDecision = request.folderDecision;
+    return _read(
+      (database) => database.transaction(() {
+        final db = database.connection;
+        final now = DateTime.now().millisecondsSinceEpoch;
+        var added = 0;
+        var ignored = 0;
+        var blocked = 0;
+        for (final plan in plans.where(
+          (plan) => selected.contains(plan.item.position),
+        )) {
+          if ({
+            PlanState.valid,
+            PlanState.queued,
+            PlanState.ignored,
+          }.contains(plan.state)) {
+            ignored++;
+            continue;
+          }
+          if (!{
+                PlanState.fresh,
+                PlanState.missing,
+                PlanState.invalid,
+                PlanState.reusable,
+              }.contains(plan.state) ||
+              !selectable(plan.item) ||
+              plan.file == null) {
+            blocked++;
+            continue;
+          }
+          final id = plan.item.video.id!;
+          final output = plan.options;
+          final path = plan.destination!;
+          final position = playlist == null ? null : plan.item.position;
+          if (playlist != null &&
+              db
+                  .select(
+                    '''
+          SELECT 1 FROM playlist_items WHERE playlist_id=? AND position=? AND youtube_id=?
+          ''',
+                    [playlist, position, id],
+                  )
+                  .isEmpty) {
+            blocked++;
+            continue;
+          }
+          final identity = db.select(
+            '''
+          SELECT 1 FROM jobs WHERE youtube_id=? AND output_profile=?
+            AND destination_key IN (?, ?) AND status IN ($_active)
+          ''',
+            [id, output.identity, plan.destinationKey, path.identity],
+          );
+          if (identity.isNotEmpty) {
+            ignored++;
+            continue;
+          }
+          final fileAlreadyReserved = db
+              .select(
+                '''
+          SELECT 1 FROM planned_jobs p JOIN jobs j ON p.job_id=j.id
+          WHERE (p.file_key=? OR p.physical_file_key=?) AND j.status IN ($_active)
+          ''',
+                [plan.fileKey, plan.physicalFileKey],
+              )
+              .isNotEmpty;
+          final folderAlreadyReserved =
+              playlist != null &&
+              folderDecision != ConflictChoice.replace &&
+              db
+                  .select(
+                    '''
+          SELECT 1 FROM jobs j LEFT JOIN planned_jobs p ON j.id=p.job_id
+          WHERE j.playlist_id<>? AND coalesce(p.folder_key,j.destination_key) IN (?,?)
+            AND (j.status IN ($_active) OR j.status='succeeded')
+          ''',
+                    [playlist, plan.folderKey, path.identity],
+                  )
+                  .isNotEmpty;
+          if (fileAlreadyReserved ||
+              folderAlreadyReserved ||
+              (plan.useReuse &&
+                  (plan.reusable == null ||
+                      !File(plan.reusable!.value).existsSync()))) {
+            blocked++;
+            continue;
+          }
+          db.execute(
+            '''
+          INSERT INTO jobs(youtube_id, playlist_id, position, output_profile,
+            output_format, quality, destination, destination_key, status, created_at, updated_at)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'queued', ?, ?)
+          ''',
+            [
+              id,
+              playlist,
+              position,
+              output.identity,
+              output.profile.format,
+              output.profile.quality?.name ?? output.profile.bitrate,
+              path.value,
+              plan.destinationKey,
+              now,
+              now,
+            ],
+          );
+          db.execute(
+            '''
+          INSERT INTO planned_jobs(job_id,file_key,physical_file_key,folder_key,options,conflict,reuse_path,original_title)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+          ''',
+            [
+              db.lastInsertRowId,
+              plan.fileKey,
+              plan.physicalFileKey,
+              plan.folderKey,
+              jsonEncode({
+                ...output.toJson(),
+                'file': plan.file!.value,
+                'playlistFolderDecision': folderDecision.name,
+                'knownResolution': output.resolutionFor(plan.item.video),
+              }),
+              plan.decision.choice.name,
+              plan.useReuse ? plan.reusable?.value : null,
+              plan.item.video.title ?? '',
+            ],
+          );
+          added++;
+        }
+        return (added: added, ignored: ignored, blocked: blocked);
+      }),
+    );
+  }
+
+  @override
+  Future<List<QueuedPlan>> queued() => _read(
+    (database) => [
+      for (final row in database.connection.select('''
+      SELECT j.id, coalesce(p.original_title,v.title) AS title, p.options
+      FROM jobs j JOIN videos v ON j.youtube_id=v.youtube_id
+      LEFT JOIN planned_jobs p ON p.job_id=j.id WHERE j.status='queued' ORDER BY j.id
+      '''))
+        (
+          id: row['id'] as int,
+          title: row['title'] as String? ?? 'Título desconhecido',
+          plannedFile: row['options'] == null
+              ? null
+              : WindowsPath.parse(
+                  (jsonDecode(row['options'] as String) as Map)['file']
+                      as String,
+                ),
+        ),
+    ],
+  );
+}
+
+const _active =
+    "'queued','querying','downloading','merging','converting','validating','paused','interrupted'";
+
+String _serialize(VideoMetadata data) => jsonEncode({
+  'title': data.title,
+  'channel': data.channel,
+  'durationMs': data.durationMs,
+  'thumbnail': data.thumbnail?.toString(),
+  'availability': data.availability.name,
+  'formats': data.formats
+      ?.map(
+        (f) => {
+          'id': f.id,
+          'extension': f.extension,
+          'height': f.height,
+          'audio': f.audio,
+          'video': f.video,
+        },
+      )
+      .toList(),
+  'official': data.officialLanguages,
+  'automatic': data.automaticLanguages,
+});
+
+VideoMetadata _deserialize(String id, String text) {
+  final json = jsonDecode(text) as Map<String, dynamic>;
+  final thumbnail = json['thumbnail'] as String?;
+  return VideoMetadata(
+    id: id,
+    title: json['title'] as String?,
+    channel: json['channel'] as String?,
+    durationMs: json['durationMs'] as int?,
+    thumbnail: thumbnail == null ? null : Uri.parse(thumbnail),
+    availability: Availability.values.byName(json['availability'] as String),
+    formats: (json['formats'] as List?)?.map((value) {
+      final f = value as Map;
+      return (
+        id: f['id'] as String?,
+        extension: f['extension'] as String?,
+        height: f['height'] as int?,
+        audio: f['audio'] as bool,
+        video: f['video'] as bool,
+      );
+    }).toList(),
+    officialLanguages: (json['official'] as List?)?.cast<String>(),
+    automaticLanguages: (json['automatic'] as List?)?.cast<String>(),
+  );
+}

@@ -47,7 +47,7 @@ void main() {
   tearDown(() => temp.deleteSync(recursive: true));
 
   test('cria, reabre e preserva migração, chaves estrangeiras e WAL', () {
-    final create = MediaDatabase.open(file);
+    final create = MediaDatabase.open(file, migrations: initialMigrations);
     SqliteLibraryRepository(create).saveVideo(_video);
     final tables = create.connection
         .select(
@@ -83,7 +83,7 @@ void main() {
     );
     create.close();
 
-    final reopened = MediaDatabase.open(file);
+    final reopened = MediaDatabase.open(file, migrations: initialMigrations);
     addTearDown(reopened.close);
     expect(reopened.versions.schemaVersion, 1);
     expect(reopened.versions.sqliteVersion, matches(r'^\d+\.\d+\.\d+$'));
@@ -95,7 +95,7 @@ void main() {
   });
 
   test('reverte a migração inteira quando uma instrução falha', () {
-    MediaDatabase.open(file).close();
+    MediaDatabase.open(file, migrations: initialMigrations).close();
     expect(
       () => MediaDatabase.open(
         file,
@@ -110,7 +110,7 @@ void main() {
       ),
       throwsA(isA<DatabaseFailure>()),
     );
-    final reopened = MediaDatabase.open(file);
+    final reopened = MediaDatabase.open(file, migrations: initialMigrations);
     addTearDown(reopened.close);
     expect(reopened.versions.schemaVersion, 1);
     expect(
@@ -293,7 +293,7 @@ void main() {
     final configuration = SqliteInfrastructureSettings(file.path);
     final status = await configuration.initialize();
     expect(status.problem, isNull);
-    expect(status.schemaVersion, 1);
+    expect(status.schemaVersion, 2);
     await configuration.setPath(InfrastructurePath.destination, _destination);
     final restored = await SqliteInfrastructureSettings(file.path).load();
     expect(restored.destination?.value, _destination.value);

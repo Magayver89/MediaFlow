@@ -27,16 +27,16 @@ void main() {
       expect(file.existsSync(), isFalse);
       final status = await SqliteInfrastructureSettings(file.path).initialize();
       expect(status.problem, isNull);
-      expect(status.schemaVersion, 1);
+      expect(status.schemaVersion, 2);
       expect(file.existsSync(), isTrue);
 
       final db = MediaDatabase.open(file);
       addTearDown(db.close);
       expect(
         db.connection
-            .select('SELECT version FROM schema_migrations')
-            .single['version'],
-        1,
+            .select('SELECT version FROM schema_migrations ORDER BY version')
+            .map((row) => row['version']),
+        [1, 2],
       );
     },
   );
@@ -63,9 +63,9 @@ void main() {
       destination: destination,
     );
     final attempt = jobs.startAttempt(job);
-    final ledger = db.connection
-        .select('SELECT * FROM schema_migrations')
-        .single;
+    final ledger = db.connection.select(
+      'SELECT * FROM schema_migrations ORDER BY version',
+    );
     final secondInstance = SqliteInfrastructureSettings(file.path);
     expect((await secondInstance.initialize()).problem, isNull);
     expect((await secondInstance.load()).destination?.value, destination.value);
@@ -75,7 +75,9 @@ void main() {
     addTearDown(reopened.close);
     final reopenedJobs = SqliteJobRepository(reopened);
     expect(
-      reopened.connection.select('SELECT * FROM schema_migrations').single,
+      reopened.connection.select(
+        'SELECT * FROM schema_migrations ORDER BY version',
+      ),
       ledger,
     );
     expect(reopenedJobs.find(job)?.status, JobStatus.downloading);
@@ -130,9 +132,11 @@ void main() {
         try {
           expect(
             db.connection
-                .select('SELECT version FROM schema_migrations')
-                .single['version'],
-            1,
+                .select(
+                  'SELECT version FROM schema_migrations ORDER BY version',
+                )
+                .map((row) => row['version']),
+            [1, 2],
           );
         } finally {
           db.close();
