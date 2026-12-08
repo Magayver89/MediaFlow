@@ -1,2 +1,4 @@
 # Evidências
-Nenhuma execução de testes ou build registrada ainda. Adicionar resultados sanitizados por fase, sem cookies, credenciais, mídias ou dados pessoais.
+- [P01 — Estrutura inicial para Windows x64](p01-bootstrap/README.md)
+
+Registrar resultados sanitizados por fase, sem cookies, credenciais, mídias ou dados pessoais.

@@ -1,8 +1,13 @@
 # Backlog inicial
-Todos os itens de implementação estão pendentes. Não confundir documentação com código funcional.
+As duas entregas da P01 foram implementadas. A fase aguarda validação nativa, execução do CI e revisão para aceite.
 
 - [ ] P01-T01 Criar projeto Flutter mediaflow, Windows x64, nome MediaFlow.exe; fixar SDK/dependências e CI.
+  - Projeto e workflow prontos para validação. A compilação local ficou bloqueada pelo Visual Studio com C++ ausente. Falta confirmar o executável e a execução do workflow.
 - [ ] P01-T02 Material 3, identidade SVG, temas, navegação pt-BR, configurações e acessibilidade.
+  - Interface, preferências e ícone implementados. Falta verificar o comportamento na janela nativa e revisar a fase.
+
+Consulte as [evidências da P01](docs/evidence/p01-bootstrap/README.md).
+
 - [ ] P02-T01 SQLite, migrações, índices e repositórios; persistência e recuperação.
 - [ ] P02-T02 ProcessRunner Windows, stdout/stderr, UTF-8, timeout, cancelamento, mocks.
 - [ ] P02-T03 Descoberta e diagnóstico de motores, espaço e permissões.

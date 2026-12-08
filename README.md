@@ -7,7 +7,31 @@
 Aplicativo desktop Windows x64 em Flutter/Dart para download autorizado, conversão e gerenciamento de vídeos, áudios, playlists e legendas do YouTube. Gratuito, sem anúncios, com processamento local.
 
 ## Estado
-Planejamento inicial aprovado; implementação, compilação e homologação ainda pendentes.
+
+Estrutura inicial da P01 implementada. A compilação nativa, a execução do CI e o aceite da fase estão pendentes. Consulte as [evidências da P01](docs/evidence/p01-bootstrap/README.md).
+
+## Desenvolvimento no Windows x64
+
+Use Flutter 3.44.0 estável com Dart 3.12.0 e Visual Studio com a carga de trabalho **Desenvolvimento para desktop com C++**. O diagnóstico do Flutter lista os componentes necessários.
+
+```powershell
+flutter doctor -v
+flutter pub get --enforce-lockfile
+flutter test --no-pub scripts/generate_windows_icon_test.dart
+flutter run -d windows
+```
+
+Os comandos abaixo validam o código e compilam em modo release a partir da raiz do projeto.
+
+```powershell
+dart format --output=none --set-exit-if-changed lib test integration_test scripts
+flutter analyze --no-pub
+flutter test --no-pub
+flutter build windows --no-pub
+flutter test --no-pub -d windows integration_test
+```
+
+O alvo de compilação é `build/windows/x64/runner/Release/MediaFlow.exe`. Gere o ícone após obter as dependências em um novo checkout e após qualquer alteração aprovada no SVG.
 
 ## Documentação
 - [SPEC](SPEC.md): requisitos.
@@ -17,6 +41,7 @@ Planejamento inicial aprovado; implementação, compilação e homologação ain
 - [MEMORY](MEMORY.md): decisões.
 - [AGENTS](AGENTS.md): instruções para agentes de desenvolvimento.
 - [Identidade visual](docs/identity/IDENTITY.md).
+- [Arquitetura](docs/architecture/README.md).
 
 ## Stack
 Flutter Desktop, Dart, Material 3, Riverpod (proposta técnica), SQLite, yt-dlp, FFmpeg, FFprobe, Deno, Inno Setup. Windows 10/11 x64 como alvo inicial. Sem servidor obrigatório.

@@ -1,0 +1,42 @@
+name: MediaFlow Windows x64
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    name: Validação Windows x64
+    runs-on: windows-2022
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          channel: stable
+          flutter-version: '3.44.0'
+          architecture: x64
+      - run: flutter --version
+      - run: flutter pub get --enforce-lockfile
+      - run: dart format --output=none --set-exit-if-changed lib test integration_test scripts
+      - run: flutter analyze --no-pub
+      - run: flutter test --no-pub
+      - run: flutter test --no-pub scripts/generate_windows_icon_test.dart
+      - run: flutter build windows --no-pub
+      - name: Verificar a arquitetura do executável
+        shell: pwsh
+        run: |
+          $binary = [IO.File]::ReadAllBytes((Resolve-Path 'build/windows/x64/runner/Release/MediaFlow.exe').Path)
+          $peOffset = [BitConverter]::ToInt32($binary, 0x3c)
+          if ([BitConverter]::ToUInt32($binary, $peOffset) -ne 0x4550 -or
+              [BitConverter]::ToUInt16($binary, $peOffset + 4) -ne 0x8664) {
+            throw 'MediaFlow.exe não é um executável PE x64.'
+          }
+      - run: flutter test --no-pub -d windows integration_test

@@ -36,6 +36,7 @@ logs/
 temp/
 tmp/
 downloads/
+!lib/features/downloads/
 staging/
 # Runtime engines and build outputs
 tools/windows/
@@ -56,3 +57,9 @@ tools/windows/
 # OS
 Thumbs.db
 .DS_Store
+
+# The Windows icon and plugin registrants are generated locally and in CI.
+/windows/runner/resources/app_icon.ico
+/windows/flutter/generated_plugin_registrant.cc
+/windows/flutter/generated_plugin_registrant.h
+/windows/flutter/generated_plugins.cmake

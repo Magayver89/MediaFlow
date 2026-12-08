@@ -1,5 +1,5 @@
 # Plano de testes
-Estado inicial: NOT RUN para todos os testes. Este arquivo define critérios, não resultados.
+A tabela define os critérios de aceite do produto. Os resultados executados para a P01 estão registrados ao final deste documento.
 
 | ID | Cenário e resultado esperado |
 |---|---|
@@ -28,3 +28,19 @@ Estado inicial: NOT RUN para todos os testes. Este arquivo define critérios, n�
 
 ## Estratégia
 Unitários com filesystem temporário, SQLite e subprocessos simulados; fixtures JSON sem dados pessoais; integração com mídia própria local e motores reais; homologação com conteúdo autorizado e ambiente Windows. Separar falhas externas do resultado de testes determinísticos. Registrar comando, versão, resultado e evidência sanitizada. Critério final: todos os testes críticos aprovados e limitações explícitas.
+
+## Execução P01 — 07/12/2026
+
+| Verificação | Resultado local |
+|---|---|
+| Resolução de dependências e lockfile | PASS |
+| Formatação Dart e análise Flutter | PASS |
+| `flutter test --no-pub` | PASS — 11 testes, 7 de interface e 4 do repositório de aparência |
+| Geração e inspeção do ICO | PASS — 1 teste do gerador e 9 tamanhos verificados no arquivo |
+| `flutter build windows --no-pub` | BLOQUEADO — toolchain Visual Studio com C++ ausente |
+| `flutter test --no-pub -d windows integration_test` | BLOQUEADO — cenário nativo não iniciou |
+| Workflow no GitHub Actions | NÃO EXECUTADO |
+
+A parte automatizada de T21 cobre temas, navegação por teclado, redimensionamento, escala de texto de 200% e interface pt-BR. O aceite de T21 na janela Windows permanece pendente. Em T22, apenas o ICO isolado foi verificado. A inspeção do ícone incorporado, os cenários de distribuição e T01–T20 permanecem sem execução.
+
+[Evidências sanitizadas e comandos](docs/evidence/p01-bootstrap/README.md).

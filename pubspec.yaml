@@ -1,0 +1,28 @@
+name: mediaflow
+description: Aplicativo desktop de mídia para Windows.
+publish_to: none
+version: 0.1.0+1
+
+environment:
+  sdk: 3.12.0
+  flutter: 3.44.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  flutter_riverpod: 3.5.0
+  flutter_svg: 2.5.1
+
+dev_dependencies:
+  flutter_lints: 6.0.0
+  flutter_test:
+    sdk: flutter
+  integration_test:
+    sdk: flutter
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/logos/mediaflow.svg

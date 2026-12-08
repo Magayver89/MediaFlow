@@ -1,0 +1,230 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mediaflow/core/mediaflow_app.dart';
+import 'package:mediaflow/domain/settings/appearance_preference.dart';
+import 'package:mediaflow/domain/settings/appearance_repository.dart';
+import 'package:mediaflow/features/settings/appearance_controller.dart';
+import 'package:mediaflow/features/settings/settings_page.dart';
+
+class _MemoryAppearanceRepository implements AppearanceRepository {
+  var preference = AppearancePreference.system;
+  var failRead = false;
+  var failSave = false;
+
+  @override
+  Future<AppearancePreference> read() async {
+    if (failRead) throw StateError('Falha de leitura simulada');
+    return preference;
+  }
+
+  @override
+  Future<void> save(AppearancePreference preference) async {
+    if (failSave) throw StateError('Falha de gravação simulada');
+    this.preference = preference;
+  }
+}
+
+Future<void> _openApp(
+  WidgetTester tester,
+  _MemoryAppearanceRepository repository, {
+  Size size = const Size(1100, 680),
+  double textScale = 1,
+}) async {
+  final dispatcher = tester.binding.platformDispatcher;
+  tester.view.devicePixelRatio = 1;
+  tester.view.physicalSize = size;
+  dispatcher.textScaleFactorTestValue = textScale;
+
+  addTearDown(tester.view.resetPhysicalSize);
+  addTearDown(tester.view.resetDevicePixelRatio);
+  addTearDown(dispatcher.clearTextScaleFactorTestValue);
+  addTearDown(dispatcher.clearPlatformBrightnessTestValue);
+
+  await tester.pumpWidget(
+    ProviderScope(
+      overrides: [appearanceRepositoryProvider.overrideWithValue(repository)],
+      child: const MediaFlowApp(),
+    ),
+  );
+  await tester.pumpAndSettle();
+}
+
+Brightness _brightness(WidgetTester tester) {
+  return Theme.of(tester.element(find.byType(SettingsPage))).brightness;
+}
+
+void main() {
+  testWidgets('exibe Material 3 em pt-BR e abre todas as seções', (
+    tester,
+  ) async {
+    await _openApp(tester, _MemoryAppearanceRepository());
+    final context = tester.element(find.byType(Scaffold));
+    expect(Localizations.localeOf(context), const Locale('pt', 'BR'));
+    expect(Theme.of(context).useMaterial3, isTrue);
+    expect(find.text('Sua mídia, do seu jeito.'), findsOneWidget);
+    expect(
+      tester.widget<NavigationRail>(find.byType(NavigationRail)).extended,
+      isTrue,
+    );
+
+    const destinations = {
+      'Playlists': 'Consulta de playlists',
+      'Downloads': 'Fila de downloads',
+      'Histórico': 'Histórico de atividades',
+      'Configurações': 'Aparência',
+      'Início': 'Sua mídia, do seu jeito.',
+    };
+
+    for (final entry in destinations.entries) {
+      final label = find.descendant(
+        of: find.byType(NavigationRail),
+        matching: find.text(entry.key),
+      );
+      await tester.tap(label);
+      await tester.pumpAndSettle();
+      expect(find.text(entry.value), findsOneWidget);
+    }
+  });
+
+  testWidgets('permite navegar pelo teclado', (tester) async {
+    await _openApp(tester, _MemoryAppearanceRepository());
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pumpAndSettle();
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pumpAndSettle();
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    expect(find.text('Consulta de playlists'), findsOneWidget);
+  });
+
+  testWidgets('muda de layout mantendo a seção ao redimensionar', (
+    tester,
+  ) async {
+    await _openApp(
+      tester,
+      _MemoryAppearanceRepository(),
+      size: const Size(1920, 1080),
+    );
+    await tester.tap(
+      find.descendant(
+        of: find.byType(NavigationRail),
+        matching: find.text('Configurações'),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    tester.view.physicalSize = const Size(760, 500);
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<NavigationRail>(find.byType(NavigationRail)).extended,
+      isFalse,
+    );
+    expect(find.text('Aparência'), findsOneWidget);
+
+    tester.view.physicalSize = const Size(360, 400);
+    await tester.pumpAndSettle();
+    expect(find.byType(NavigationRail), findsNothing);
+    expect(find.text('Aparência'), findsOneWidget);
+    final context = tester.element(find.byType(Scaffold));
+    await tester.tap(
+      find.byTooltip(MaterialLocalizations.of(context).openAppDrawerTooltip),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.descendant(
+        of: find.byType(Drawer),
+        matching: find.text('Playlists'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Consulta de playlists'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('mantém a interface utilizável com texto ampliado', (
+    tester,
+  ) async {
+    await _openApp(
+      tester,
+      _MemoryAppearanceRepository(),
+      size: const Size(360, 400),
+      textScale: 2,
+    );
+    await tester.tap(find.byType(DrawerButton));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Configurações'),
+      80,
+      scrollable: find.descendant(
+        of: find.byType(Drawer),
+        matching: find.byType(Scrollable),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Configurações').hitTestable());
+    await tester.pumpAndSettle();
+    expect(find.text('Segue o tema do Windows'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('aplica os temas manual e automático e salva as escolhas', (
+    tester,
+  ) async {
+    final repository = _MemoryAppearanceRepository();
+    await _openApp(tester, repository);
+    await tester.tap(find.text('Configurações'));
+    await tester.pumpAndSettle();
+
+    final dispatcher = tester.binding.platformDispatcher;
+    dispatcher.platformBrightnessTestValue = Brightness.dark;
+    await tester.pumpAndSettle();
+    expect(_brightness(tester), Brightness.dark);
+
+    await tester.tap(find.text('Claro'));
+    await tester.pumpAndSettle();
+    expect(_brightness(tester), Brightness.light);
+    expect(repository.preference, AppearancePreference.light);
+
+    dispatcher.platformBrightnessTestValue = Brightness.light;
+    await tester.tap(find.text('Escuro'));
+    await tester.pumpAndSettle();
+    expect(_brightness(tester), Brightness.dark);
+    expect(repository.preference, AppearancePreference.dark);
+
+    await tester.tap(find.text('Sistema'));
+    await tester.pumpAndSettle();
+    expect(_brightness(tester), Brightness.light);
+    expect(repository.preference, AppearancePreference.system);
+  });
+
+  testWidgets('mantém a escolha atual se a gravação falhar', (tester) async {
+    final repository = _MemoryAppearanceRepository()
+      ..preference = AppearancePreference.light
+      ..failSave = true;
+    await _openApp(tester, repository);
+    await tester.tap(find.text('Configurações'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Escuro'));
+    await tester.pumpAndSettle();
+    expect(find.text('Não foi possível salvar o tema.'), findsOneWidget);
+    expect(repository.preference, AppearancePreference.light);
+    expect(_brightness(tester), Brightness.light);
+  });
+
+  testWidgets('permite tentar novamente após uma falha de leitura', (
+    tester,
+  ) async {
+    final repository = _MemoryAppearanceRepository()..failRead = true;
+    await _openApp(tester, repository);
+    await tester.tap(find.text('Configurações'));
+    await tester.pumpAndSettle();
+    expect(find.text('Não foi possível carregar o tema.'), findsOneWidget);
+
+    repository.failRead = false;
+    await tester.tap(find.text('Tentar novamente'));
+    await tester.pumpAndSettle();
+    expect(find.text('Sistema'), findsOneWidget);
+  });
+}
