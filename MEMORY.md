@@ -27,3 +27,11 @@
 - Formatação, análise, testes Flutter, geração do ICO e integração Windows executados pelo agente nesta rodada. O workflow original foi conferido no GitHub Actions.
 - O CI publicou o artefato `MediaFlow-Windows-x64-P01` com o diretório Release e um manifesto SHA-256 do build. O SHA-256 do ZIP foi registrado pelo próprio GitHub Actions. [Execução de publicação](https://github.com/Magayver89/MediaFlow/actions/runs/47979572876).
 - **P01-R1 APPROVED — READY FOR P02.** A autorização expressa do proprietário é necessária para iniciar a P02. [Relatório e evidências da P01-R1](docs/evidence/p01-r1-native-validation/REPORT.md).
+
+## 08/12/2026 — P02
+
+- Implementação autorizada com base em `638606ab24e065532e56711d3b8bb366c907cc96`. Identidade e preferência de tema da P01 preservadas.
+- O pin `sqlite3` 3.5.2 mantém compatibilidade com `meta` 1.18.0 do Flutter 3.44.0. O SQLite reportou 3.53.4. Migração 1 usa WAL, chaves estrangeiras e índice parcial único para duplicidade ativa. [SQLite e diretórios de dados](docs/decisions/0002-sqlite-and-data-directories.md)
+- O host Windows instala processos no Job Object a partir da criação e acompanha o aplicativo pai. [Execução de processos](docs/decisions/0003-windows-process-runner.md)
+- Testes de versão confirmaram yt-dlp 2026.12.06, FFmpeg e FFprobe 9.1 Essentials e Deno 2.9.8. Os motores são externos ao pacote. [Descoberta e licenças](docs/decisions/0004-engine-discovery-and-diagnostics.md)
+- A próxima fase depende da revisão e aprovação formal da P02. [Evidências](docs/evidence/p02-infrastructure/REPORT.md)

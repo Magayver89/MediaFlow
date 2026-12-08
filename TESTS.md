@@ -1,5 +1,5 @@
 # Plano de testes
-A tabela define os critérios de aceite do produto. Os resultados executados para a P01 estão registrados ao final deste documento.
+A tabela define os critérios de aceite do produto. Os resultados por fase estão registrados ao final deste documento.
 
 | ID | Cenário e resultado esperado |
 |---|---|
@@ -65,3 +65,16 @@ A parte automatizada de T21 cobre temas, navegação por teclado, redimensioname
 O aceite da interface da P01 cobre o escopo de T21. Em T22, foram verificados o executável x64 e seu ícone incorporado. O instalador, a atualização e os demais cenários de distribuição estão no escopo da P08.
 
 [Relatório P01-R1 com evidências e fontes](docs/evidence/p01-r1-native-validation/REPORT.md).
+
+## Execução P02 — 08/12/2026
+
+| Área | Cobertura e resultado local |
+|---|---|
+| SQLite | 7/7. Criação, reabertura e repetição de migração, rollback, chaves estrangeiras, playlists, concorrência, recuperação, arquivo corrompido e preferência da P01. |
+| Motores e interface | 9/9. Descoberta configurada, ausência, formato de versão, executável inválido ou incompatível, timeout, erros de permissão simulados e diagnóstico sem bloqueio da interface. |
+| Regressão P01 | 11/11 testes Flutter e 1/1 cenário de integração nativa. |
+| Integração P02 | 8/8. Argumentos e Unicode, streams volumosos, erros de início, timeout, cancelamento concorrente, limpeza de filhos e encerramento do proprietário, armazenamento e SQLite do pacote. |
+| ICO | 1/1. SHA-256 idêntico ao aprovado na P01. |
+| Motores reais | 4/4 comandos de versão passaram com binários verificados por SHA-256. |
+
+A P02 cobre a infraestrutura de T08 e T18. A publicação e recuperação de mídia de T08 dependem das fases posteriores. [Relatório da P02](docs/evidence/p02-infrastructure/REPORT.md).

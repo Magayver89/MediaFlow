@@ -1,3 +1,3 @@
 # Serviços externos
 
-Os adaptadores de processos e motores externos serão introduzidos na P02. A infraestrutura de preferências da P01 fica em `lib/data`.
+O [ProcessRunner Windows](../../docs/decisions/0003-windows-process-runner.md) é o ponto de entrada para subprocessos. A [descoberta de motores e as sondagens de armazenamento](../../docs/decisions/0004-engine-discovery-and-diagnostics.md) alimentam o diagnóstico de Configurações.

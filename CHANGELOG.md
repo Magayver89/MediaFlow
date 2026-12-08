@@ -1,6 +1,10 @@
 # Changelog
 
 ## [Unreleased]
+- Persistência SQLite inicial com migração transacional, prevenção de tarefas ativas duplicadas e recuperação do estado da fila.
+- Execução de processos Windows com Job Objects, captura de saída, timeout e cancelamento.
+- Diagnóstico de SQLite, motores externos, gravação e espaço em Configurações.
+- Workflow Windows x64 preparado para publicar o pacote `MediaFlow-Windows-x64-P02` com manifesto SHA-256.
 - Estrutura Flutter Desktop para Windows x64 com runner configurado para `MediaFlow.exe`.
 - Interface Material 3 em pt-BR com o SVG aprovado, cinco seções e navegação adaptável à largura da janela.
 - Configuração de tema claro, escuro ou do sistema, com preferência local.

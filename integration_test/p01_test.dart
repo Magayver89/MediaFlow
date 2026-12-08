@@ -10,6 +10,8 @@ import 'package:mediaflow/domain/settings/appearance_preference.dart';
 import 'package:mediaflow/features/settings/appearance_controller.dart';
 import 'package:mediaflow/features/settings/settings_page.dart';
 
+import 'p02_native.dart';
+
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
@@ -71,4 +73,5 @@ void main() {
       AppearancePreference.dark,
     );
   });
+  registerP02NativeTests();
 }

@@ -1,0 +1,91 @@
+final class Migration {
+  const Migration(this.version, this.name, this.sql);
+  final int version;
+  final String name;
+  final String sql;
+}
+
+const initialMigrations = [
+  Migration(1, 'initial_infrastructure', '''
+CREATE TABLE settings (
+  key TEXT PRIMARY KEY CHECK (key IN ('destination', 'engine.ytDlp',
+    'engine.ffmpeg', 'engine.ffprobe', 'engine.deno', 'engineDirectory')),
+  value TEXT NOT NULL CHECK (length(value) > 0)
+) STRICT;
+CREATE TABLE videos (
+  youtube_id TEXT PRIMARY KEY CHECK (length(trim(youtube_id)) > 0),
+  title TEXT, channel TEXT,
+  duration_ms INTEGER CHECK (duration_ms >= 0)
+) STRICT;
+CREATE TABLE playlists (
+  playlist_id TEXT PRIMARY KEY CHECK (length(trim(playlist_id)) > 0),
+  title TEXT
+) STRICT;
+CREATE TABLE playlist_items (
+  playlist_id TEXT NOT NULL REFERENCES playlists ON DELETE CASCADE,
+  position INTEGER NOT NULL CHECK (position > 0),
+  youtube_id TEXT NOT NULL REFERENCES videos,
+  PRIMARY KEY (playlist_id, position)
+) STRICT;
+CREATE INDEX playlist_items_video ON playlist_items(youtube_id);
+
+CREATE TABLE jobs (
+  id INTEGER PRIMARY KEY,
+  youtube_id TEXT NOT NULL REFERENCES videos,
+  playlist_id TEXT REFERENCES playlists,
+  position INTEGER,
+  output_profile TEXT NOT NULL CHECK (length(output_profile) > 0),
+  output_format TEXT NOT NULL CHECK (output_format IN ('mp4', 'mp3')),
+  quality TEXT NOT NULL CHECK (length(quality) > 0),
+  destination TEXT NOT NULL CHECK (length(destination) > 0),
+  destination_key TEXT NOT NULL CHECK (length(destination_key) > 0),
+  status TEXT NOT NULL CHECK (status IN (
+    'queued', 'querying', 'downloading', 'merging', 'converting', 'validating',
+    'paused', 'interrupted', 'succeeded', 'failed', 'cancelled', 'unavailable')),
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL CHECK (updated_at >= created_at),
+  CHECK ((playlist_id IS NULL) = (position IS NULL)),
+  CHECK (position > 0)
+) STRICT;
+CREATE UNIQUE INDEX jobs_active_identity ON jobs(youtube_id, output_profile, destination_key)
+  WHERE status IN ('queued', 'querying', 'downloading', 'merging', 'converting',
+                   'validating', 'paused', 'interrupted');
+CREATE INDEX jobs_status_created ON jobs(status, created_at);
+CREATE INDEX jobs_video ON jobs(youtube_id);
+CREATE INDEX jobs_playlist ON jobs(playlist_id, position);
+
+CREATE TABLE job_attempts (
+  id INTEGER PRIMARY KEY,
+  job_id INTEGER NOT NULL REFERENCES jobs ON DELETE CASCADE,
+  number INTEGER NOT NULL CHECK (number > 0),
+  status TEXT NOT NULL CHECK (status IN
+    ('downloading', 'succeeded', 'failed', 'cancelled', 'unavailable', 'interrupted')),
+  started_at INTEGER NOT NULL,
+  ended_at INTEGER CHECK (ended_at >= started_at),
+  CHECK ((status = 'downloading') = (ended_at IS NULL)),
+  UNIQUE (job_id, number)
+) STRICT;
+CREATE UNIQUE INDEX job_attempts_running ON job_attempts(job_id)
+  WHERE ended_at IS NULL;
+
+CREATE TABLE artifacts (
+  id INTEGER PRIMARY KEY,
+  job_id INTEGER NOT NULL UNIQUE REFERENCES jobs ON DELETE CASCADE,
+  path TEXT NOT NULL CHECK (length(path) > 0),
+  bytes INTEGER NOT NULL CHECK (bytes > 0),
+  height INTEGER CHECK (height > 0),
+  bitrate INTEGER CHECK (bitrate > 0),
+  created_at INTEGER NOT NULL
+) STRICT;
+CREATE TABLE subtitles (
+  id INTEGER PRIMARY KEY,
+  artifact_id INTEGER NOT NULL REFERENCES artifacts ON DELETE CASCADE,
+  language TEXT NOT NULL CHECK (length(language) > 0),
+  source TEXT NOT NULL CHECK (source IN ('official', 'automatic')),
+  format TEXT NOT NULL CHECK (format IN ('srt', 'vtt', 'mov_text')),
+  mode TEXT NOT NULL CHECK (mode IN ('separate', 'embedded')),
+  path TEXT NOT NULL CHECK (length(path) > 0),
+  UNIQUE (artifact_id, language, source, format, mode, path)
+) STRICT;
+'''),
+];

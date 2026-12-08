@@ -14,6 +14,9 @@ dependencies:
     sdk: flutter
   flutter_riverpod: 3.5.0
   flutter_svg: 2.5.1
+  ffi: 2.2.0
+  path: 1.9.1
+  sqlite3: 3.5.2
 
 dev_dependencies:
   flutter_lints: 6.0.0

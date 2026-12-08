@@ -1,5 +1,5 @@
 # Backlog inicial
-**P01-R1 APPROVED — READY FOR P02.** O início da P02 depende de autorização expressa.
+**P01-R1 APPROVED — READY FOR P02.** A autorização para a P02 foi recebida.
 
 - [x] P01-T01 Criar projeto Flutter mediaflow, Windows x64, nome MediaFlow.exe; fixar SDK/dependências e CI.
   - Builds Debug e Release homologados. O workflow publicou o pacote Release com manifesto SHA-256.
@@ -11,6 +11,9 @@ Consulte o [aceite da P01-R1](docs/evidence/p01-r1-native-validation/ACCEPTANCE.
 - [ ] P02-T01 SQLite, migrações, índices e repositórios; persistência e recuperação.
 - [ ] P02-T02 ProcessRunner Windows, stdout/stderr, UTF-8, timeout, cancelamento, mocks.
 - [ ] P02-T03 Descoberta e diagnóstico de motores, espaço e permissões.
+
+A infraestrutura da P02 foi implementada e validada localmente. A fase está em validação remota. Consulte o [relatório da P02](docs/evidence/p02-infrastructure/REPORT.md).
+
 - [ ] P03-T01 Validar links, consulta individual/playlist, escolha em link misto.
 - [ ] P03-T02 Lista pesquisável, seleção, somente novos, opções globais/individuais.
 - [ ] P03-T03 Sanitizar títulos e caminhos, criação de pastas, conflitos.

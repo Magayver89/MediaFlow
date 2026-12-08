@@ -1,0 +1,5 @@
+add_executable(mediaflow_process_host WIN32 "main.cpp")
+apply_standard_settings(mediaflow_process_host)
+target_compile_definitions(mediaflow_process_host PRIVATE "NOMINMAX")
+target_link_libraries(mediaflow_process_host PRIVATE "shell32.lib")
+set_target_properties(mediaflow_process_host PROPERTIES OUTPUT_NAME "MediaFlowProcessHost")
