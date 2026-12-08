@@ -33,3 +33,5 @@ O projeto conserva Flutter 3.44.0, Dart 3.12.0 e as dependências da P02. A revi
 A primeira execução de concorrência reproduziu um `SQLITE_BUSY` com duas aberturas em banco vazio. Após o ajuste, o teste passou em três disputas independentes e confirmou uma única entrada no histórico de migrações em cada banco.
 
 A inspeção após a integração local encontrou zero processos de fixture ativos.
+
+O [CI do SHA de referência](https://github.com/Magayver89/MediaFlow/actions/runs/47985483029) registrou erro de compartilhamento do Windows ao excluir a pasta de fixture depois do cenário de cancelamento e saída natural. A limpeza da suíte agora aguarda até dois segundos apenas para bloqueios transitórios de compartilhamento. As asserções dos processos e as regras do produto foram preservadas.

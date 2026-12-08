@@ -80,6 +80,26 @@ void _expectProcessGone(int pid) {
   }
 }
 
+Future<void> _deleteFixtureDirectory(Directory directory) async {
+  final elapsed = Stopwatch()..start();
+  while (true) {
+    try {
+      await directory.delete(recursive: true);
+      return;
+    } on PathNotFoundException {
+      if (!await directory.exists()) return;
+      rethrow;
+    } on FileSystemException catch (error) {
+      final errorCode = error.osError?.errorCode;
+      if ((errorCode != 32 && errorCode != 33) ||
+          elapsed.elapsed >= const Duration(seconds: 2)) {
+        rethrow;
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+    }
+  }
+}
+
 void registerP02NativeTests() => group('Infraestrutura P02', () {
   late Directory temp;
   late File fixture;
@@ -94,7 +114,7 @@ void registerP02NativeTests() => group('Infraestrutura P02', () {
     dart = WindowsPath.parse(_findDart(), localOnly: true);
     runner = WindowsProcessRunner();
   });
-  tearDown(() => temp.deleteSync(recursive: true));
+  tearDown(() => _deleteFixtureDirectory(temp));
 
   ProcessRequest request(
     List<String> args, {
