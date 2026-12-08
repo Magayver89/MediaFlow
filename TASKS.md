@@ -11,17 +11,25 @@ Consulte o [aceite da P01-R1](docs/evidence/p01-r1-native-validation/ACCEPTANCE.
 - [x] P02-T01 SQLite, migrações, índices e repositórios; persistência e recuperação.
 - [x] P02-T02 ProcessRunner Windows, stdout/stderr, UTF-8, timeout, cancelamento, mocks.
 - [x] P02-T03 Descoberta e diagnóstico de motores, espaço e permissões.
+- [ ] P02-R01 Inicializar SQLite ao abrir o aplicativo e separar a recuperação da fila.
+- [ ] P02-R02 Verificar o encerramento da árvore de processos por timeout em execuções repetidas.
 
 **P02 READY FOR REVIEW.** O início da P03 depende da revisão e aprovação formal da P02. Consulte o [relatório da P02](docs/evidence/p02-infrastructure/REPORT.md).
 
 - [ ] P03-T01 Validar links, consulta individual/playlist, escolha em link misto.
+  - Consultar playlists grandes com leitura incremental de JSON, limites de memória e tratamento explícito de respostas incompletas ou truncadas.
+  - Preservar metadados existentes quando a consulta simplificada omitir campos. Tratar vídeos indisponíveis e itens sem ID acessível.
 - [ ] P03-T02 Lista pesquisável, seleção, somente novos, opções globais/individuais.
 - [ ] P03-T03 Sanitizar títulos e caminhos, criação de pastas, conflitos.
+  - Identificar aliases físicos e colisões de caminhos Windows. Manter os títulos originais, sem numeração ou ID no nome dos arquivos.
 - [ ] P03-T04 Duplicidade por ID/perfil/destino, existência/validade, concorrência e reaproveitamento.
 - [ ] P04-T01 Download vídeo original/1080/720/480 e faixa de áudio.
 - [ ] P04-T02 Conversão MP4/MP3, remux, FFprobe, publicação segura, metadados/capa.
 - [ ] P05-T01 Legendas oficiais/automáticas, idioma, SRT/VTT, faixa MP4, download posterior.
+  - Persistir legendas independentemente da existência de MP4 ou MP3.
 - [ ] P05-T02 Fila, limites configuráveis, progresso, pausa/cancelamento/retomada/retry.
+  - Assumir propriedade exclusiva da fila antes da recuperação e reconciliar os registros do banco com os arquivos físicos.
+  - Aplicar alterações de esquema por migrações adicionais versionadas, preservando os dados e a migração inicial.
 - [ ] P05-T03 Histórico, abrir arquivo/pasta, recuperação após fechamento.
 - [ ] P06-T01 Modos de autenticação exclusivos e teste explícito; nenhum segredo em logs/DB.
 - [ ] P06-T02 Classificar falhas e pausas globais, retry transitório, logs exportáveis.

@@ -291,7 +291,7 @@ void main() {
       temp.uri.resolve('appearance.txt'),
     ).readAsBytesSync();
     final configuration = SqliteInfrastructureSettings(file.path);
-    final status = await configuration.inspect();
+    final status = await configuration.initialize();
     expect(status.problem, isNull);
     expect(status.schemaVersion, 1);
     await configuration.setPath(InfrastructurePath.destination, _destination);

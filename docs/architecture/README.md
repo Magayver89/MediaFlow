@@ -19,5 +19,6 @@ Consulte as [decisões técnicas da P01](../decisions/0001-bootstrap-flutter-win
 - `lib/services/process` executa caminhos absolutos por meio do auxiliar `windows/process_host`, com pipes independentes e Job Objects.
 - `lib/services/engines` valida a origem configurada, o cabeçalho executável e a versão dos motores. `lib/services/infrastructure` reúne o diagnóstico de banco, motores, gravação e espaço.
 - `lib/features/settings` consome o serviço injetável e usa o seletor nativo de arquivos e pastas do runner Windows.
+- `lib/core/database_startup.dart` conecta a abertura assíncrona do SQLite ao shell inicial e compartilha o serviço com o diagnóstico. A recuperação da fila depende da propriedade exclusiva prevista para a P05.
 
 [SQLite e diretórios de dados](../decisions/0002-sqlite-and-data-directories.md) · [Processos Windows](../decisions/0003-windows-process-runner.md) · [Motores e diagnóstico](../decisions/0004-engine-discovery-and-diagnostics.md)

@@ -13,41 +13,56 @@ final class MediaDatabase {
   MediaDatabase._(this.connection);
 
   static const _applicationId = 0x4d464c57;
+  static const _busyTimeout = Duration(seconds: 3);
+  static const _busyRetryDelay = Duration(milliseconds: 25);
   final Database connection;
 
   static MediaDatabase open(
     File file, {
     List<Migration> migrations = initialMigrations,
   }) {
-    Database? db;
-    try {
-      file.parent.createSync(recursive: true);
-      db = sqlite3.open(file.path);
-      db.execute('PRAGMA busy_timeout = 3000');
-      db.execute('PRAGMA foreign_keys = ON');
-      if (db.select('PRAGMA quick_check(1)').single.values.single != 'ok') {
-        throw const DatabaseFailure(DatabaseProblem.corrupt);
-      }
-      final store = MediaDatabase._(db);
-      store._migrate(migrations);
-      if (db.select('PRAGMA journal_mode = WAL').single.values.single !=
-          'wal') {
+    final elapsed = Stopwatch()..start();
+    while (true) {
+      Database? db;
+      try {
+        file.parent.createSync(recursive: true);
+        db = sqlite3.open(file.path);
+        final remaining = (_busyTimeout - elapsed.elapsed).inMilliseconds;
+        db.execute('PRAGMA busy_timeout = ${remaining < 0 ? 0 : remaining}');
+        db.execute('PRAGMA foreign_keys = ON');
+        if (db.select('PRAGMA quick_check(1)').single.values.single != 'ok') {
+          throw const DatabaseFailure(DatabaseProblem.corrupt);
+        }
+        final store = MediaDatabase._(db);
+        store._migrate(migrations);
+        if (db.select('PRAGMA journal_mode').single.values.single != 'wal' &&
+            db.select('PRAGMA journal_mode = WAL').single.values.single !=
+                'wal') {
+          throw const DatabaseFailure(DatabaseProblem.unavailable);
+        }
+        db.execute('PRAGMA busy_timeout = ${_busyTimeout.inMilliseconds}');
+        return store;
+      } on SqliteException catch (error) {
+        db?.close();
+        final code = error.resultCode;
+        if ((code == 5 || code == 6) &&
+            _busyTimeout - elapsed.elapsed > _busyRetryDelay) {
+          // A troca inicial para WAL pode devolver BUSY sem esperar pelo busy_timeout.
+          sleep(_busyRetryDelay);
+          continue;
+        }
+        throw DatabaseFailure(switch (code) {
+          5 || 6 => DatabaseProblem.busy,
+          11 || 26 => DatabaseProblem.corrupt,
+          _ => DatabaseProblem.unavailable,
+        });
+      } on FileSystemException {
+        db?.close();
         throw const DatabaseFailure(DatabaseProblem.unavailable);
+      } catch (_) {
+        db?.close();
+        rethrow;
       }
-      return store;
-    } on SqliteException catch (error) {
-      db?.close();
-      throw DatabaseFailure(switch (error.resultCode) {
-        5 || 6 => DatabaseProblem.busy,
-        11 || 26 => DatabaseProblem.corrupt,
-        _ => DatabaseProblem.unavailable,
-      });
-    } on FileSystemException {
-      db?.close();
-      throw const DatabaseFailure(DatabaseProblem.unavailable);
-    } catch (_) {
-      db?.close();
-      rethrow;
     }
   }
 

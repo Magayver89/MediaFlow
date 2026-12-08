@@ -1,0 +1,35 @@
+# MediaFlow — Revisão complementar da P02
+
+A revisão toma como referência `ad25575951aef306a35d83ca8d18bacbe39ae0dc`. O parecer técnico favorável recebido se refere à P02 nesse commit. O [registro de aceite](ACCEPTANCE.md) acompanha a validação da P02-R1.
+
+## P02-R01 — Inicialização
+
+O shell inicia a abertura do SQLite em isolate na primeira exibição da janela. A abertura verifica a integridade, aplica migrações transacionais, consulta a versão e libera a conexão. O app mantém a interface disponível e indica onde verificar o problema se a inicialização falhar.
+
+Chamadas simultâneas de uma mesma instância compartilham a abertura. Entre instâncias, a tentativa dentro do prazo de espera de SQLite trata bloqueios transitórios durante a criação e a ativação de WAL. A revisão preserva a migração inicial, os dados existentes e a preferência de tema da P01. O diagnóstico pode repetir a abertura por ação do usuário.
+
+A abertura e o diagnóstico dispensam a recuperação da fila. Na P05, o agendador deverá assumir propriedade exclusiva para recuperar estados e reconciliar arquivos. Os motores externos permanecem sob acionamento do usuário. [Decisão SQLite](../../decisions/0002-sqlite-and-data-directories.md)
+
+## P02-R02 — Timeout da árvore de processos
+
+O cenário nativo cria um processo pai, um filho e um neto. A fixture emite os três PIDs, e o teste abre os handles enquanto todos estão vivos. Em cada uma das três execuções, o resultado esperado é `timedOut` e o teste confirma que os três handles originais estão sinalizados. Os testes anteriores de cancelamento, saída natural e encerramento do aplicativo proprietário foram preservados. [Decisão ProcessRunner](../../decisions/0003-windows-process-runner.md)
+
+## Ambiente
+
+O projeto conserva Flutter 3.44.0, Dart 3.12.0 e as dependências da P02. A revisão registra no backlog e no plano de testes as condições de consulta e nomes da P03, e as condições de recuperação, legendas independentes e migrações da P05.
+
+## Resultado local
+
+| Verificação | Resultado |
+|---|---|
+| `flutter pub get --enforce-lockfile` | PASS. Lockfile preservado. |
+| `dart format --output=none --set-exit-if-changed lib test integration_test scripts` | PASS. 44 arquivos conferidos, sem alterações. |
+| `flutter analyze --no-pub` | PASS. Nenhuma ocorrência. |
+| `flutter test --no-pub --reporter expanded` | PASS 33/33. Inclui seis verificações adicionadas nesta revisão, além da regressão existente. |
+| `flutter test --no-pub scripts/generate_windows_icon_test.dart` | PASS 1/1. O ICO e os nove quadros incorporados ao Release coincidem com a identidade homologada. |
+| `flutter test --no-pub -d windows integration_test` | PASS 11/11. Inclui abertura automática, regressão da P01 e da P02 e o cenário com três timeouts. |
+| `flutter build windows --no-pub` | PASS. O aplicativo, o host e as DLLs do pacote foram inspecionados como PE x64. |
+
+A primeira execução de concorrência reproduziu um `SQLITE_BUSY` com duas aberturas em banco vazio. Após o ajuste, o teste passou em três disputas independentes e confirmou uma única entrada no histórico de migrações em cada banco.
+
+A inspeção após a integração local encontrou zero processos de fixture ativos.

@@ -4,9 +4,15 @@ import 'dart:ffi' as ffi;
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:mediaflow/core/database_startup.dart';
+import 'package:mediaflow/core/mediaflow_app.dart';
 import 'package:mediaflow/core/windows_path.dart';
+import 'package:mediaflow/data/file_appearance_repository.dart';
 import 'package:mediaflow/data/sqlite/sqlite_infrastructure_settings.dart';
 import 'package:mediaflow/domain/infrastructure/infrastructure_settings.dart';
+import 'package:mediaflow/features/settings/appearance_controller.dart';
+import 'package:mediaflow/features/settings/diagnostics_panel.dart';
 import 'package:mediaflow/services/engines/engine_manager.dart';
 import 'package:mediaflow/services/engines/windows_engine_files.dart';
 import 'package:mediaflow/services/infrastructure/infrastructure_diagnostics.dart';
@@ -39,37 +45,38 @@ File _findFixture() {
   throw StateError('Fixture do ProcessRunner indisponível.');
 }
 
+final _kernel = ffi.DynamicLibrary.open('kernel32.dll');
+final _openProcess = _kernel
+    .lookupFunction<
+      ffi.IntPtr Function(ffi.Uint32, ffi.Int32, ffi.Uint32),
+      int Function(int, int, int)
+    >('OpenProcess');
+final _lastError = _kernel
+    .lookupFunction<ffi.Uint32 Function(), int Function()>('GetLastError');
+final _waitForProcess = _kernel
+    .lookupFunction<
+      ffi.Uint32 Function(ffi.IntPtr, ffi.Uint32),
+      int Function(int, int)
+    >('WaitForSingleObject');
+final _closeHandle = _kernel
+    .lookupFunction<ffi.Int32 Function(ffi.IntPtr), int Function(int)>(
+      'CloseHandle',
+    );
+
 void _expectProcessGone(int pid) {
-  final kernel = ffi.DynamicLibrary.open('kernel32.dll');
-  final open = kernel
-      .lookupFunction<
-        ffi.IntPtr Function(ffi.Uint32, ffi.Int32, ffi.Uint32),
-        int Function(int, int, int)
-      >('OpenProcess');
-  final lastError = kernel
-      .lookupFunction<ffi.Uint32 Function(), int Function()>('GetLastError');
-  final wait = kernel
-      .lookupFunction<
-        ffi.Uint32 Function(ffi.IntPtr, ffi.Uint32),
-        int Function(int, int)
-      >('WaitForSingleObject');
-  final close = kernel
-      .lookupFunction<ffi.Int32 Function(ffi.IntPtr), int Function(int)>(
-        'CloseHandle',
-      );
-  final handle = open(0x100000, 0, pid);
+  final handle = _openProcess(0x100000, 0, pid);
   if (handle == 0) {
-    expect(lastError(), 87, reason: 'O PID não existe mais.');
+    expect(_lastError(), 87, reason: 'O PID não existe mais.');
     return;
   }
   try {
     expect(
-      wait(handle, 4000),
+      _waitForProcess(handle, 4000),
       0,
       reason: 'O Job Object encerrou o processo filho.',
     );
   } finally {
-    close(handle);
+    _closeHandle(handle);
   }
 }
 
@@ -193,6 +200,67 @@ void registerP02NativeTests() => group('Infraestrutura P02', () {
       });
     },
   );
+
+  testWidgets('timeout encerra pai, filho e neto em três execuções', (
+    tester,
+  ) async {
+    await tester.runAsync(() async {
+      for (var attempt = 1; attempt <= 3; attempt++) {
+        final output = StringBuffer();
+        final handles = <int, int>{};
+        final statesBeforeTimeout = <int>[];
+        try {
+          final report = await runner.run(
+            request(['timeout-tree'], timeout: const Duration(seconds: 5)),
+            onOutput: (chunk) {
+              if (chunk.channel != OutputChannel.stdout || handles.isNotEmpty) {
+                return;
+              }
+              output.write(chunk.text);
+              final line = output.toString();
+              if (!line.contains('\n')) return;
+              final pids = (jsonDecode(line.trim()) as List).cast<int>();
+              for (final pid in pids) {
+                final handle = _openProcess(0x100000, 0, pid);
+                handles[pid] = handle;
+                statesBeforeTimeout.add(
+                  handle == 0 ? -1 : _waitForProcess(handle, 0),
+                );
+              }
+            },
+          );
+          expect(
+            report.outcome,
+            ProcessOutcome.timedOut,
+            reason: 'Rodada $attempt',
+          );
+          expect(report.exitCode, isNull);
+          expect(
+            handles,
+            hasLength(3),
+            reason: 'Pai, filho e neto registraram PIDs distintos.',
+          );
+          expect(statesBeforeTimeout, [
+            258,
+            258,
+            258,
+          ], reason: 'Os três processos estavam vivos.');
+          for (final entry in handles.entries) {
+            expect(
+              _waitForProcess(entry.value, 4000),
+              0,
+              reason:
+                  'O processo ${entry.key} da rodada $attempt deve estar encerrado.',
+            );
+          }
+        } finally {
+          for (final handle in handles.values) {
+            if (handle != 0) _closeHandle(handle);
+          }
+        }
+      }
+    });
+  });
 
   testWidgets('encerra os filhos no cancelamento e também na saída natural', (
     tester,
@@ -353,4 +421,40 @@ void registerP02NativeTests() => group('Infraestrutura P02', () {
       });
     },
   );
+
+  testWidgets('abrir o aplicativo inicia SQLite sem entrar em Configurações', (
+    tester,
+  ) async {
+    final file = File.fromUri(temp.uri.resolve('data/mediaflow.db'));
+    expect(file.existsSync(), isFalse);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          appearanceRepositoryProvider.overrideWithValue(
+            FileAppearanceRepository(temp),
+          ),
+          infrastructureSettingsProvider.overrideWithValue(
+            SqliteInfrastructureSettings(file.path),
+          ),
+          infrastructureDiagnosticsProvider.overrideWith(
+            (ref) => throw StateError(
+              'Diagnóstico de motores acionado durante o início.',
+            ),
+          ),
+        ],
+        child: const MediaFlowApp(),
+      ),
+    );
+    expect(find.text('Sua mídia, do seu jeito.'), findsOneWidget);
+    final scope = ProviderScope.containerOf(
+      tester.element(find.byType(MediaFlowApp)),
+    );
+    expect(scope.read(databaseStartupProvider.exists), isTrue);
+    final status = await tester.runAsync(
+      () => scope.read(databaseStartupProvider.future),
+    );
+    expect(status?.problem, isNull);
+    expect(status?.schemaVersion, 1);
+    expect(file.existsSync(), isTrue);
+  });
 });

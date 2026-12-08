@@ -4,8 +4,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
+import 'package:mediaflow/core/database_startup.dart';
 import 'package:mediaflow/core/mediaflow_app.dart';
 import 'package:mediaflow/data/file_appearance_repository.dart';
+import 'package:mediaflow/data/sqlite/sqlite_infrastructure_settings.dart';
 import 'package:mediaflow/domain/settings/appearance_preference.dart';
 import 'package:mediaflow/features/settings/appearance_controller.dart';
 import 'package:mediaflow/features/settings/settings_page.dart';
@@ -25,6 +27,11 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
+            infrastructureSettingsProvider.overrideWithValue(
+              SqliteInfrastructureSettings(
+                File.fromUri(temporary.uri.resolve('data/mediaflow.db')).path,
+              ),
+            ),
             appearanceRepositoryProvider.overrideWithValue(
               FileAppearanceRepository(temporary),
             ),
@@ -33,6 +40,10 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
+      final scope = ProviderScope.containerOf(
+        tester.element(find.byType(MediaFlowApp)),
+      );
+      await tester.runAsync(() => scope.read(databaseStartupProvider.future));
       expect(find.text('Sua mídia, do seu jeito.'), findsOneWidget);
 
       final drawerButton = find.byType(DrawerButton);

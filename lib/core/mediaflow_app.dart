@@ -6,6 +6,7 @@ import '../domain/settings/appearance_preference.dart';
 import '../features/settings/appearance_controller.dart';
 import 'app_shell.dart';
 import 'app_theme.dart';
+import 'database_startup.dart';
 
 class MediaFlowApp extends ConsumerWidget {
   const MediaFlowApp({super.key});
@@ -27,7 +28,26 @@ class MediaFlowApp extends ConsumerWidget {
         AppearancePreference.light => ThemeMode.light,
         AppearancePreference.dark => ThemeMode.dark,
       },
-      home: const AppShell(),
+      home: const _StartupShell(),
     );
+  }
+}
+
+class _StartupShell extends ConsumerWidget {
+  const _StartupShell();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    ref.listen(databaseStartupProvider, (_, next) {
+      if (!next.hasError && next.asData?.value.problem == null) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Não foi possível inicializar o SQLite. Consulte o diagnóstico em Configurações.',
+          ),
+        ),
+      );
+    });
+    return const AppShell();
   }
 }

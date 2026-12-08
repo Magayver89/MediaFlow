@@ -35,9 +35,9 @@ flutter test --no-pub -d windows integration_test
 
 O alvo de compilação é `build/windows/x64/runner/Release/MediaFlow.exe`. Gere o ícone após obter as dependências em um novo checkout e após qualquer alteração aprovada no SVG.
 
-O [workflow Windows x64](.github/workflows/p01-windows.yml) publica o diretório Release completo como artefato `MediaFlow-Windows-x64-P02` após os testes. O pacote inclui `SHA256.json` com o commit do build e o hash de cada arquivo.
+O [workflow Windows x64](.github/workflows/p01-windows.yml) publica o diretório Release completo como artefato `MediaFlow-Windows-x64-P02-R1` após os testes. O pacote inclui `SHA256.json` com o commit do build e o hash de cada arquivo.
 
-Para consultar o SQLite, os motores ou o destino, abra **Configurações → Diagnóstico do sistema**. Selecione os executáveis do Windows x64 individualmente ou escolha uma pasta de motores confiável. O banco local é criado no primeiro acesso à infraestrutura. [Fontes e licenças dos motores](docs/decisions/0004-engine-discovery-and-diagnostics.md)
+O SQLite é inicializado em segundo plano ao abrir o aplicativo. Se a abertura falhar, o aplicativo informa o problema e mantém a interface disponível. Para verificar o banco novamente ou sondar os motores e o destino, abra **Configurações → Diagnóstico do sistema**. A recuperação da fila fica para a P05, quando houver propriedade exclusiva. [Fontes e licenças dos motores](docs/decisions/0004-engine-discovery-and-diagnostics.md)
 
 ## Documentação
 - [SPEC](SPEC.md): requisitos.

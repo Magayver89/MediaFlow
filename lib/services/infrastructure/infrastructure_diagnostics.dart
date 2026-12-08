@@ -43,7 +43,7 @@ final class LocalInfrastructureDiagnostics
   Future<InfrastructureReport> inspect({
     ProcessCancellation? cancellation,
   }) async {
-    final database = await _settings.inspect();
+    final database = await _settings.initialize();
     if (database.problem != null) {
       return InfrastructureReport(
         database: database,

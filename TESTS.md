@@ -80,3 +80,25 @@ O aceite da interface da P01 cobre o escopo de T21. Em T22, foram verificados o 
 | GitHub Actions Windows x64 | SUCCESS. Build, suíte nativa e pacote Release com 16 arquivos, incluindo o manifesto. |
 
 A P02 cobre a infraestrutura de T08 e T18. A publicação e recuperação de mídia de T08 dependem das fases posteriores. [Relatório da P02](docs/evidence/p02-infrastructure/REPORT.md).
+
+## Cenários para P03 e P05
+
+| Fase | Cenário e resultado esperado |
+|---|---|
+| P03 | Consultar playlist grande em fluxo incremental. Respeitar o limite de memória e sinalizar resposta JSON incompleta ou truncada, sem apresentar a lista parcial como completa. |
+| P03 | Reconsultar com metadados simplificados. Preservar campos antes conhecidos quando a resposta os omitir. Identificar vídeos indisponíveis e itens sem ID acessível, mantendo seus estados na lista. |
+| P03 | Comparar destinos com aliases físicos, caixa e grafias equivalentes no Windows. Detectar colisões e preservar o título original no nome, sem numeração ou ID. |
+| P05 | Abrir duas instâncias. Apenas a proprietária exclusiva da fila pode executar a recuperação. Simular interrupção entre publicação no disco e atualização do SQLite e reconciliar os registros com os arquivos físicos. |
+| P05 | Persistir e consultar legendas sem artefato MP4 ou MP3. Aplicar as alterações de esquema por migrações versionadas sobre um banco com dados da migração inicial e confirmar a preservação dos dados. |
+
+## Execução P02-R1 — 08/12/2026
+
+| Verificação | Resultado local |
+|---|---|
+| Primeira inicialização e reabertura | PASS. Migração aplicada uma vez e banco aberto com a janela inicial. Configurações, tema e tentativa ativa preservados. |
+| Falha de inicialização | PASS. A interface ficou disponível com aviso. Banco corrompido preservado e abertura repetida após restabelecer o caminho. |
+| Concorrência | PASS. Chamadas simultâneas na mesma instância compartilharam a abertura. Três disputas entre instâncias produziram uma migração em cada banco. |
+| Timeout da árvore | PASS. Três rodadas com pai, filho e neto vivos antes de `timedOut` e handles originais sinalizados depois. |
+| Regressão P01 e P02 | PASS. 33 testes Flutter, 11 testes de integração nativa e 1 teste de ICO, com formatação e análise aprovadas. |
+
+Os resultados desta seção são automatizados. A homologação manual da revisão aguarda confirmação. [Relatório P02-R1](docs/evidence/p02-r1-review/REPORT.md)

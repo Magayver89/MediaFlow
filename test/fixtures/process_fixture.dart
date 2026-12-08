@@ -32,6 +32,19 @@ Future<void> main(List<String> args) async {
       if (args.first == 'tree') {
         await Future<void>.delayed(const Duration(minutes: 2));
       }
+    case 'timeout-tree':
+      final child = await Process.start(Platform.resolvedExecutable, [
+        Platform.script.toFilePath(),
+        'tree',
+      ], runInShell: false);
+      unawaited(child.stderr.drain<void>());
+      final grandchild = await child.stdout
+          .transform(utf8.decoder)
+          .transform(const LineSplitter())
+          .first;
+      stdout.writeln(jsonEncode([pid, child.pid, int.parse(grandchild)]));
+      await stdout.flush();
+      await Future<void>.delayed(const Duration(minutes: 2));
     case 'owner':
       final host = await Process.start(args[1], [
         pid.toString(),

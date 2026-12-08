@@ -35,3 +35,9 @@
 - O host Windows instala processos no Job Object a partir da criação e acompanha o aplicativo pai. [Execução de processos](docs/decisions/0003-windows-process-runner.md)
 - Testes de versão confirmaram yt-dlp 2026.12.06, FFmpeg e FFprobe 9.1 Essentials e Deno 2.9.8. Os motores são externos ao pacote. [Descoberta e licenças](docs/decisions/0004-engine-discovery-and-diagnostics.md)
 - **P02 READY FOR REVIEW.** O GitHub Actions validou o commit de implementação e publicou o pacote Release. A próxima fase depende da revisão e aprovação formal da P02. [Evidências](docs/evidence/p02-infrastructure/REPORT.md)
+
+## 08/12/2026 — P02-R1
+
+- O parecer técnico favorável se refere ao commit `ad25575951aef306a35d83ca8d18bacbe39ae0dc`. A abertura do aplicativo inicia SQLite e migrações em isolate. As chamadas simultâneas no mesmo serviço compartilham a abertura, e o diagnóstico pode repetir a verificação. A recuperação da fila é uma operação separada, reservada para a P05 com propriedade exclusiva. [Decisão SQLite](docs/decisions/0002-sqlite-and-data-directories.md)
+- **P03:** consultar playlists grandes com captura incremental de JSON, limites de memória e indicação de respostas incompletas, sem truncamento silencioso. Preservar metadados quando a resposta simplificada omitir campos e tratar vídeos indisponíveis e itens sem ID. Detectar aliases físicos e colisões no Windows e conservar títulos originais, sem numeração ou ID no nome dos arquivos.
+- **P05:** exigir propriedade exclusiva da fila antes de recuperar e reconciliar SQLite com os arquivos físicos. Persistir legendas independentemente de artefatos MP4 ou MP3. Evoluir o esquema com novas migrações versionadas e preservar a inicial.

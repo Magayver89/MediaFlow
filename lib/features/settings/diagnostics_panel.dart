@@ -3,7 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/sqlite/media_database.dart';
-import '../../data/sqlite/sqlite_infrastructure_settings.dart';
+import '../../core/database_startup.dart';
 import '../../domain/infrastructure/infrastructure_settings.dart';
 import '../../services/engines/engine_manager.dart';
 import '../../services/engines/windows_engine_files.dart';
@@ -14,7 +14,7 @@ import '../../services/process/windows_process_runner.dart';
 
 final infrastructureDiagnosticsProvider = Provider<InfrastructureDiagnostics>(
   (ref) => LocalInfrastructureDiagnostics(
-    SqliteInfrastructureSettings.windows(),
+    ref.watch(infrastructureSettingsProvider),
     EngineManager(WindowsProcessRunner(), const WindowsEngineFiles()),
     const WindowsStorageProbe(),
   ),

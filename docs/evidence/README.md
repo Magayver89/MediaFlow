@@ -2,5 +2,6 @@
 - [P01 — Execução inicial do bootstrap](p01-bootstrap/README.md)
 - [P01-R1 — Validação nativa e aceite](p01-r1-native-validation/REPORT.md)
 - [P02 — Infraestrutura, SQLite e motores externos](p02-infrastructure/REPORT.md)
+- [P02-R1 — Inicialização SQLite e timeout da árvore de processos](p02-r1-review/REPORT.md)
 
 Registrar resultados sanitizados por fase, sem cookies, credenciais, mídias ou dados pessoais.

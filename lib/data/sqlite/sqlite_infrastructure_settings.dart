@@ -4,7 +4,6 @@ import 'package:path/path.dart' as p;
 import '../../core/windows_path.dart';
 import '../../domain/infrastructure/infrastructure_settings.dart';
 import 'media_database.dart';
-import 'sqlite_job_repository.dart';
 
 typedef DatabaseStatus = ({
   String path,
@@ -31,21 +30,12 @@ final class SqliteInfrastructureSettings
   }
 
   final String location;
-  Future<void>? _startup;
+  Future<DatabaseStatus>? _opening;
 
-  /// O bootstrap da P02 é o único consumidor da fila. Trabalhadores das fases
-  /// seguintes devem assumir propriedade exclusiva antes de reconciliá-la.
-  Future<void> bootstrap() async {
-    final task = _startup ??= _withDatabase((db) {
-      SqliteJobRepository(db).recoverInterrupted();
-    });
-    try {
-      await task;
-    } catch (_) {
-      if (identical(_startup, task)) _startup = null;
-      rethrow;
-    }
-  }
+  Future<DatabaseStatus> initialize() =>
+      _opening ??= _openStatus().whenComplete(() {
+        _opening = null;
+      });
 
   Future<T> _withDatabase<T>(T Function(MediaDatabase) action) {
     final path = location;
@@ -59,9 +49,8 @@ final class SqliteInfrastructureSettings
     });
   }
 
-  Future<DatabaseStatus> inspect() async {
+  Future<DatabaseStatus> _openStatus() async {
     try {
-      await bootstrap();
       final versions = await _withDatabase((db) => db.versions);
       return (
         path: location,

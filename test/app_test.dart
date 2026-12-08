@@ -1,11 +1,17 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mediaflow/core/mediaflow_app.dart';
+import 'package:mediaflow/core/database_startup.dart';
+import 'package:mediaflow/data/sqlite/media_database.dart';
+import 'package:mediaflow/data/sqlite/sqlite_infrastructure_settings.dart';
 import 'package:mediaflow/domain/settings/appearance_preference.dart';
 import 'package:mediaflow/domain/settings/appearance_repository.dart';
 import 'package:mediaflow/features/settings/appearance_controller.dart';
+import 'package:mediaflow/features/settings/diagnostics_panel.dart';
 import 'package:mediaflow/features/settings/settings_page.dart';
 
 class _MemoryAppearanceRepository implements AppearanceRepository {
@@ -31,6 +37,7 @@ Future<void> _openApp(
   _MemoryAppearanceRepository repository, {
   Size size = const Size(1100, 680),
   double textScale = 1,
+  Future<DatabaseStatus>? startup,
 }) async {
   final dispatcher = tester.binding.platformDispatcher;
   tester.view.devicePixelRatio = 1;
@@ -44,7 +51,22 @@ Future<void> _openApp(
 
   await tester.pumpWidget(
     ProviderScope(
-      overrides: [appearanceRepositoryProvider.overrideWithValue(repository)],
+      overrides: [
+        appearanceRepositoryProvider.overrideWithValue(repository),
+        databaseStartupProvider.overrideWith(
+          (ref) =>
+              startup ??
+              Future.value((
+                path: '',
+                sqliteVersion: null,
+                schemaVersion: null,
+                problem: null,
+              )),
+        ),
+        infrastructureDiagnosticsProvider.overrideWith(
+          (ref) => throw StateError('O diagnóstico exige ação do usuário.'),
+        ),
+      ],
       child: const MediaFlowApp(),
     ),
   );
@@ -56,6 +78,39 @@ Brightness _brightness(WidgetTester tester) {
 }
 
 void main() {
+  testWidgets('abre a interface enquanto o banco inicializa e informa falha', (
+    tester,
+  ) async {
+    final startup = Completer<DatabaseStatus>();
+    await _openApp(
+      tester,
+      _MemoryAppearanceRepository()..preference = AppearancePreference.dark,
+      startup: startup.future,
+    );
+    expect(find.text('Sua mídia, do seu jeito.'), findsOneWidget);
+    expect(
+      Theme.of(tester.element(find.byType(Scaffold))).brightness,
+      Brightness.dark,
+    );
+    expect(startup.isCompleted, isFalse);
+    expect(find.byType(SnackBar), findsNothing);
+
+    startup.complete((
+      path: r'C:\Data\mediaflow.db',
+      sqliteVersion: null,
+      schemaVersion: null,
+      problem: DatabaseProblem.corrupt,
+    ));
+    await tester.pumpAndSettle();
+    expect(find.byType(SnackBar), findsOneWidget);
+    expect(
+      find.textContaining('Não foi possível inicializar o SQLite'),
+      findsOneWidget,
+    );
+    expect(find.text('Sua mídia, do seu jeito.'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('exibe Material 3 em pt-BR e abre todas as seções', (
     tester,
   ) async {
