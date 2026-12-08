@@ -40,3 +40,28 @@ jobs:
             throw 'MediaFlow.exe não é um executável PE x64.'
           }
       - run: flutter test --no-pub -d windows integration_test
+      - name: Gerar manifesto do pacote Release
+        shell: pwsh
+        run: |
+          $package = 'build/windows/x64/runner/Release'
+          ./scripts/get-windows-package-manifest.ps1 -PackageDirectory $package -Commit $env:GITHUB_SHA |
+            Set-Content -LiteralPath (Join-Path $package 'SHA256.json') -Encoding utf8
+      - name: Publicar pacote Release
+        id: upload-release
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: MediaFlow-Windows-x64-P01
+          path: build/windows/x64/runner/Release/
+          if-no-files-found: error
+          include-hidden-files: true
+      - name: Registrar o artefato no resumo
+        shell: pwsh
+        env:
+          MEDIAFLOW_ARTIFACT_URL: ${{ steps.upload-release.outputs.artifact-url }}
+          MEDIAFLOW_ARTIFACT_DIGEST: ${{ steps.upload-release.outputs.artifact-digest }}
+        run: |
+          @(
+            "[MediaFlow-Windows-x64-P01]($env:MEDIAFLOW_ARTIFACT_URL)"
+            ""
+            "SHA-256 do arquivo compactado — $env:MEDIAFLOW_ARTIFACT_DIGEST"
+          ) | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Encoding utf8
