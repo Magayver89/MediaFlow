@@ -1,0 +1,127 @@
+{
+  "schema": 1,
+  "algorithm": "SHA-256",
+  "evidenceTextEncoding": "UTF-8 LF",
+  "evidenceFiles": [
+    {
+      "path": "docs/evidence/p01-r1-native-validation/REPORT.md",
+      "bytes": 4399,
+      "sha256": "BD45051543D177451E2F843BDB3F655CD4033FDBA6F4F3CE5BE9AD26A4B0A83B"
+    },
+    {
+      "path": "docs/evidence/p01-r1-native-validation/ACCEPTANCE.md",
+      "bytes": 1375,
+      "sha256": "34627133DDF2073EA05117E6B2CD25404657AC80245BF5BB7818A454D66C678F"
+    },
+    {
+      "path": "docs/evidence/p01-bootstrap/README.md",
+      "bytes": 3324,
+      "sha256": "5CF54FAFCF27A0C7CDB88BB4BBAA7545322616BC7A271FFC3FD23DE2D1E43718"
+    },
+    {
+      "path": ".github/workflows/p01-windows.yml",
+      "bytes": 2673,
+      "sha256": "D11BB952E86EB2A22F37BCE2139E864540A0C5F2841ADE388AB22CD59FB93599"
+    },
+    {
+      "path": "scripts/get-windows-package-manifest.ps1",
+      "bytes": 1411,
+      "sha256": "1006865D530708A0D8827AFEB9188C443409E185E1F982B0CE184312B5A17A20"
+    }
+  ],
+  "identityFiles": [
+    {
+      "path": "assets/logos/mediaflow.svg",
+      "bytes": 605,
+      "sha256": "04B40F51E18CC96988D992B0FA8D336A3E9AC1BDC3C89850E78244B5B57C121A"
+    },
+    {
+      "path": "windows/runner/resources/app_icon.ico",
+      "bytes": 39331,
+      "sha256": "42C31D8E1C435F9F1654D6D6AF04AF55E43761DBD33A2D21B2F3366240BFEB6E"
+    }
+  ],
+  "localRelease": {
+    "algorithm": "SHA-256",
+    "commit": "836e8058e7b2b742b5eb430967c049d6ea7b2512",
+    "files": [
+      {
+        "path": "data/app.so",
+        "bytes": 5391248,
+        "sha256": "A0DD2280D781FB99806CDEB4633EB7EF10C8C100D2EBB0D385675E657FE2A389"
+      },
+      {
+        "path": "data/flutter_assets/AssetManifest.bin",
+        "bytes": 174,
+        "sha256": "95C932846048ABAF939829D68CF863353C5871E075904800DE08E5CEA55A335A"
+      },
+      {
+        "path": "data/flutter_assets/assets/logos/mediaflow.svg",
+        "bytes": 606,
+        "sha256": "7F8165B26EB92B1253D652424E8E74871988935A5E0930559363457DC3EEB652"
+      },
+      {
+        "path": "data/flutter_assets/FontManifest.json",
+        "bytes": 82,
+        "sha256": "28B1EB2B3D2E1AD60B8C8B0F9100B1CCBF492F7FA97F5BEBB51EA97E73926E7D"
+      },
+      {
+        "path": "data/flutter_assets/fonts/MaterialIcons-Regular.otf",
+        "bytes": 1645184,
+        "sha256": "D9865B671A09D683D13A863089D8825E0F61A37696CE5D7D448BC8023AA62453"
+      },
+      {
+        "path": "data/flutter_assets/NativeAssetsManifest.json",
+        "bytes": 45,
+        "sha256": "9548A31E4A048135C1D94F919328BFB62AE2C7BB3CAB96557C7941DAA97776CB"
+      },
+      {
+        "path": "data/flutter_assets/NOTICES.Z",
+        "bytes": 104801,
+        "sha256": "C8DFB953F348E053D989E0E878BBF3A696F393B29E117CE1A7AFA19273CB168A"
+      },
+      {
+        "path": "data/flutter_assets/packages/material_ui/shaders/ink_sparkle.frag",
+        "bytes": 21856,
+        "sha256": "1FE8436A743884CB65078FE8C7B38E18F5365F2A2961270916F426FD13C604AF"
+      },
+      {
+        "path": "data/flutter_assets/shaders/ink_sparkle.frag",
+        "bytes": 21856,
+        "sha256": "1FE8436A743884CB65078FE8C7B38E18F5365F2A2961270916F426FD13C604AF"
+      },
+      {
+        "path": "data/flutter_assets/shaders/stretch_effect.frag",
+        "bytes": 17624,
+        "sha256": "62A899FF4E168AC6CA888CE7C2F40E5D3FBF8CA20A1C3DED781A116A6D7907E2"
+      },
+      {
+        "path": "data/icudtl.dat",
+        "bytes": 862304,
+        "sha256": "998367809A821D595928089C197B3F7959F0420F81F79D4D0DAEE53378492ED5"
+      },
+      {
+        "path": "flutter_windows.dll",
+        "bytes": 21284352,
+        "sha256": "3168C546AEB0B0E6A77ABC97E0DE95B45D13ADA150FAAAD6DE75E79ACAF3B050"
+      },
+      {
+        "path": "MediaFlow.exe",
+        "bytes": 96256,
+        "sha256": "AB63DF6F9D267265BD39676EDAD8301FFF1D7A4565C7E29A50A2495E00AAC764"
+      }
+    ]
+  },
+  "githubActionsArtifact": {
+    "name": "MediaFlow-Windows-x64-P01",
+    "workflowRunId": 47979572876,
+    "artifactId": 16132187679,
+    "commit": "4388ec24f09bb176016d20cbb1d57074073c6b3e",
+    "url": "https://github.com/Magayver89/MediaFlow/actions/runs/47979572876/artifacts/16132187679",
+    "archiveBytes": 12371880,
+    "archiveSha256": "46860EE5E802968B9874901D52B4682FAC6D31B372EA6CC8B35FCB0606F30000",
+    "digestSource": "GitHub Actions upload-artifact log",
+    "uploadedFiles": 14,
+    "internalManifest": "SHA256.json"
+  }
+}

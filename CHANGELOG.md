@@ -5,6 +5,7 @@
 - Interface Material 3 em pt-BR com o SVG aprovado, cinco seções e navegação adaptável à largura da janela.
 - Configuração de tema claro, escuro ou do sistema, com preferência local.
 - Geração do ícone multirresolução, testes automatizados e workflow Windows x64.
-- Build e integração nativa bloqueados no ambiente local pela ausência do Visual Studio com C++.
+- Homologação Windows da P01-R1 com builds Debug e Release, integração nativa, identidade aprovada e 9 de 9 cenários manuais aprovados.
+- Publicação do pacote Release Windows x64 e de seu manifesto SHA-256 como artefato do GitHub Actions.
 - Baseline de requisitos, arquitetura, backlog, testes e identidade visual do MediaFlow.
 - Versão 1.0.0 planejada; nenhuma release publicada.

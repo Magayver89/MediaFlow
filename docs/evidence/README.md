@@ -1,4 +1,5 @@
 # Evidências
-- [P01 — Estrutura inicial para Windows x64](p01-bootstrap/README.md)
+- [P01 — Execução inicial do bootstrap](p01-bootstrap/README.md)
+- [P01-R1 — Validação nativa e aceite](p01-r1-native-validation/REPORT.md)
 
 Registrar resultados sanitizados por fase, sem cookies, credenciais, mídias ou dados pessoais.

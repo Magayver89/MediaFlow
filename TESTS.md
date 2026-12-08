@@ -44,3 +44,24 @@ Unitários com filesystem temporário, SQLite e subprocessos simulados; fixtures
 A parte automatizada de T21 cobre temas, navegação por teclado, redimensionamento, escala de texto de 200% e interface pt-BR. O aceite de T21 na janela Windows permanece pendente. Em T22, apenas o ICO isolado foi verificado. A inspeção do ícone incorporado, os cenários de distribuição e T01–T20 permanecem sem execução.
 
 [Evidências sanitizadas e comandos](docs/evidence/p01-bootstrap/README.md).
+
+## Execução P01-R1 — 08/12/2026
+
+| Verificação | Resultado | Origem |
+|---|---|---|
+| Flutter Doctor Windows | Toolchain reconhecida no Visual Studio Community 2026 | Proprietário e agente |
+| Build Release | PASS | Proprietário e GitHub Actions na execução homologada |
+| Build Debug | PASS | Proprietário e agente, durante a integração nativa |
+| Inicialização nativa | PASS | Proprietário |
+| Identidade visual e homologação manual | APPROVED e 9/9 PASS | Proprietário |
+| Formatação Dart e análise Flutter | PASS | Agente |
+| Testes Flutter | 11/11 PASS | Proprietário e agente |
+| Geração do ICO | 1/1 PASS | Proprietário e agente |
+| Integração nativa Windows | 1/1 PASS | Proprietário e agente |
+| PE x64, versão, SHA-256 e nove quadros do ícone | Verificados no Release homologado | Agente |
+| GitHub Actions original | SUCCESS | GitHub Actions, conferido pelo agente |
+| Workflow de publicação e upload do pacote Release | SUCCESS. 14 arquivos enviados, incluindo o manifesto do build. | GitHub Actions, conferido pelo agente |
+
+O aceite da interface da P01 cobre o escopo de T21. Em T22, foram verificados o executável x64 e seu ícone incorporado. O instalador, a atualização e os demais cenários de distribuição estão no escopo da P08.
+
+[Relatório P01-R1 com evidências e fontes](docs/evidence/p01-r1-native-validation/REPORT.md).

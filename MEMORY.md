@@ -19,3 +19,11 @@
 - O ICO é produzido a partir do SVG aprovado com o rasterizador Flutter, incorporado pelo runner como recurso e mantido fora do Git. O arquivo gerado localmente foi verificado como ICO de nove resoluções.
 - O Visual Studio com a carga de trabalho de C++ está ausente. O build release e a integração nativa foram tentados e ficaram bloqueados antes da compilação. O workflow foi configurado e segue sem execução confirmada. [Evidências](docs/evidence/p01-bootstrap/README.md).
 - P01 implementada e aguardando validação nativa e aceite. A P02 permanece aguardando revisão e aprovação da P01.
+
+## 08/12/2026 — P01-R1
+
+- Visual Studio Community 2026 18.12.1 e Windows SDK 10.0.26100.0 reconhecidos pelo Flutter Doctor. Homologação Windows Debug e Release aprovada pelo proprietário, com inicialização nativa, identidade visual aprovada e 9/9 cenários manuais.
+- O Release homologado está associado ao commit `836e8058e7b2b742b5eb430967c049d6ea7b2512`. A inspeção direta confirmou o SHA-256 fornecido, PE x64, versão `0.1.0+1`, nove quadros de ícone e SVG preservado.
+- Formatação, análise, testes Flutter, geração do ICO e integração Windows executados pelo agente nesta rodada. O workflow original foi conferido no GitHub Actions.
+- O CI publicou o artefato `MediaFlow-Windows-x64-P01` com o diretório Release e um manifesto SHA-256 do build. O SHA-256 do ZIP foi registrado pelo próprio GitHub Actions. [Execução de publicação](https://github.com/Magayver89/MediaFlow/actions/runs/47979572876).
+- **P01-R1 APPROVED — READY FOR P02.** A autorização expressa do proprietário é necessária para iniciar a P02. [Relatório e evidências da P01-R1](docs/evidence/p01-r1-native-validation/REPORT.md).
