@@ -4,6 +4,7 @@
 - P03-R1 distingue lacunas posicionais de respostas parciais e mantém itens sem identificação indisponíveis para seleção.
 - Inspeção estrutural de MP4/MP3 e identificação de artefatos por arquivo observado, com migração aditiva para atestações e revalidação de decisões.
 - Perfis isolados com sentinelas e teste nativo do registro de tarefas da P03.
+- Pacote `MediaFlow-Windows-x64-P03-R1` publicado como artefato do workflow após a regressão Windows. [Execução nº 12](https://github.com/Magayver89/MediaFlow/actions/runs/48062681086)
 - Consulta de metadados de vídeos e playlists do YouTube com seleção, pesquisa e opções de saída globais e individuais.
 - Planejamento de nomes e pastas no Windows, verificação de duplicidade e persistência da seleção e das decisões de conflito.
 - Migração SQLite 2 para metadados complementares e detalhes das tarefas planejadas.

@@ -1,5 +1,7 @@
 # MediaFlow — P03-R1
 
+**P03-R1 READY FOR ACCEPTANCE**
+
 ## Referência
 
 O `main` iniciou limpo no SHA `c1fcacd7f826ac391a0aabf196d485d5835f3a9c` e alinhado à referência remota. Entre esse SHA e `6cd6b9dbf136b99c4029ece920ad3a958a3b2b60`, a diferença é documental. O parecer recebido confirma a arquitetura e o artefato anteriores e pede ajustes antes do aceite. [CI da P03](https://github.com/Magayver89/MediaFlow/actions/runs/48055117935)
@@ -34,3 +36,16 @@ A primeira execução nativa foi interrompida porque o teste aguardava o fim da 
 As imagens mostram a interface real do teste nativo com dados simulados e perfil temporário. [Escolha do link misto](link-misto.png) · [Playlist filtrada](playlist-filtrada.png) · [Opções globais](opcoes-globais.png)
 
 A cobertura de caminhos reais inclui junctions, hard links, conflitos e reservas concorrentes em NTFS. Para UNC, foi testada a sintaxe sem conectar a uma rede. A homologação em compartilhamento real permanece pendente.
+
+## GitHub Actions e artefato
+
+A execução nº 12 passou no commit `f69cfdae0ad9493b2875033e1e56e8e42f3e91c9`. O log registra 12 testes nativos aprovados, a verificação de isolamento executada com código 0 e a publicação de 16 arquivos, incluindo o manifesto SHA-256 interno. [Execução nº 12](https://github.com/Magayver89/MediaFlow/actions/runs/48062681086) · [Job Windows x64](https://github.com/Magayver89/MediaFlow/actions/runs/48062681086/job/147464557097)
+
+| Propriedade | Valor |
+|---|---|
+| Artefato | [MediaFlow-Windows-x64-P03-R1](https://github.com/Magayver89/MediaFlow/actions/runs/48062681086/artifacts/16167149654) |
+| Tamanho do ZIP | 14.251.518 bytes |
+| SHA-256 do ZIP informado pelo GitHub Actions | `43acfc99c8f02dedf2dbda67f91d79dc22de4c3c37041602cf8f2d57b3bb6e29` |
+| Manifesto das evidências e do Release local | [SHA256.json](SHA256.json) |
+
+A homologação manual aguarda confirmação. [Registro de aceite](ACCEPTANCE.md)

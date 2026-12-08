@@ -138,5 +138,6 @@ Os resultados desta seção são automatizados. Na autorização para a P03, o p
 | Release Windows | PASS, PE x64 e 9 quadros do ícone incorporado |
 | Isolamento | PASS nas três suítes, quatro sentinelas cada e comparação do perfil real antes e depois |
 | UNC | Sintaxe testada. Verificação em compartilhamento real pendente. |
+| GitHub Actions | SUCCESS. Regressão Windows e perfil isolado confirmados. Pacote publicado com manifesto. [Execução nº 12](https://github.com/Magayver89/MediaFlow/actions/runs/48062681086) |
 
 [Evidências da revisão](docs/evidence/p03-r1-review/REPORT.md)

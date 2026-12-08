@@ -24,12 +24,12 @@ Consulte o [aceite da P01-R1](docs/evidence/p01-r1-native-validation/ACCEPTANCE.
   - Identificar aliases físicos e colisões de caminhos Windows. Manter os títulos originais, sem numeração ou ID no nome dos arquivos.
 - [x] P03-T04 Duplicidade por ID/perfil/destino, existência/validade, concorrência e planejamento de reaproveitamento.
 
-- [ ] P03-R01 Reconstruir lacunas demonstráveis e distinguir respostas parciais e bloqueios.
-- [ ] P03-R02 Validar estrutura de mídia, distinguir capa de vídeo e verificar áudio conforme a expectativa.
-- [ ] P03-R03 Verificar identidade de artefatos por registro e vincular autorizações às observações do arquivo.
-- [ ] P03-R04 Isolar as suítes Windows e comprovar o fluxo nativo de consulta e registro.
+- [x] P03-R01 Reconstruir lacunas demonstráveis e distinguir respostas parciais e bloqueios.
+- [x] P03-R02 Validar estrutura de mídia, distinguir capa de vídeo e verificar áudio conforme a expectativa.
+- [x] P03-R03 Verificar identidade de artefatos por registro e vincular autorizações às observações do arquivo.
+- [x] P03-R04 Isolar as suítes Windows e comprovar o fluxo nativo de consulta e registro.
 
-A P04 aguarda aceitação formal da P03-R1. [Revisão complementar](docs/evidence/p03-r1-review/REPORT.md)
+**P03-R1 READY FOR ACCEPTANCE.** A P04 aguarda aceitação formal da P03-R1. [Revisão complementar](docs/evidence/p03-r1-review/REPORT.md)
 
 - [ ] P04-T01 Download vídeo original/1080/720/480 e faixa de áudio.
 - [ ] P04-T02 Conversão MP4/MP3, remux, FFprobe, publicação segura, metadados/capa.

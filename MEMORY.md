@@ -57,3 +57,4 @@
 - Índices delimitam lacunas internas. A contagem extraída e o total da playlist são independentes. Quando a última posição conhecida não está coberta, o resultado é recusado.
 - A migração 3 acrescenta atestações opcionais. Um arquivo com estrutura válida e vínculo histórico sem comprovação tem identidade desconhecida. As decisões de substituição e reaproveitamento conservam a observação usada na confirmação.
 - As suítes e capturas usam perfis temporários e comparam tamanho, presença e SHA-256 das sentinelas e dos arquivos reais antes e depois. Os gates de publicação e reconciliação ficam para a P04. [ADR](docs/decisions/0006-p03-r1-artifact-integrity.md)
+- **P03-R1 READY FOR ACCEPTANCE.** A execução nº 12 do GitHub Actions publicou o Release Windows x64 validado. A homologação manual aguarda o proprietário. Os caminhos foram exercitados em NTFS local. A cobertura UNC foi sintática. [Evidências](docs/evidence/p03-r1-review/REPORT.md)
