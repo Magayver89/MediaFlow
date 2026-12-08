@@ -51,8 +51,6 @@ final _openProcess = _kernel
       ffi.IntPtr Function(ffi.Uint32, ffi.Int32, ffi.Uint32),
       int Function(int, int, int)
     >('OpenProcess');
-final _lastError = _kernel
-    .lookupFunction<ffi.Uint32 Function(), int Function()>('GetLastError');
 final _waitForProcess = _kernel
     .lookupFunction<
       ffi.Uint32 Function(ffi.IntPtr, ffi.Uint32),
@@ -62,23 +60,6 @@ final _closeHandle = _kernel
     .lookupFunction<ffi.Int32 Function(ffi.IntPtr), int Function(int)>(
       'CloseHandle',
     );
-
-void _expectProcessGone(int pid) {
-  final handle = _openProcess(0x100000, 0, pid);
-  if (handle == 0) {
-    expect(_lastError(), 87, reason: 'O PID não existe mais.');
-    return;
-  }
-  try {
-    expect(
-      _waitForProcess(handle, 4000),
-      0,
-      reason: 'O Job Object encerrou o processo filho.',
-    );
-  } finally {
-    _closeHandle(handle);
-  }
-}
 
 Future<void> _deleteFixtureDirectory(Directory directory) async {
   final elapsed = Stopwatch()..start();
@@ -286,27 +267,43 @@ void registerP02NativeTests() => group('Infraestrutura P02', () {
     tester,
   ) async {
     await tester.runAsync(() async {
-      final signal = ProcessCancellation();
-      final output = StringBuffer();
-      int? pid;
-      final cancelled = await runner.run(
-        request(['tree']),
-        cancellation: signal,
-        onOutput: (chunk) {
-          if (chunk.channel != OutputChannel.stdout) return;
-          output.write(chunk.text);
-          if (output.toString().contains('\n')) {
-            pid = int.tryParse(output.toString().trim());
-            if (pid != null) signal.cancel();
-          }
-        },
-      );
-      expect(cancelled.outcome, ProcessOutcome.cancelled);
-      expect(pid, isNotNull);
-      _expectProcessGone(pid!);
-      final finished = await runner.run(request(['tree-exit']));
-      expect(finished.outcome, ProcessOutcome.exited);
-      _expectProcessGone(int.parse(finished.stdout.trim()));
+      final exitSignal = File.fromUri(temp.uri.resolve('exit-tree'));
+      for (final cancel in [true, false]) {
+        final signal = ProcessCancellation();
+        final output = StringBuffer();
+        int? handle;
+        int? initialState;
+        try {
+          final result = await runner.run(
+            request(cancel ? ['tree'] : ['tree-exit', exitSignal.path]),
+            cancellation: signal,
+            onOutput: (chunk) {
+              if (chunk.channel != OutputChannel.stdout || handle != null) {
+                return;
+              }
+              output.write(chunk.text);
+              final line = output.toString();
+              if (!line.contains('\n')) return;
+              handle = _openProcess(0x100000, 0, int.parse(line.trim()));
+              if (handle != 0) initialState = _waitForProcess(handle!, 0);
+              if (cancel) {
+                signal.cancel();
+              } else {
+                exitSignal.writeAsStringSync('exit');
+              }
+            },
+          );
+          expect(
+            result.outcome,
+            cancel ? ProcessOutcome.cancelled : ProcessOutcome.exited,
+          );
+          if (!cancel) expect(result.exitCode, 0);
+          expect(initialState, 258, reason: 'Filho observado enquanto vivo.');
+          expect(_waitForProcess(handle!, 4000), 0);
+        } finally {
+          if (handle != null && handle != 0) _closeHandle(handle!);
+        }
+      }
     });
   });
 
@@ -357,6 +354,7 @@ void registerP02NativeTests() => group('Infraestrutura P02', () {
         runInShell: false,
       );
       unawaited(owner.stderr.drain<void>());
+      final handles = <int>[];
       try {
         final message = await owner.stdout
             .transform(utf8.decoder)
@@ -365,12 +363,21 @@ void registerP02NativeTests() => group('Infraestrutura P02', () {
             .timeout(const Duration(seconds: 15));
         final pids = (jsonDecode(message) as List).cast<int>();
         expect(pids, hasLength(2));
+        for (final pid in pids) {
+          final handle = _openProcess(0x100000, 0, pid);
+          expect(handle, isNot(0));
+          handles.add(handle);
+          expect(_waitForProcess(handle, 0), 258);
+        }
         expect(owner.kill(), isTrue);
         await owner.exitCode;
-        for (final pid in pids) {
-          _expectProcessGone(pid);
+        for (final handle in handles) {
+          expect(_waitForProcess(handle, 4000), 0);
         }
       } finally {
+        for (final handle in handles) {
+          _closeHandle(handle);
+        }
         owner.kill();
         await owner.exitCode;
       }

@@ -31,6 +31,11 @@ Future<void> main(List<String> args) async {
       await stdout.flush();
       if (args.first == 'tree') {
         await Future<void>.delayed(const Duration(minutes: 2));
+      } else {
+        final exitSignal = File(args[1]);
+        while (!exitSignal.existsSync()) {
+          await Future<void>.delayed(const Duration(milliseconds: 20));
+        }
       }
     case 'timeout-tree':
       final child = await Process.start(Platform.resolvedExecutable, [

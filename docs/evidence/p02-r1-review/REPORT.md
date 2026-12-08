@@ -35,3 +35,5 @@ A primeira execução de concorrência reproduziu um `SQLITE_BUSY` com duas aber
 A inspeção após a integração local encontrou zero processos de fixture ativos.
 
 O [CI do SHA de referência](https://github.com/Magayver89/MediaFlow/actions/runs/47985483029) registrou erro de compartilhamento do Windows ao excluir a pasta de fixture depois do cenário de cancelamento e saída natural. A limpeza da suíte agora aguarda até dois segundos apenas para bloqueios transitórios de compartilhamento. As asserções dos processos e as regras do produto foram preservadas.
+
+A [primeira execução hospedada da revisão](https://github.com/Magayver89/MediaFlow/actions/runs/47988046409) passou no cenário de timeout, mas falhou ao verificar um PID após o encerramento do proprietário. Os testes de cancelamento, saída natural e encerramento do proprietário passaram a adquirir os handles enquanto os processos ainda estão vivos e a verificá-los depois da saída.
