@@ -38,11 +38,18 @@ final class SqliteExecutionRepository implements ExecutionRepository {
       for (final row in db.connection.select('''
       $_select, CASE WHEN superseded.artifact_id IS NULL THEN a.path END AS published,
         superseded.artifact_id AS superseded, a.height, a.bitrate,
-        r.stage, r.issue, r.detail, r.staging, r.warnings
+        r.stage, r.issue, r.detail, r.staging, r.warnings,
+        r.attempt_id AS latest_attempt, es.attempt_id AS source_attempt,
+        j.status IN ('failed','cancelled') AND
+          r.intent IS NULL AND es.attempt_id IS NOT NULL
+          AND coalesce(r.issue,'') NOT IN ('preservedSource','changed','conflict','database','uncertain')
+        AS retry_available
       $_from
       LEFT JOIN artifacts a ON j.id=a.job_id
       LEFT JOIN artifact_supersessions superseded ON superseded.artifact_id=a.id
       LEFT JOIN execution_runs r ON r.attempt_id=(SELECT max(id) FROM job_attempts WHERE job_id=j.id)
+      LEFT JOIN execution_retries er ON er.attempt_id=r.attempt_id
+      LEFT JOIN execution_sources es ON es.attempt_id=coalesce(er.source_attempt_id,r.attempt_id)
       ORDER BY j.id
       '''))
         _task(row),
@@ -50,31 +57,81 @@ final class SqliteExecutionRepository implements ExecutionRepository {
   );
 
   @override
-  Future<({ExecutionPlan plan, int attempt})?> claim(int jobId) => _use((db) {
-    final source = db.connection.select(
-      '$_select $_from WHERE j.id=? AND j.status=?',
-      [jobId, 'queued'],
-    );
+  Future<ExecutionClaim?> claim(int jobId, {int? retryAttempt}) => _use((db) {
+    final source = db.connection.select('$_select $_from WHERE j.id=?', [
+      jobId,
+    ]);
     if (source.isEmpty) return null;
     final plan = _plan(source.single);
-    if (plan == null) return null;
+    if (plan == null ||
+        (retryAttempt == null && source.single['status'] != 'queued')) {
+      return null;
+    }
+    final proof = retryAttempt == null
+        ? null
+        : _retrySources(db.connection, plan, retryAttempt);
+    if (retryAttempt != null && proof == null) return null;
     final int attempt;
     try {
       attempt = SqliteJobRepository(db).startAttempt(
         jobId,
         queuedOnly: true,
+        retryFrom: retryAttempt,
         afterStart: (attempt) {
           db.connection.execute(
             'INSERT INTO execution_runs(attempt_id,stage,updated_at) VALUES (?,?,?)',
             [attempt, ExecutionStage.querying.name, _now],
           );
+          if (proof != null) {
+            _reservation(
+              db.connection,
+              plan,
+              attempt,
+              plan.replacement?.physicalKey,
+            );
+            db.connection.execute(
+              'INSERT INTO execution_retries VALUES (?,?,?)',
+              [attempt, retryAttempt, proof.attempt],
+            );
+          }
         },
       );
     } on StateError {
       return null;
+    } on SqliteException catch (error) {
+      if (error.extendedResultCode == 2067) {
+        throw const ExecutionFailure(ExecutionIssue.conflict);
+      }
+      rethrow;
     }
-    return (plan: plan, attempt: attempt);
+    return (plan: plan, attempt: attempt, sources: proof?.sources);
   });
+
+  @override
+  Future<void> recordSources(
+    ExecutionPlan plan,
+    int attempt,
+    PreservedSources sources,
+  ) => _use(
+    (db) => db.transaction(() {
+      final connection = db.connection;
+      _active(connection, plan.id, attempt);
+      final stage = connection.select(
+        'SELECT staging FROM execution_runs WHERE attempt_id=? AND intent IS NULL',
+        [attempt],
+      );
+      if (stage.singleOrNull?['staging'] != sources.staging.value) {
+        throw const ExecutionFailure(ExecutionIssue.preservedSource);
+      }
+      connection.execute('INSERT INTO execution_sources VALUES (?,?,?,?,?)', [
+        attempt,
+        plan.videoId,
+        plan.profile.identity,
+        plan.fileKey,
+        _encodeSources(sources),
+      ]);
+    }),
+  );
 
   @override
   Future<void> phase(
@@ -87,7 +144,9 @@ final class SqliteExecutionRepository implements ExecutionRepository {
       _active(db.connection, jobId, attempt);
       final status = switch (phase) {
         ExecutionStage.querying => 'querying',
-        ExecutionStage.downloading => 'downloading',
+        ExecutionStage.downloading ||
+        ExecutionStage.downloadingVideo ||
+        ExecutionStage.downloadingAudio => 'downloading',
         ExecutionStage.merging => 'merging',
         ExecutionStage.converting => 'converting',
         _ => 'validating',
@@ -222,7 +281,13 @@ final class SqliteExecutionRepository implements ExecutionRepository {
     String? detail,
   }) => _use((db) {
     final connection = db.connection;
-    if (uncertain) {
+    final hasIntent =
+        issue == ExecutionIssue.database &&
+        connection.select(
+          'SELECT 1 FROM execution_runs WHERE attempt_id=? AND intent IS NOT NULL',
+          [attempt],
+        ).isNotEmpty;
+    if (uncertain || hasIntent) {
       db.transaction(() {
         _active(connection, jobId, attempt);
         connection.execute(
@@ -433,10 +498,101 @@ ExecutionTask _task(Row row) {
         ...(jsonDecode(warnings) as List).cast<String>(),
       if (row['superseded'] != null)
         'O arquivo foi substituído por outra tarefa.',
+      if (row['source_attempt'] == null &&
+          row['staging'] != null &&
+          {'conversion', 'validation', 'cancelled'}.contains(row['issue']))
+        'As origens desta tentativa não têm comprovação suficiente. Revise o planejamento.',
     ],
     runnable: runnable,
     subtitlesPending: options?['subtitles'] == true,
+    retryAttempt: row['retry_available'] == 1 && _plan(row) != null
+        ? row['latest_attempt'] as int?
+        : null,
   );
+}
+
+String _encodeSources(PreservedSources sources) {
+  Map<String, Object?> track(SourceTrack value) => {
+    'format': value.formatId,
+    'stamp': artifactStampJson(value.stamp),
+    'duration': value.durationMs,
+    'height': value.height,
+    'video': value.videoCodec,
+    'audio': value.audioCodec,
+  };
+  return jsonEncode({
+    'primary': track(sources.primary),
+    if (sources.companion case final companion?) 'companion': track(companion),
+    'artist': sources.artist,
+    'album': sources.album,
+    'year': sources.year,
+  });
+}
+
+({int attempt, PreservedSources sources})? _retrySources(
+  Database db,
+  ExecutionPlan plan,
+  int attempt,
+) {
+  if (plan.reuseSource != null) return null;
+  final row = db
+      .select(
+        '''
+    SELECT es.attempt_id, es.tracks, original.staging
+    FROM job_attempts previous
+    JOIN execution_runs r ON r.attempt_id=previous.id
+    LEFT JOIN execution_retries retry ON retry.attempt_id=previous.id
+    JOIN execution_sources es ON es.attempt_id=coalesce(retry.source_attempt_id,previous.id)
+    JOIN execution_runs original ON original.attempt_id=es.attempt_id
+    JOIN job_attempts owner ON owner.id=es.attempt_id AND owner.job_id=previous.job_id
+    WHERE previous.id=? AND previous.job_id=? AND previous.ended_at IS NOT NULL
+      AND previous.status IN ('failed','cancelled') AND r.intent IS NULL
+      AND coalesce(r.issue,'') NOT IN ('preservedSource','changed','conflict','database','uncertain')
+      AND es.video_id=? AND es.output_profile=? AND es.target_key=?
+  ''',
+        [attempt, plan.id, plan.videoId, plan.profile.identity, plan.fileKey],
+      )
+      .singleOrNull;
+  if (row == null) return null;
+  try {
+    final data = jsonDecode(row['tracks'] as String) as Map<String, dynamic>;
+    SourceTrack parse(Object? raw) {
+      final value = raw as Map<String, dynamic>;
+      final format = value['format'] as String;
+      final stamp = readArtifactStamp(value['stamp']);
+      final duration = value['duration'] as int;
+      if (stamp == null ||
+          stamp.bytes <= 0 ||
+          duration <= 0 ||
+          !RegExp(r'^[A-Za-z0-9][A-Za-z0-9._-]{0,47}$').hasMatch(format)) {
+        throw const FormatException();
+      }
+      return (
+        formatId: format,
+        stamp: stamp,
+        durationMs: duration,
+        height: value['height'] as int?,
+        videoCodec: value['video'] as String?,
+        audioCodec: value['audio'] as String?,
+      );
+    }
+
+    return (
+      attempt: row['attempt_id'] as int,
+      sources: (
+        staging: WindowsPath.parse(row['staging'] as String, localOnly: true),
+        primary: parse(data['primary']),
+        companion: data['companion'] == null ? null : parse(data['companion']),
+        artist: data['artist'] as String?,
+        album: data['album'] as String?,
+        year: data['year'] as String?,
+      ),
+    );
+  } on FormatException {
+    return null;
+  } on TypeError {
+    return null;
+  }
 }
 
 String _qualityLabel(String quality) => switch (quality) {

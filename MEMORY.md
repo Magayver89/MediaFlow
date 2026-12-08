@@ -66,3 +66,9 @@
 - A publicação da P04 exige NTFS em unidade local fixa. O staging guarda a mídia anterior nas substituições e preserva evidências de estado incerto. A recuperação depende da propriedade exclusiva e da reconciliação previstas para a P05. [ADR 0007](docs/decisions/0007-p04-execution-and-publication.md)
 - Registrar para a P07 controles fixos durante a rolagem, qualidade por cartão, duração acumulada da seleção e melhor aproveitamento da largura. [Backlog](TASKS.md)
 - **P04 READY FOR REVIEW.** A candidata `eb717ebb604c4a4b67e6ce5c0f213015ee2349e5` passou na regressão e publicou o artefato Windows x64. O agente revalidou o ZIP e os 15 arquivos de seu manifesto. A homologação manual da P04 aguarda o proprietário. [CI nº 14](https://github.com/Magayver89/MediaFlow/actions/runs/48114415911) · [Manifesto](docs/evidence/p04-download-and-conversion/SHA256.json)
+
+## 08/12/2026 — P04-R1
+
+- A migração 5 guarda apenas comprovantes de origens completas e os vínculos entre tentativas. Reprocessamento explícito usa cópias novas das faixas existentes e funciona sem yt-dlp. Os dados da versão 4 permanecem disponíveis; tentativas sem comprovante exigem novo planejamento.
+- A publicação usa handles e operação sem sobrescrita. Um estado incerto conserva intenção, mídia de staging e backup para reconciliação. Encerramento abrupto do processo e falha de transação são cobertos por verificações separadas. [ADR 0008](docs/decisions/0008-p04-r1-source-provenance.md)
+- A exposição confirmada ocorreu na captura registrada pela automação no chat anterior. A inspeção sanitizada cobre os commits da P04, as capturas versionadas, os manifestos, o ZIP baixado e os logs locais retidos. As evidências da revisão vêm dos widgets de teste. O proprietário autorizou auxílio corretivo em tarefa separada. [Revisão de privacidade](docs/evidence/p04-r1-review/REPORT.md#privacidade)

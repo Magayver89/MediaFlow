@@ -1,12 +1,13 @@
 import 'dart:io';
 import 'dart:math' as math;
 
+import 'package:path/path.dart' as p;
+
 import '../../core/windows_path.dart';
 import '../../domain/catalog/artifact_validation.dart';
 import '../../domain/execution/execution.dart';
 import '../../domain/infrastructure/infrastructure_settings.dart';
 import '../../domain/persistence/job_repository.dart';
-import '../catalog/artifact_observation.dart';
 import '../catalog/local_media_validation.dart';
 import '../engines/engine_manager.dart';
 import '../process/process_runner.dart';
@@ -21,6 +22,7 @@ abstract interface class ExecutionService {
     required bool keepOriginal,
     required void Function(ExecutionProgress) onProgress,
     required void Function() onChange,
+    int? retryAttempt,
   });
 }
 
@@ -30,13 +32,15 @@ final class ExecutionPipeline implements ExecutionService {
     this._settings,
     this._engines,
     this._runner,
-    this._lockPath,
-  );
+    this._lockPath, {
+    this.publication = const WindowsPublication(),
+  });
   final ExecutionRepository _jobs;
   final InfrastructureSettingsRepository _settings;
   final EngineManager _engines;
   final ProcessRunner _runner;
   final String _lockPath;
+  final WindowsPublication publication;
 
   @override
   Future<List<ExecutionResult>> run(
@@ -45,7 +49,11 @@ final class ExecutionPipeline implements ExecutionService {
     required bool keepOriginal,
     required void Function(ExecutionProgress) onProgress,
     required void Function() onChange,
+    int? retryAttempt,
   }) async {
+    if (retryAttempt != null && jobs.length != 1) {
+      throw const ExecutionFailure(ExecutionIssue.unavailableTask);
+    }
     final lock = await File(_lockPath).open(mode: FileMode.append);
     try {
       try {
@@ -62,6 +70,7 @@ final class ExecutionPipeline implements ExecutionService {
           keepOriginal,
           onProgress,
           onChange,
+          retryAttempt: retryAttempt,
         );
         results.add(result);
         onChange();
@@ -78,13 +87,18 @@ final class ExecutionPipeline implements ExecutionService {
     ProcessCancellation signal,
     bool keepOriginal,
     void Function(ExecutionProgress) publish,
-    void Function() onChange,
-  ) async {
-    final claimed = await _database(() => _jobs.claim(id));
+    void Function() onChange, {
+    int? retryAttempt,
+  }) async {
+    final claimed = await _database(
+      () => _jobs.claim(id, retryAttempt: retryAttempt),
+    );
     if (claimed == null) {
       return (
         stage: ExecutionStage.blocked,
-        issue: ExecutionIssue.unavailableTask,
+        issue: retryAttempt == null
+            ? ExecutionIssue.unavailableTask
+            : ExecutionIssue.preservedSource,
       );
     }
     final plan = claimed.plan;
@@ -128,7 +142,10 @@ final class ExecutionPipeline implements ExecutionService {
     Future<void> remember(WindowsPath file) async {
       if (keepOriginal) return;
       try {
-        owned[file] = requireArtifactStamp(await observeArtifact(file));
+        owned[file] = await workspace!.withVerifiedFile(
+          file,
+          (stamp) async => stamp,
+        );
       } on Exception {
         // Se a identidade não puder ser registrada, a limpeza deixa o arquivo em paz.
       }
@@ -145,9 +162,11 @@ final class ExecutionPipeline implements ExecutionService {
         _engines,
         await _settings.load(),
         reuse: plan.reuseSource != null,
+        offline: claimed.sources != null,
       );
       final media = FfMedia(_runner);
-      workspace = await const WindowsPublication().createStage(plan);
+      final stage = await publication.createStage(plan);
+      workspace = stage;
       await phase(ExecutionStage.querying);
       await workspace.checkTarget();
       await _database(
@@ -159,15 +178,25 @@ final class ExecutionPipeline implements ExecutionService {
       );
       final WindowsPath staged;
       final MediaExpectation expected;
+      ArtifactStamp? copyStamp;
       if (plan.reuseSource case final origin?) {
         staged = path('copia.${plan.profile.format}');
         await workspace.checkCapacity(
           plan.reuseObservation!.bytes + (16 << 20),
         );
         _cancelled(signal);
-        await workspace.copyVerified(origin, plan.reuseObservation!, staged);
+        copyStamp = await stage.copyVerified(
+          origin,
+          plan.reuseObservation!,
+          staged,
+          cancellation: signal,
+        );
         await phase(ExecutionStage.validating);
-        final read = await media.inspect(engines.ffprobe, staged, signal);
+        final read = await stage.withVerifiedFile(
+          staged,
+          (_) => media.inspect(engines.ffprobe, staged, signal),
+          expected: copyStamp,
+        );
         final height = read.video?.height;
         if (plan.profile.format == 'mp4' &&
             (height == null || height > _cap(plan.profile))) {
@@ -189,103 +218,222 @@ final class ExecutionPipeline implements ExecutionService {
               : AudioExpectation.required,
         );
       } else {
-        final yt = YtDlpTransfer(_runner);
-        final catalog = await yt.query(engines, plan, signal);
-        final selection = chooseSource(plan.profile, catalog.formats);
-        if (selection.warning != null) warnings.add(selection.warning!);
-        final bytes =
-            (selection.primary.bytes ?? (24 << 20)) +
-            (selection.audio?.bytes ?? 0);
-        await workspace.checkCapacity(bytes * 4 + (32 << 20));
-        await phase(ExecutionStage.downloading);
+        final preserved = claimed.sources;
         final primaryFile = path('origem.input');
-        final companionFile = selection.audio == null
-            ? null
-            : path('faixa.input');
-        await yt.download(
-          engines,
-          plan,
-          selection.primary,
-          primaryFile,
-          signal,
-          ticks,
-        );
-        await remember(primaryFile);
-        if (companionFile != null) {
+        final WindowsPath? companionFile;
+        final MediaMetadata metadata;
+        final SourceSelection? selection;
+        final int? sourceDuration;
+        ArtifactStamp? primaryCopy;
+        ArtifactStamp? companionCopy;
+        if (preserved == null) {
+          final yt = YtDlpTransfer(_runner);
+          final catalog = await yt.query(engines, plan, signal);
+          selection = chooseSource(plan.profile, catalog.formats);
+          metadata = catalog.metadata;
+          sourceDuration = catalog.durationMs;
+          if (selection.warning != null) warnings.add(selection.warning!);
+          final bytes =
+              (selection.primary.bytes ?? (24 << 20)) +
+              (selection.audio?.bytes ?? 0);
+          await stage.checkCapacity(bytes * 4 + (32 << 20));
+          await phase(
+            selection.primary.video
+                ? ExecutionStage.downloadingVideo
+                : ExecutionStage.downloadingAudio,
+          );
           await yt.download(
             engines,
             plan,
-            selection.audio!,
-            companionFile,
+            selection.primary,
+            primaryFile,
             signal,
             ticks,
           );
-          await remember(companionFile);
-        }
-        final original = await media.inspect(
-          engines.ffprobe,
-          primaryFile,
-          signal,
-        );
-        final companion = companionFile == null
-            ? null
-            : await media.inspect(engines.ffprobe, companionFile, signal);
-        final audio = companionFile == null ? original.audio : companion?.audio;
-        final onlyAudio = plan.profile.format == 'mp3';
-        if (onlyAudio
-            ? audio == null || original.video != null
-            : original.video?.height != selection.primary.height ||
-                  original.video == null ||
-                  selection.hasAudio != (audio != null) ||
-                  (companionFile != null && companion?.audio == null)) {
-          throw const ExecutionFailure(ExecutionIssue.validation);
-        }
-        if (companion != null &&
-                !_durationCompatible(
-                  original.durationMs,
-                  companion.durationMs,
-                ) ||
-            catalog.durationMs != null &&
-                !_durationCompatible(
-                  original.durationMs,
-                  catalog.durationMs!,
-                )) {
-          throw const ExecutionFailure(ExecutionIssue.validation);
-        }
-        if (companionFile != null) {
-          await phase(ExecutionStage.merging);
+          companionFile = selection.audio == null ? null : path('faixa.input');
+          if (companionFile != null) {
+            await phase(ExecutionStage.downloadingAudio);
+            await yt.download(
+              engines,
+              plan,
+              selection.audio!,
+              companionFile,
+              signal,
+              ticks,
+            );
+          }
         } else {
-          await phase(ExecutionStage.converting);
+          selection = null;
+          sourceDuration = preserved.primary.durationMs;
+          metadata = (
+            title: plan.title,
+            artist: preserved.artist,
+            album: preserved.album,
+            year: preserved.year,
+            cover: null,
+          );
+          final additional = preserved.companion;
+          companionFile = additional == null ? null : path('faixa.input');
+          await stage.checkCapacity(
+            (preserved.primary.stamp.bytes + (additional?.stamp.bytes ?? 0)) *
+                    4 +
+                (32 << 20),
+          );
+          Future<ArtifactStamp> restore(
+            WindowsPath target,
+            SourceTrack track,
+          ) async {
+            try {
+              final origin = WindowsPath.parse(
+                p.windows.join(
+                  preserved.staging.value,
+                  p.windows.basename(target.value),
+                ),
+                localOnly: true,
+              );
+              return await stage.copyVerified(
+                origin,
+                track.stamp,
+                target,
+                cancellation: signal,
+                priorStage: preserved.staging,
+              );
+            } on ExecutionFailure catch (error) {
+              if (error.issue == ExecutionIssue.cancelled ||
+                  error.issue == ExecutionIssue.diskFull) {
+                rethrow;
+              }
+              throw const ExecutionFailure(ExecutionIssue.preservedSource);
+            }
+          }
+
+          await phase(ExecutionStage.validating);
+          primaryCopy = await restore(primaryFile, preserved.primary);
+          if (companionFile != null) {
+            companionCopy = await restore(companionFile, additional!);
+          }
         }
         final converted = path('midia.${plan.profile.format}');
-        await media.convert(
-          engines.ffmpeg!,
-          plan,
-          primaryFile,
-          original,
-          companionFile,
-          companion,
-          converted,
-          signal,
-          ticks,
-        );
-        expected = MediaExpectation(
-          format: plan.profile.format,
-          height: onlyAudio ? null : original.video?.height,
-          bitrateKbps: onlyAudio ? plan.profile.bitrate : null,
-          durationMs: original.durationMs,
-          videoCodec: onlyAudio ? null : 'h264',
-          audioCodec: audio == null
-              ? null
-              : onlyAudio
-              ? 'mp3'
-              : 'aac',
-          audio: audio == null
-              ? AudioExpectation.absent
-              : AudioExpectation.required,
-        );
+        expected = await stage.withVerifiedFile(primaryFile, (
+          primaryStamp,
+        ) async {
+          final original = await media.inspect(
+            engines.ffprobe,
+            primaryFile,
+            signal,
+          );
+          final primary = _track(
+            original,
+            primaryStamp,
+            selection?.primary.id ?? preserved!.primary.formatId,
+          );
+          Future<MediaExpectation> convert(
+            ProbedMedia? companion,
+            ArtifactStamp? companionStamp,
+          ) async {
+            final secondary = companion == null
+                ? null
+                : _track(
+                    companion,
+                    companionStamp!,
+                    selection?.audio?.id ?? preserved!.companion!.formatId,
+                  );
+            final audio = companionFile == null
+                ? original.audio
+                : companion?.audio;
+            final onlyAudio = plan.profile.format == 'mp3';
+            final height = primary.height;
+            final compatible = onlyAudio
+                ? audio != null &&
+                      primary.videoCodec == null &&
+                      secondary == null
+                : height != null &&
+                      height > 0 &&
+                      height <= _cap(plan.profile) &&
+                      (selection == null ||
+                          (height == selection.primary.height &&
+                              selection.hasAudio == (audio != null))) &&
+                      (secondary == null ||
+                          (secondary.audioCodec != null &&
+                              _durationCompatible(
+                                primary.durationMs,
+                                secondary.durationMs,
+                              )));
+            if (!compatible ||
+                (sourceDuration != null &&
+                    !_durationCompatible(primary.durationMs, sourceDuration))) {
+              throw ExecutionFailure(
+                preserved == null
+                    ? ExecutionIssue.validation
+                    : ExecutionIssue.preservedSource,
+              );
+            }
+            if (preserved == null) {
+              await _database(
+                () => _jobs.recordSources(plan, attempt, (
+                  staging: WindowsPath.parse(
+                    stage.directory.path,
+                    localOnly: true,
+                  ),
+                  primary: primary,
+                  companion: secondary,
+                  artist: metadata.artist,
+                  album: metadata.album,
+                  year: metadata.year,
+                )),
+              );
+            } else if (!_sameTrack(primary, preserved.primary) ||
+                (secondary != null &&
+                    !_sameTrack(secondary, preserved.companion!))) {
+              throw const ExecutionFailure(ExecutionIssue.preservedSource);
+            }
+            if (!keepOriginal) {
+              owned[primaryFile] = primaryStamp;
+              if (companionFile != null) owned[companionFile] = companionStamp!;
+            }
+            if (companionFile != null) await phase(ExecutionStage.merging);
+            await phase(ExecutionStage.converting);
+            await media.convert(
+              engines.ffmpeg!,
+              plan,
+              primaryFile,
+              original,
+              companionFile,
+              companion,
+              converted,
+              signal,
+              ticks,
+            );
+            return MediaExpectation(
+              format: plan.profile.format,
+              height: onlyAudio ? null : height,
+              bitrateKbps: onlyAudio ? plan.profile.bitrate : null,
+              durationMs: original.durationMs,
+              videoCodec: onlyAudio ? null : 'h264',
+              audioCodec: audio == null
+                  ? null
+                  : onlyAudio
+                  ? 'mp3'
+                  : 'aac',
+              audio: audio == null
+                  ? AudioExpectation.absent
+                  : AudioExpectation.required,
+            );
+          }
+
+          if (companionFile == null) return convert(null, null);
+          return stage.withVerifiedFile(
+            companionFile,
+            (stamp) async => convert(
+              await media.inspect(engines.ffprobe, companionFile!, signal),
+              stamp,
+            ),
+            expected: companionCopy,
+          );
+        }, expected: primaryCopy);
         await phase(ExecutionStage.validating);
         final base = await _validate(
+          stage,
           media,
           engines.ffprobe,
           converted,
@@ -294,9 +442,10 @@ final class ExecutionPipeline implements ExecutionService {
         );
         if (!keepOriginal) owned[converted] = base.$2;
         staged = await _decorate(
+          stage,
           converted,
           plan,
-          catalog.metadata,
+          metadata,
           media,
           engines,
           path,
@@ -307,11 +456,13 @@ final class ExecutionPipeline implements ExecutionService {
         );
       }
       final finalMedia = await _validate(
+        stage,
         media,
         engines.ffprobe,
         staged,
         expected,
         signal,
+        requiredStamp: copyStamp,
       );
       final finalExpectation = MediaExpectation(
         format: expected.format,
@@ -415,6 +566,7 @@ final class ExecutionPipeline implements ExecutionService {
 }
 
 Future<WindowsPath> _decorate(
+  WindowsStage stage,
   WindowsPath input,
   ExecutionPlan plan,
   MediaMetadata metadata,
@@ -449,7 +601,7 @@ Future<WindowsPath> _decorate(
       signal,
       expected.durationMs!,
     );
-    await _validate(media, engines.ffprobe, decorated, expected, signal);
+    await _validate(stage, media, engines.ffprobe, decorated, expected, signal);
     return decorated;
   } on ExecutionFailure catch (error) {
     if (error.issue == ExecutionIssue.cancelled) rethrow;
@@ -461,22 +613,44 @@ Future<WindowsPath> _decorate(
 }
 
 Future<(ProbedMedia, ArtifactStamp)> _validate(
+  WindowsStage stage,
   FfMedia tool,
   WindowsPath ffprobe,
   WindowsPath file,
   MediaExpectation expected,
-  ProcessCancellation signal,
-) async {
-  final before = requireArtifactStamp(await observeArtifact(file));
+  ProcessCancellation signal, {
+  ArtifactStamp? requiredStamp,
+}) => stage.withVerifiedFile(file, (stamp) async {
   final probed = await tool.inspect(ffprobe, file, signal);
-  final after = requireArtifactStamp(await observeArtifact(file));
-  if (before != after ||
-      validateProbe(probed.json, expected, diskBytes: after.bytes) !=
+  if (stamp.bytes <= 0 ||
+      validateProbe(probed.json, expected, diskBytes: stamp.bytes) !=
           ArtifactValidity.valid) {
     throw const ExecutionFailure(ExecutionIssue.validation);
   }
-  return (probed, after);
+  return (probed, stamp);
+}, expected: requiredStamp);
+
+SourceTrack _track(ProbedMedia media, ArtifactStamp stamp, String format) {
+  if (stamp.bytes <= 0 ||
+      media.video?.codec == 'unknown' ||
+      media.audio?.codec == 'unknown') {
+    throw const ExecutionFailure(ExecutionIssue.validation);
+  }
+  return (
+    formatId: format,
+    stamp: stamp,
+    durationMs: media.durationMs,
+    height: media.video?.height,
+    videoCodec: media.video?.codec,
+    audioCodec: media.audio?.codec,
+  );
 }
+
+bool _sameTrack(SourceTrack copy, SourceTrack original) =>
+    copy.durationMs == original.durationMs &&
+    copy.height == original.height &&
+    copy.videoCodec == original.videoCodec &&
+    copy.audioCodec == original.audioCodec;
 
 Future<T> _database<T>(Future<T> Function() action) async {
   try {

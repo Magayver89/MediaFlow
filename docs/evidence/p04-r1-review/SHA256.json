@@ -1,0 +1,46 @@
+{
+  "algorithm": "SHA-256",
+  "evidenceScope": "Git blob contents",
+  "evidence": [
+    {
+      "path": "ACCEPTANCE.md",
+      "bytes": 645,
+      "sha256": "720ee4f887f0048dff7e618fc6b310e41ede7becd7b1bd828bc1ef6a41a8be44"
+    },
+    {
+      "path": "conversoes-sinteticas.json",
+      "bytes": 1467,
+      "sha256": "82e8152b72c43da115a607684e604bb32b7d97e7d1889f4aa610ed37c1af2e90"
+    },
+    {
+      "path": "isolamento.json",
+      "bytes": 632,
+      "sha256": "9ee17d72c96b12e5e9b28ff8d1faf6e2daca452f12882033b3bd5d0492a3cbc6"
+    },
+    {
+      "path": "mp3-autorizado.json",
+      "bytes": 475,
+      "sha256": "ac17cb1ae5cf8f9345df58f25d12ca3e277b95a65dd90ed6f9f323d51f39da2c"
+    },
+    {
+      "path": "privacidade.json",
+      "bytes": 259,
+      "sha256": "99876690db396050c82d04b8b0a09c463dcac053b0bc59e7c71c29d55ac365b3"
+    },
+    {
+      "path": "REPORT.md",
+      "bytes": 6189,
+      "sha256": "84bc36e0fdfa265136e778a1c000e9fb7cfaa5f36a149138d4e9d11e47505f95"
+    },
+    {
+      "path": "reprocessamento-confirmacao.png",
+      "bytes": 37930,
+      "sha256": "232a4c5dce25111b5ab5ae52253f22d830b70c2ddef2f6d7d71de32ffbdf530f"
+    },
+    {
+      "path": "reprocessamento-progresso.png",
+      "bytes": 36604,
+      "sha256": "53f3415de8d6838dcf56d420fd246c5cc6f07bcd5eb022ffae863fccd05075f6"
+    }
+  ]
+}

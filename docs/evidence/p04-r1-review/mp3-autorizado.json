@@ -1,0 +1,16 @@
+{
+  "transferenciasDeOrigem": 1,
+  "faixaSomenteAudio": true,
+  "bytes": 8875964,
+  "sha256": "f9e8b353091de407e7dd6cd2040d9300362e1299855cc2972b4407b26d78cf76",
+  "durationMs": 366910,
+  "bitrateKbps": 192,
+  "codec": "mp3",
+  "capa": "mjpeg",
+  "tentativa": "done",
+  "sha256Origem": "de7b10c733a23975750d048899963caa70ca103e6a1025d970b19a1fae8c0c6f",
+  "bytesOrigem": 5989033,
+  "codecOrigem": "opus",
+  "identidadeFisicaRegistrada": true,
+  "proprietariosDoCaminho": 1
+}

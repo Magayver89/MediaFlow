@@ -11,11 +11,21 @@ import '../../core/windows_path.dart';
 import '../../domain/catalog/artifact_validation.dart';
 import '../../domain/execution/execution.dart';
 import '../catalog/windows_planning_paths.dart';
+import '../process/process_runner.dart';
+
+enum PublicationCheckpoint {
+  intentPersisted,
+  previousMoved,
+  filePublished,
+  databaseCommitted,
+}
 
 /// Publica somente em NTFS local. Os handles de diretório permanecem abertos
 /// sem FILE_SHARE_DELETE e o rename resolve o nome por handle, sem sobrescrever.
 final class WindowsPublication {
-  const WindowsPublication();
+  const WindowsPublication({this.onCheckpoint});
+
+  final Future<void> Function(PublicationCheckpoint)? onCheckpoint;
 
   Future<WindowsStage> createStage(ExecutionPlan plan) async {
     final locks = <int>[];
@@ -55,7 +65,7 @@ final class WindowsPublication {
         authorized.value,
       ).createTemp('.mediaflow-');
       locks.add(_pinDirectory(temporary.path));
-      return WindowsStage(plan, temporary, locks);
+      return WindowsStage._(plan, temporary, locks, onCheckpoint);
     } catch (error) {
       for (final lock in locks.reversed) {
         _close(lock);
@@ -69,10 +79,11 @@ final class WindowsPublication {
 }
 
 final class WindowsStage {
-  WindowsStage(this.plan, this.directory, this._locks);
+  WindowsStage._(this.plan, this.directory, this._locks, this._onCheckpoint);
   final ExecutionPlan plan;
   final Directory directory;
   final List<int> _locks;
+  final Future<void> Function(PublicationCheckpoint)? _onCheckpoint;
   bool _closed = false;
 
   WindowsPath file(String name) {
@@ -157,12 +168,18 @@ final class WindowsStage {
         backup: backup,
       );
       await prepare(intent);
+      await _onCheckpoint?.call(PublicationCheckpoint.intentPersisted);
+      _checkPinnedDirectories();
       final name = p.windows.basename(plan.file.value);
       if (previous != null) {
         _rename(previous, _locks.last, 'anterior.backup');
         displaced = true;
       }
       try {
+        if (displaced) {
+          await _onCheckpoint?.call(PublicationCheckpoint.previousMoved);
+        }
+        _checkPinnedDirectories();
         _rename(source, _locks[_locks.length - 2], name);
       } on ExecutionFailure {
         if (displaced) {
@@ -176,10 +193,12 @@ final class WindowsStage {
         rethrow;
       }
       try {
+        await _onCheckpoint?.call(PublicationCheckpoint.filePublished);
         await complete(intent);
       } catch (_) {
         throw const ExecutionFailure(ExecutionIssue.database);
       }
+      await _onCheckpoint?.call(PublicationCheckpoint.databaseCommitted);
     } finally {
       if (previous != null) _close(previous);
       _close(source);
@@ -188,33 +207,108 @@ final class WindowsStage {
 
   /// Copia para um arquivo independente enquanto a origem está aberta sem
   /// compartilhamento de escrita ou exclusão.
-  Future<void> copyVerified(
+  Future<ArtifactStamp> copyVerified(
     WindowsPath source,
     ArtifactStamp expected,
-    WindowsPath destination,
-  ) async {
-    if (p.windows.dirname(destination.value).toLowerCase() !=
-        directory.path.toLowerCase()) {
-      throw const ExecutionFailure(ExecutionIssue.changed);
+    WindowsPath destination, {
+    ProcessCancellation? cancellation,
+    WindowsPath? priorStage,
+  }) async {
+    _checkStaged(destination);
+    final int? prior;
+    if (priorStage != null) {
+      if (p.windows.dirname(priorStage.value).toLowerCase() !=
+              plan.directory.identity ||
+          !RegExp(
+            r'^\.mediaflow-[a-zA-Z0-9]+$',
+          ).hasMatch(p.windows.basename(priorStage.value)) ||
+          p.windows.dirname(source.value).toLowerCase() !=
+              priorStage.identity) {
+        throw const ExecutionFailure(ExecutionIssue.preservedSource);
+      }
+      prior = _pinDirectory(priorStage.value);
+    } else {
+      prior = null;
     }
-    final handle = _openRegular(
-      source.value,
-      optional: true,
-      deletable: false,
-      singleLink: false,
-    );
-    if (handle == null) throw const ExecutionFailure(ExecutionIssue.reuse);
+    int? handle;
+    int? event;
+    void Function()? unlisten;
     try {
-      final observed = await _stamp(handle, source.value);
+      final opened = _openRegular(
+        source.value,
+        optional: true,
+        deletable: false,
+        singleLink: priorStage != null,
+      );
+      if (opened == null) throw const ExecutionFailure(ExecutionIssue.reuse);
+      handle = opened;
+      if (cancellation != null) {
+        final cancelEvent = _createEvent(ffi.nullptr, 1, 0, ffi.nullptr);
+        if (cancelEvent == 0) throw _winFailure(_lastError());
+        event = cancelEvent;
+        unlisten = cancellation.listen(() => _setEvent(cancelEvent));
+      }
+      final observed = await _stamp(opened, source.value, cancelEvent: event);
       if (observed != expected) {
         throw const ExecutionFailure(ExecutionIssue.reuse);
       }
       final target = destination.value;
-      await Isolate.run(() => _copy(handle, target));
+      final copyEvent = event;
+      final physical = await Isolate.run(
+        () => _copy(opened, target, copyEvent),
+      );
+      return await withVerifiedFile(destination, (copy) async {
+        if (copy.physicalKey != physical ||
+            copy.physicalKey == observed.physicalKey ||
+            copy.bytes != observed.bytes ||
+            copy.sha256 != observed.sha256) {
+          throw const ExecutionFailure(ExecutionIssue.reuse);
+        }
+        return copy;
+      }, cancelEvent: event);
+    } finally {
+      unlisten?.call();
+      if (event != null) _close(event);
+      if (handle != null) _close(handle);
+      if (prior != null) _close(prior);
+    }
+  }
+
+  Future<T> withVerifiedFile<T>(
+    WindowsPath file,
+    Future<T> Function(ArtifactStamp) inspect, {
+    ArtifactStamp? expected,
+    int? cancelEvent,
+  }) async {
+    _checkStaged(file);
+    final handle = _openRegular(file.value, deletable: false)!;
+    try {
+      final stamp = await _stamp(handle, file.value, cancelEvent: cancelEvent);
+      if (expected != null && stamp != expected) {
+        throw const ExecutionFailure(ExecutionIssue.changed);
+      }
+      return await inspect(stamp);
     } finally {
       _close(handle);
     }
   }
+
+  void _checkStaged(WindowsPath file) {
+    if (_closed ||
+        p.windows.dirname(file.value).toLowerCase() !=
+            directory.path.toLowerCase()) {
+      throw const ExecutionFailure(ExecutionIssue.changed);
+    }
+    _checkPinnedDirectories();
+  }
+
+  void _checkPinnedDirectories() => using((arena) {
+    for (final folder in _locks) {
+      if ((_attributes(folder, arena) & 0x410) != 0x10) {
+        throw const ExecutionFailure(ExecutionIssue.unsupportedDestination);
+      }
+    }
+  });
 
   Future<void> removeOwned(WindowsPath file, ArtifactStamp expected) async {
     if (_closed ||
@@ -246,6 +340,25 @@ final class WindowsStage {
 }
 
 final _kernel = ffi.DynamicLibrary.open('kernel32.dll');
+final _createEvent = _kernel
+    .lookupFunction<
+      ffi.IntPtr Function(
+        ffi.Pointer<ffi.Void>,
+        ffi.Int32,
+        ffi.Int32,
+        ffi.Pointer<Utf16>,
+      ),
+      int Function(ffi.Pointer<ffi.Void>, int, int, ffi.Pointer<Utf16>)
+    >('CreateEventW');
+final _setEvent = _kernel
+    .lookupFunction<ffi.Int32 Function(ffi.IntPtr), int Function(int)>(
+      'SetEvent',
+    );
+final _waitEvent = _kernel
+    .lookupFunction<
+      ffi.Uint32 Function(ffi.IntPtr, ffi.Uint32),
+      int Function(int, int)
+    >('WaitForSingleObject', isLeaf: true);
 final _open = _kernel
     .lookupFunction<
       ffi.IntPtr Function(
@@ -540,8 +653,12 @@ void _rename(int handle, int root, String name) => using((arena) {
   if (status != 0) throw _winFailure(_dosError(status));
 });
 
-Future<ArtifactStamp> _stamp(int handle, String path) async {
-  final observation = await Isolate.run(() => _readStamp(handle));
+Future<ArtifactStamp> _stamp(
+  int handle,
+  String path, {
+  int? cancelEvent,
+}) async {
+  final observation = await Isolate.run(() => _readStamp(handle, cancelEvent));
   final stat = await File(path).stat();
   if (stat.type != FileSystemEntityType.file || stat.size != observation.$2) {
     throw const ExecutionFailure(ExecutionIssue.changed);
@@ -554,17 +671,21 @@ Future<ArtifactStamp> _stamp(int handle, String path) async {
   );
 }
 
-(String, int, String) _readStamp(int handle) => using((arena) {
+String _physicalKey(int handle, Arena arena) {
   final native = arena<ffi.Uint8>(24);
   if (_get(handle, 18, native, 24) == 0) throw _winFailure(_lastError());
-  final key =
-      'file-id:${native.asTypedList(24).map((b) => b.toRadixString(16).padLeft(2, '0')).join()}';
+  return 'file-id:${native.asTypedList(24).map((b) => b.toRadixString(16).padLeft(2, '0')).join()}';
+}
+
+(String, int, String) _readStamp(int handle, int? event) => using((arena) {
+  final key = _physicalKey(handle, arena);
   final buffer = arena<ffi.Uint8>(65536);
   final count = arena<ffi.Uint32>();
   final recipient = _DigestResult();
   final digest = sha256.startChunkedConversion(recipient);
   var size = 0;
   while (true) {
+    _checkCancellation(event);
     if (_read(handle, buffer, 65536, count, ffi.nullptr) == 0) {
       throw _winFailure(_lastError());
     }
@@ -576,7 +697,8 @@ Future<ArtifactStamp> _stamp(int handle, String path) async {
   return (key, size, recipient.value.toString());
 });
 
-void _copy(int source, String destination) => using((arena) {
+String _copy(int source, String destination, int? event) => using((arena) {
+  _checkCancellation(event);
   if (_seek(source, 0, ffi.nullptr, 0) == 0) throw _winFailure(_lastError());
   final target = _open(
     destination.toNativeUtf16(allocator: arena),
@@ -593,6 +715,7 @@ void _copy(int source, String destination) => using((arena) {
     final count = arena<ffi.Uint32>();
     final written = arena<ffi.Uint32>();
     while (true) {
+      _checkCancellation(event);
       if (_read(source, bytes, 65536, count, ffi.nullptr) == 0) {
         throw _winFailure(_lastError());
       }
@@ -602,10 +725,24 @@ void _copy(int source, String destination) => using((arena) {
         throw _winFailure(_lastError());
       }
     }
+    if (_flush(target) == 0) throw _winFailure(_lastError());
+    return _physicalKey(target, arena);
   } finally {
     _close(target);
   }
 });
+
+void _checkCancellation(int? event) {
+  if (event == null) return;
+  switch (_waitEvent(event, 0)) {
+    case 0:
+      throw const ExecutionFailure(ExecutionIssue.cancelled);
+    case 0x102:
+      return;
+    default:
+      throw _winFailure(_lastError());
+  }
+}
 
 final class _DigestResult implements Sink<Digest> {
   late Digest value;

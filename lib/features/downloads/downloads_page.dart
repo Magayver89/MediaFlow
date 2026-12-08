@@ -15,13 +15,17 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
   final _selected = <int>{};
   bool _keep = false;
 
-  Future<void> _start(List<int> ids) async {
+  Future<void> _start(List<int> ids, {int? retryAttempt}) async {
     final ok = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Iniciar execução?'),
+        title: Text(
+          retryAttempt == null ? 'Iniciar execução?' : 'Converter novamente?',
+        ),
         content: Text(
-          ids.length == 1
+          retryAttempt != null
+              ? 'O MediaFlow verificará as origens preservadas e abrirá uma nova tentativa de conversão.'
+              : ids.length == 1
               ? 'A tarefa selecionada será executada.'
               : '${ids.length} tarefas serão executadas uma por vez.',
         ),
@@ -32,7 +36,7 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Iniciar'),
+            child: Text(retryAttempt == null ? 'Iniciar' : 'Converter'),
           ),
         ],
       ),
@@ -41,7 +45,7 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
     setState(() => _selected.removeAll(ids));
     await ref
         .read(executionControllerProvider.notifier)
-        .start(ids, keepOriginal: _keep);
+        .start(ids, keepOriginal: _keep, retryAttempt: retryAttempt);
   }
 
   @override
@@ -127,6 +131,8 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
         {
           ExecutionStage.querying,
           ExecutionStage.downloading,
+          ExecutionStage.downloadingVideo,
+          ExecutionStage.downloadingAudio,
           ExecutionStage.merging,
           ExecutionStage.converting,
           ExecutionStage.validating,
@@ -191,10 +197,13 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
               const Text(
                 'A tarefa está ativa em outra instância ou precisa de revisão.',
               ),
-            if (task.issue != null)
+            if (progress == null && task.issue != null)
               Text([task.issue!.label, ?task.detail].join(' · ')),
-            for (final warning in task.warnings) Text(warning),
-            if ((orphan || task.issue != null) && task.stagingPath != null)
+            if (progress == null)
+              for (final warning in task.warnings) Text(warning),
+            if (progress == null &&
+                (orphan || task.issue != null) &&
+                task.stagingPath != null)
               SelectableText('Pasta da tentativa: ${task.stagingPath}'),
             if (task.runnable)
               Align(
@@ -202,6 +211,16 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
                 child: TextButton(
                   onPressed: busy ? null : () => _start([task.id]),
                   child: const Text('Iniciar tarefa'),
+                ),
+              ),
+            if (task.retryAttempt case final attempt? when progress == null)
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton(
+                  onPressed: busy
+                      ? null
+                      : () => _start([task.id], retryAttempt: attempt),
+                  child: const Text('Tentar converter novamente'),
                 ),
               ),
           ],

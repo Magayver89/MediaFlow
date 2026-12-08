@@ -94,15 +94,22 @@ final class SqliteJobRepository implements JobRepository {
   int startAttempt(
     int jobId, {
     bool queuedOnly = false,
+    int? retryFrom,
     void Function(int)? afterStart,
   }) => _database.transaction(() {
     final time = _timestamp;
     _db.execute(
       '''
       UPDATE jobs SET status='downloading', updated_at=max(updated_at, ?)
-      WHERE id=? AND (status='queued' OR (?=0 AND status='interrupted'))
+      WHERE id=? AND (
+        (? IS NULL AND (status='queued' OR (?=0 AND status='interrupted')))
+        OR (
+          status IN ('failed','cancelled')
+          AND ?=(SELECT max(id) FROM job_attempts WHERE job_id=jobs.id)
+        )
+      )
     ''',
-      [time, jobId, queuedOnly ? 1 : 0],
+      [time, jobId, retryFrom, queuedOnly ? 1 : 0, retryFrom],
     );
     if (_db.updatedRows != 1) {
       throw StateError('A tarefa não está disponível para execução.');

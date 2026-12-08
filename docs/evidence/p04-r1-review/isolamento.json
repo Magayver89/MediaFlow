@@ -1,0 +1,30 @@
+[
+  {
+    "suite": "Unit",
+    "testExitCode": 0,
+    "sentinelsChecked": 4,
+    "isolatedProfileUnchanged": true,
+    "originalProfileUnchanged": true
+  },
+  {
+    "suite": "Icon",
+    "testExitCode": 0,
+    "sentinelsChecked": 4,
+    "isolatedProfileUnchanged": true,
+    "originalProfileUnchanged": true
+  },
+  {
+    "suite": "Publication",
+    "testExitCode": 0,
+    "sentinelsChecked": 4,
+    "isolatedProfileUnchanged": true,
+    "originalProfileUnchanged": true
+  },
+  {
+    "suite": "Native",
+    "testExitCode": 0,
+    "sentinelsChecked": 4,
+    "isolatedProfileUnchanged": true,
+    "originalProfileUnchanged": true
+  }
+]

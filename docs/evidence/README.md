@@ -6,5 +6,6 @@
 - [P03 — Metadados, seleção e planejamento](p03-metadata-and-playlists/REPORT.md)
 - [P03-R1 — Revisão complementar e isolamento](p03-r1-review/REPORT.md)
 - [P04 — Download, conversão e publicação em NTFS](p04-download-and-conversion/REPORT.md)
+- [P04-R1 — Reprocessamento e segurança de publicação](p04-r1-review/REPORT.md)
 
 Registrar resultados sanitizados por fase, sem cookies, credenciais, mídias ou dados pessoais.

@@ -152,4 +152,19 @@ CREATE TABLE artifact_supersessions (
   replaced_at INTEGER NOT NULL
 ) STRICT;
 '''),
+  Migration(5, 'preserved_sources', '''
+CREATE TABLE execution_sources (
+  attempt_id INTEGER PRIMARY KEY REFERENCES execution_runs(attempt_id) ON DELETE CASCADE,
+  video_id TEXT NOT NULL REFERENCES videos(youtube_id),
+  output_profile TEXT NOT NULL,
+  target_key TEXT NOT NULL,
+  tracks TEXT NOT NULL
+) STRICT;
+CREATE TABLE execution_retries (
+  attempt_id INTEGER PRIMARY KEY REFERENCES execution_runs(attempt_id) ON DELETE CASCADE,
+  previous_attempt_id INTEGER NOT NULL REFERENCES execution_runs(attempt_id),
+  source_attempt_id INTEGER NOT NULL REFERENCES execution_sources(attempt_id),
+  CHECK (attempt_id > previous_attempt_id AND previous_attempt_id >= source_attempt_id)
+) STRICT;
+'''),
 ];

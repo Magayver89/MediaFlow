@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -8,6 +9,7 @@ import 'package:mediaflow/domain/persistence/job_repository.dart';
 import 'package:mediaflow/services/catalog/artifact_observation.dart';
 import 'package:mediaflow/services/catalog/windows_planning_paths.dart';
 import 'package:mediaflow/services/execution/windows_publication.dart';
+import 'package:mediaflow/services/process/process_runner.dart';
 import 'package:path/path.dart' as p;
 
 void main() {
@@ -58,6 +60,130 @@ void main() {
     ExecutionIssue.changed,
   );
   const media = MediaExpectation(format: 'mp4', height: 720);
+
+  test(
+    'recusa bytes alterados com mesmo tamanho antes do FFprobe',
+    () async {
+      final workspace = await setup();
+      final origin = workspace.file('original.input');
+      final copy = workspace.file('copia.mp4');
+      await File(origin.value).writeAsString('origem fiel', flush: true);
+      final original = (await observeArtifact(origin))!;
+      final against = await workspace.copyVerified(origin, original, copy);
+      await File(copy.value).writeAsString('outra midia', flush: true);
+      expect(await File(copy.value).length(), against.bytes);
+      await expectLater(
+        workspace.withVerifiedFile(copy, (_) async {
+          fail('FFprobe não deve receber bytes divergentes');
+        }, expected: against),
+        throwsA(changed),
+      );
+      expect(await observeArtifact(origin), original);
+    },
+    skip: !Platform.isWindows,
+  );
+
+  test(
+    'impede troca de identidade da cópia depois da validação',
+    () async {
+      final workspace = await setup();
+      final origin = workspace.file('original.input');
+      final copy = workspace.file('copia.mp4');
+      await File(origin.value).writeAsString('cópia original', flush: true);
+      final original = (await observeArtifact(origin))!;
+      final against = await workspace.copyVerified(origin, original, copy);
+      final validated = await workspace.withVerifiedFile(
+        copy,
+        (stamp) async => stamp,
+        expected: against,
+      );
+      await File(copy.value).rename(workspace.file('copia-anterior.mp4').value);
+      await File(origin.value).copy(copy.value);
+      expect((await observeArtifact(copy))!.sha256, against.sha256);
+      await expectLater(
+        workspace.publish(
+          copy,
+          validated,
+          media,
+          prepare: (_) async => fail('Não deve registrar intenção'),
+          complete: (_) async => fail('Não deve publicar'),
+        ),
+        throwsA(changed),
+      );
+      expect(await observeArtifact(origin), original);
+      expect(await existing.exists(), isFalse);
+    },
+    skip: !Platform.isWindows,
+  );
+
+  test(
+    'falta de origem e falha ao criar cópia preservam o destino',
+    () async {
+      final workspace = await setup();
+      final origin = workspace.file('original.input');
+      final copy = workspace.file('copia.mp4');
+      await File(origin.value).writeAsString('origem fiel', flush: true);
+      final original = (await observeArtifact(origin))!;
+      await File(copy.value).writeAsString('arquivo independente', flush: true);
+      await expectLater(
+        workspace.copyVerified(origin, original, copy),
+        throwsA(isA<ExecutionFailure>()),
+      );
+      expect(await observeArtifact(origin), original);
+      expect(await File(copy.value).readAsString(), 'arquivo independente');
+      await File(origin.value).rename(workspace.file('preservada.input').value);
+      await expectLater(
+        workspace.copyVerified(
+          origin,
+          original,
+          workspace.file('recusada.mp4'),
+        ),
+        throwsA(
+          isA<ExecutionFailure>().having(
+            (e) => e.issue,
+            'issue',
+            ExecutionIssue.reuse,
+          ),
+        ),
+      );
+      expect(
+        await File(workspace.file('recusada.mp4').value).exists(),
+        isFalse,
+      );
+    },
+    skip: !Platform.isWindows,
+  );
+
+  test('cancela uma cópia grande após iniciar a gravação', () async {
+    final workspace = await setup();
+    final origin = workspace.file('original.input');
+    final output = workspace.file('copia.mp4');
+    final handle = await File(origin.value).open(mode: FileMode.write);
+    await handle.truncate(128 << 20);
+    await handle.close();
+    final original = (await observeArtifact(origin))!;
+    final signal = ProcessCancellation();
+    final timer = Timer.periodic(const Duration(milliseconds: 2), (_) {
+      if (File(output.value).existsSync()) signal.cancel();
+    });
+    try {
+      await expectLater(
+        workspace.copyVerified(origin, original, output, cancellation: signal),
+        throwsA(
+          isA<ExecutionFailure>().having(
+            (e) => e.issue,
+            'issue',
+            ExecutionIssue.cancelled,
+          ),
+        ),
+      );
+    } finally {
+      timer.cancel();
+    }
+    expect(await observeArtifact(origin), original);
+    expect(await existing.exists(), isFalse);
+    expect(signal.isCancelled, isTrue);
+  }, skip: !Platform.isWindows);
 
   test(
     'reaproveita por cópia independente e recusa uma origem alterada',

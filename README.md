@@ -16,6 +16,8 @@ Aplicativo desktop Windows x64 em Flutter/Dart para download autorizado, convers
 
 **P04 READY FOR REVIEW.** O Release Windows x64 passou na regressão local e no GitHub Actions. A homologação manual da P04 aguarda o proprietário. [Relatório e evidências](docs/evidence/p04-download-and-conversion/REPORT.md)
 
+A P04-R1 acrescenta **Tentar converter novamente** em Downloads. A ação fica disponível após falha ou cancelamento quando há comprovante de origem e a publicação ainda não começou. Cada confirmação cria uma nova tentativa que usa as faixas verificadas localmente e preserva as origens. Uma tarefa de publicação incerta exige reconciliação. [Revisão P04-R1](docs/evidence/p04-r1-review/REPORT.md)
+
 Informe um link em **Início** ou **Playlists**. Configure os motores em **Configurações → Diagnóstico do sistema**. Escolha os itens e as opções de saída, revise as duplicidades e confirme o plano. Em **Downloads**, confirme **Iniciar tarefa** ou **Iniciar seleção**. O aplicativo processa uma tarefa por vez e publica somente em destino NTFS local. A fila fica aguardando ao abrir o aplicativo. As preferências de legendas ficam disponíveis para a P05. [Validação da P04](docs/evidence/p04-download-and-conversion/REPORT.md)
 
 ## Desenvolvimento no Windows x64
@@ -36,6 +38,7 @@ dart format --output=none --set-exit-if-changed lib test integration_test script
 flutter analyze --no-pub
 ./scripts/test-isolated-windows.ps1 -Suite Unit
 ./scripts/test-isolated-windows.ps1 -Suite Icon
+./scripts/test-isolated-windows.ps1 -Suite Publication
 flutter build windows --no-pub
 ./scripts/test-isolated-windows.ps1 -Suite Native
 ```

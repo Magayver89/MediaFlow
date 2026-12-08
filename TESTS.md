@@ -160,3 +160,20 @@ O proprietário confirmou 17/17 cenários manuais da P03-R1. As validações a s
 | GitHub Actions | SUCCESS. Build e regressão Windows. SHA-256 do ZIP e dos 15 arquivos internos conferidos após baixar o artefato. [Execução nº 14](https://github.com/Magayver89/MediaFlow/actions/runs/48114415911) |
 
 [Resultados, inspeções e capturas](docs/evidence/p04-download-and-conversion/REPORT.md)
+
+## Execução P04-R1 — 08/12/2026
+
+| Verificação | Resultado local |
+| --- | --- |
+| Dependências fixadas, formatação e análise | PASS |
+| Flutter isolado | 102/102 PASS, incluindo reprocessamento de duas faixas sem chamadas ao yt-dlp, comprovantes v4→v5, progresso e duplicidade |
+| Reaproveitamento | Cópia independente, alteração de bytes com mesmo tamanho, troca de identidade depois da validação, origem alterada ou ausente, destino ocupado e cancelamento de cópia grande |
+| ICO isolado | 1/1 PASS |
+| Release Windows | Build PE x64 concluído |
+| Integração nativa isolada | 14/14 PASS, incluindo confirmação explícita e progresso de reprocessamento |
+| Processos independentes | 9/9 PASS em A–J, com E/F no mesmo cenário. Encerramento abrupto em A–D e falhas controladas em E–J |
+| Conversão sintética | 10/10 PASS, incluindo remux, recodificação, vídeo mudo, faixas independentes, MP3 e metadados |
+| MP3 real autorizado | Uma transferência somente de áudio. FFprobe, SHA-256 da origem e SHA-256 do MP3 conferidos |
+| Isolamento | As quatro suítes conferiram quatro sentinelas por execução e preservaram o perfil original |
+
+[Evidências, limites e cenários de homologação](docs/evidence/p04-r1-review/REPORT.md)

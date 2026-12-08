@@ -7,10 +7,11 @@ import 'package:mediaflow/data/sqlite/media_database.dart';
 import 'package:mediaflow/data/sqlite/schema.dart';
 import 'package:mediaflow/data/sqlite/sqlite_catalog_repository.dart';
 import 'package:mediaflow/data/sqlite/sqlite_execution_repository.dart';
+import 'package:mediaflow/data/sqlite/sqlite_job_repository.dart';
 import 'package:mediaflow/domain/catalog/metadata.dart';
 import 'package:mediaflow/domain/catalog/planning.dart';
 import 'package:mediaflow/domain/execution/execution.dart';
-import 'package:mediaflow/domain/infrastructure/infrastructure_settings.dart';
+import 'package:mediaflow/domain/persistence/job_repository.dart';
 import 'package:mediaflow/services/catalog/download_planner.dart';
 import 'package:mediaflow/services/catalog/local_media_validation.dart';
 import 'package:mediaflow/services/catalog/windows_planning_paths.dart';
@@ -19,128 +20,7 @@ import 'package:mediaflow/services/execution/execution_pipeline.dart';
 import 'package:mediaflow/services/process/process_runner.dart';
 import 'package:path/path.dart' as p;
 
-final class _Settings implements InfrastructureSettingsRepository {
-  @override
-  Future<InfrastructureSettings> load() async => InfrastructureSettings({
-    InfrastructurePath.engineDirectory: WindowsPath.parse(r'C:\Fixture'),
-  });
-
-  @override
-  Future<void> setPath(InfrastructurePath key, WindowsPath? value) =>
-      throw UnimplementedError();
-}
-
-final class _Files implements EngineFiles {
-  @override
-  Future<EngineProbe> inspect(
-    WindowsPath path, {
-    WindowsPath? trustedDirectory,
-  }) async => (state: EngineState.available, executable: path);
-}
-
-final class _Runner implements ProcessRunner {
-  final requests = <ProcessRequest>[];
-  String? conversionError;
-  bool limit = false;
-  bool badProbe = false;
-
-  @override
-  Future<ProcessReport> run(
-    ProcessRequest request, {
-    ProcessCancellation? cancellation,
-    void Function(OutputChunk)? onOutput,
-  }) async {
-    requests.add(request);
-    if (cancellation?.isCancelled == true) {
-      return const ProcessReport(ProcessOutcome.cancelled);
-    }
-    final tool = p.basename(request.executable.value);
-    final args = request.arguments;
-    ProcessReport output(String data) {
-      onOutput?.call((channel: OutputChannel.stdout, text: data));
-      return ProcessReport(ProcessOutcome.exited, exitCode: 0, stdout: data);
-    }
-
-    if (tool == 'yt-dlp.exe' && args.contains('--dump-single-json')) {
-      if (limit) {
-        return const ProcessReport(
-          ProcessOutcome.exited,
-          exitCode: 1,
-          stderr: 'ERROR: HTTP Error 429',
-        );
-      }
-      return output(
-        jsonEncode({
-          'id': Uri.parse(args.last).queryParameters['v'],
-          'duration': 4,
-          'formats': [
-            {
-              'format_id': '18',
-              'height': 360,
-              'vcodec': 'avc1.42001E',
-              'acodec': 'mp4a.40.2',
-              'filesize': 5000,
-            },
-          ],
-          'artist': 'Cláudia',
-          'album': 'Edição São Paulo',
-          'release_year': 2025,
-        }),
-      );
-    }
-    if (tool == 'yt-dlp.exe') {
-      final file = File(args[args.indexOf('-o') + 1]);
-      await file.writeAsString('origem de teste', flush: true);
-      onOutput?.call((
-        channel: OutputChannel.stdout,
-        text: 'MF_DOWNLOAD 16|32|NA|4000|1\n',
-      ));
-      if (cancellation?.isCancelled == true) {
-        return const ProcessReport(ProcessOutcome.cancelled);
-      }
-      return output('');
-    }
-    if (tool == 'ffmpeg.exe') {
-      if (conversionError != null) {
-        return ProcessReport(
-          ProcessOutcome.exited,
-          exitCode: 1,
-          stderr: conversionError!,
-        );
-      }
-      await File(args.last).writeAsString('mídia convertida', flush: true);
-      return output('out_time_us=2000000\nprogress=continue\n');
-    }
-    if (badProbe && args.last.endsWith('midia.mp4')) return output('{}');
-    return output(
-      jsonEncode({
-        'format': {
-          'format_name': 'mov,mp4',
-          'tags': {'major_brand': 'isom'},
-          'size': await File(args.last).length(),
-          'duration': '4.0',
-        },
-        'streams': [
-          {
-            'index': 0,
-            'codec_type': 'video',
-            'codec_name': 'h264',
-            'width': 640,
-            'height': 360,
-            'pix_fmt': 'yuv420p',
-            'disposition': {'attached_pic': 0},
-          },
-          {
-            'index': 1,
-            'codec_type': 'audio',
-            'codec_name': 'aac',
-            'bit_rate': '128000',
-          },
-        ],
-      }),
-    );
-  }
-}
+import '../support/execution_fakes.dart';
 
 void main() {
   late Directory scratch;
@@ -149,7 +29,7 @@ void main() {
   late SqliteCatalogRepository library;
   late SqliteExecutionRepository repository;
   late ExecutionPipeline pipeline;
-  late _Runner runner;
+  late FixtureMediaRunner runner;
   late DownloadPlanner planner;
 
   setUp(() async {
@@ -160,9 +40,9 @@ void main() {
     database = p.join(scratch.path, 'mediaflow.db');
     library = SqliteCatalogRepository(database);
     repository = SqliteExecutionRepository(database);
-    runner = _Runner();
-    final settings = _Settings();
-    final engines = EngineManager(runner, _Files());
+    runner = FixtureMediaRunner();
+    final settings = FixtureEngineSettings();
+    final engines = EngineManager(runner, FixtureEngineFiles());
     pipeline = ExecutionPipeline(
       repository,
       settings,
@@ -219,12 +99,174 @@ void main() {
     bool keep = true,
     ProcessCancellation? stop,
     void Function(ExecutionProgress)? progress,
+    int? retryAttempt,
   }) => pipeline.run(
     ids,
     stop ?? ProcessCancellation(),
     keepOriginal: keep,
     onProgress: progress ?? (_) {},
     onChange: () {},
+    retryAttempt: retryAttempt,
+  );
+
+  test(
+    'reprocessa duas origens com nova tentativa e zero chamadas ao yt-dlp',
+    () async {
+      final id = await plan('aBcDeFg1234', 'Mesmas origens', subtitles: true);
+      runner.separate = true;
+      runner.emitProgress = true;
+      runner.conversionError = 'falha controlada de conversão';
+      final events = <ExecutionProgress>[];
+      expect(
+        (await run([id], progress: events.add)).single.issue,
+        ExecutionIssue.conversion,
+      );
+      expect(
+        events.where(
+          (e) => e.stage == ExecutionStage.downloadingVideo && e.bytes == 16,
+        ),
+        hasLength(1),
+      );
+      expect(
+        events.where(
+          (e) => e.stage == ExecutionStage.downloadingAudio && e.bytes == 16,
+        ),
+        hasLength(1),
+      );
+      final failed = (await repository.tasks()).single;
+      expect(failed.retryAttempt, isNotNull);
+      final originalStage = failed.stagingPath!;
+      expect(
+        await File(p.join(originalStage, 'origem.input')).readAsString(),
+        'origem de teste',
+      );
+      expect(
+        await File(p.join(originalStage, 'faixa.input')).readAsString(),
+        'faixa de teste',
+      );
+      expect((await run([id])).single.issue, ExecutionIssue.unavailableTask);
+      runner.requests.clear();
+      runner.conversionError = null;
+      events.clear();
+      expect(
+        (await run(
+          [id],
+          keep: false,
+          retryAttempt: failed.retryAttempt,
+          progress: events.add,
+        )).single.stage,
+        ExecutionStage.done,
+      );
+      expect(
+        events.where(
+          (e) => e.stage == ExecutionStage.converting && e.fraction != null,
+        ),
+        isNotEmpty,
+      );
+      expect(
+        events.where(
+          (e) =>
+              e.stage == ExecutionStage.downloadingVideo ||
+              e.stage == ExecutionStage.downloadingAudio,
+        ),
+        isEmpty,
+      );
+      expect(
+        runner.requests.where(
+          (r) => p.basename(r.executable.value) == 'yt-dlp.exe',
+        ),
+        isEmpty,
+      );
+      expect(
+        await File(p.join(originalStage, 'origem.input')).readAsString(),
+        'origem de teste',
+      );
+      expect(
+        await File(p.join(originalStage, 'faixa.input')).readAsString(),
+        'faixa de teste',
+      );
+      final current = (await repository.tasks()).single;
+      expect(current.retryAttempt, isNull);
+      expect(current.subtitlesPending, isTrue);
+      final db = MediaDatabase.open(File(database));
+      addTearDown(db.close);
+      final attempts = db.connection.select(
+        'SELECT status FROM job_attempts ORDER BY id',
+      );
+      expect(attempts.map((r) => r['status']), ['failed', 'succeeded']);
+      final lineage = db.connection
+          .select('SELECT * FROM execution_retries')
+          .single;
+      expect(lineage['previous_attempt_id'], failed.retryAttempt);
+      expect(lineage['source_attempt_id'], failed.retryAttempt);
+    },
+    skip: !Platform.isWindows,
+  );
+
+  test('download parcial não oferece reprocessamento', () async {
+    final id = await plan('aBcDeFg1234', 'Faixa incompleta');
+    runner.partial = true;
+    expect((await run([id])).single.issue, ExecutionIssue.interrupted);
+    final task = (await repository.tasks()).single;
+    expect(
+      await File(p.join(task.stagingPath!, 'origem.input.part')).exists(),
+      isTrue,
+    );
+    expect(task.retryAttempt, isNull);
+    final db = MediaDatabase.open(File(database));
+    addTearDown(db.close);
+    expect(db.connection.select('SELECT * FROM execution_sources'), isEmpty);
+  }, skip: !Platform.isWindows);
+
+  test(
+    'planejamento atualiza a duplicidade após registro e publicação',
+    () async {
+      const video = VideoMetadata(
+        id: 'aBcDeFg1234',
+        title: 'Duplicidade',
+        availability: Availability.available,
+      );
+      final catalog = await library.saveMetadata(
+        CatalogResult([(position: 1, video: video)]),
+      );
+      final request = PlanningRequest(
+        catalog: catalog,
+        destination: destination,
+        global: OutputOptions(),
+        selected: {1},
+      );
+      final before = await planner.preview(request);
+      expect(before.single.state, PlanState.fresh);
+      expect((await planner.confirm(request, before)).added, 1);
+      expect((await planner.preview(request)).single.state, PlanState.queued);
+      final id = (await repository.tasks()).single.id;
+      expect((await run([id])).single.stage, ExecutionStage.done);
+      expect((await planner.preview(request)).single.state, PlanState.valid);
+    },
+    skip: !Platform.isWindows,
+  );
+
+  test(
+    'origem preservada alterada exige novo plano, sem download',
+    () async {
+      final id = await plan('aBcDeFg1234', 'Origem alterada');
+      runner.conversionError = 'falha controlada de conversão';
+      expect((await run([id])).single.issue, ExecutionIssue.conversion);
+      final failed = (await repository.tasks()).single;
+      final source = File(p.join(failed.stagingPath!, 'origem.input'));
+      await source.writeAsString('x' * (await source.length()));
+      runner.requests.clear();
+      final result = (await run([
+        id,
+      ], retryAttempt: failed.retryAttempt)).single;
+      expect(result.issue, ExecutionIssue.preservedSource);
+      final current = (await repository.tasks()).single;
+      expect(current.retryAttempt, isNull);
+      expect(await source.exists(), isTrue);
+      expect(current.publishedPath, isNull);
+      expect(runner.requests, isEmpty);
+    },
+    skip: !Platform.isWindows,
   );
 
   test(
@@ -409,12 +451,154 @@ void main() {
     expect(await repository.claim(1), isNull);
     final current = MediaDatabase.open(File(database));
     addTearDown(current.close);
-    expect(current.versions.schemaVersion, 4);
+    expect(current.versions.schemaVersion, 5);
     expect(
       current.connection.select('SELECT status FROM jobs').single['status'],
       'queued',
     );
   }, skip: !Platform.isWindows);
+
+  test(
+    'migração 5 mantém o banco v4 preenchido e não inventa comprovantes',
+    () async {
+      final v4 = MediaDatabase.open(
+        File(database),
+        migrations: mediaMigrations.take(4).toList(),
+      );
+      final sql = v4.connection;
+      final jobs = SqliteJobRepository(v4);
+      const profile = OutputProfile.video(VideoQuality.original);
+      final target = WindowsPath.parse(
+        p.join(destination.value, 'Arquivo.mp4'),
+      );
+      final key = target.identity;
+      sql.execute(
+        "INSERT INTO videos(youtube_id,title) VALUES ('aBcDeFg1234','Arquivo'),('aBcDeFg1235','Arquivo')",
+      );
+      final success = jobs.enqueue(
+        videoId: 'aBcDeFg1234',
+        profile: profile,
+        destination: destination,
+      );
+      final old = jobs.startAttempt(success);
+      jobs.recordSuccess(success, old, (
+        path: target,
+        bytes: 6,
+        height: 360,
+        bitrate: null,
+      ));
+      final artifact = sql.select('SELECT id FROM artifacts').single['id'];
+      final digest = 'a' * 64;
+      final physical = 'file-id:${'a' * 48}';
+      sql.execute('INSERT INTO artifact_attestations VALUES (?,?,?,?,?,?,?)', [
+        artifact,
+        physical,
+        digest,
+        4000,
+        'h264',
+        'aac',
+        1,
+      ]);
+      sql.execute('INSERT INTO artifact_path_owners VALUES (?,?)', [
+        key,
+        artifact,
+      ]);
+      sql.execute(
+        'INSERT INTO execution_runs(attempt_id,stage,intent,updated_at) VALUES (?,?,?,?)',
+        [
+          old,
+          'done',
+          jsonEncode({'target': target.value}),
+          10,
+        ],
+      );
+      final failed = jobs.enqueue(
+        videoId: 'aBcDeFg1235',
+        profile: profile,
+        destination: destination,
+      );
+      sql.execute('INSERT INTO planned_jobs VALUES (?,?,?,?,?,?,?,?)', [
+        failed,
+        key,
+        physical,
+        destination.identity,
+        jsonEncode({
+          ...OutputOptions(profile: profile, subtitles: true).toJson(),
+          'file': target.value,
+          'replacementObservation': {
+            'physicalKey': physical,
+            'sha256': digest,
+            'bytes': 6,
+            'modifiedMicros': 100,
+          },
+        }),
+        'replace',
+        null,
+        'Arquivo',
+      ]);
+      final interrupted = jobs.startAttempt(failed);
+      jobs.failAttempt(failed, interrupted, AttemptFailure.failed);
+      sql.execute(
+        'INSERT INTO execution_runs(attempt_id,stage,staging,issue,updated_at) VALUES (?,?,?,?,?)',
+        [
+          interrupted,
+          'failed',
+          p.join(destination.value, '.mediaflow-v4'),
+          'conversion',
+          20,
+        ],
+      );
+      final tables = [
+        'jobs',
+        'job_attempts',
+        'planned_jobs',
+        'artifacts',
+        'artifact_attestations',
+        'artifact_path_owners',
+        'artifact_supersessions',
+        'execution_runs',
+      ];
+      final before = {
+        for (final table in tables)
+          table: sql.select('SELECT * FROM $table').map(Map.of).toList(),
+      };
+      final ledger = sql
+          .select('SELECT * FROM schema_migrations ORDER BY version')
+          .map(Map.of)
+          .toList();
+      v4.close();
+
+      final opened = MediaDatabase.open(File(database));
+      addTearDown(opened.close);
+      expect(opened.versions.schemaVersion, 5);
+      expect(
+        opened.connection.select(
+          'SELECT * FROM schema_migrations WHERE version <= 4 ORDER BY version',
+        ),
+        ledger,
+      );
+      for (final table in tables) {
+        expect(
+          opened.connection.select('SELECT * FROM $table'),
+          before[table],
+          reason: table,
+        );
+      }
+      expect(
+        opened.connection.select('SELECT * FROM execution_sources'),
+        isEmpty,
+      );
+      expect(
+        opened.connection.select('SELECT * FROM execution_retries'),
+        isEmpty,
+      );
+      final tasks = await repository.tasks();
+      expect(tasks.last.retryAttempt, isNull);
+      expect(tasks.last.subtitlesPending, isTrue);
+      expect(tasks.last.warnings, contains(contains('Revise o planejamento.')));
+    },
+    skip: !Platform.isWindows,
+  );
 
   test(
     'substituição troca a propriedade e preserva tentativas e arquivo anterior',

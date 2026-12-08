@@ -1,6 +1,10 @@
 # Changelog
 
 ## [Unreleased]
+- Reprocessamento explícito de origens verificadas, com registro de proveniência e nova tentativa na migração SQLite 5.
+- Verificação criptográfica da cópia independente e proteção do arquivo durante a inspeção pelo FFprobe.
+- Progresso de vídeo, áudio e conversão em etapas distintas.
+- Cobertura Windows com encerramento abrupto do proprietário entre intenção, backup, publicação e confirmação SQLite. [Revisão P04-R1](docs/evidence/p04-r1-review/REPORT.md)
 - Homologação manual da P03-R1 confirmada pelo proprietário com 17/17 cenários aceitos.
 - Execução explícita de uma tarefa ou seleção sequencial em Downloads, com progresso, cancelamento e resultados persistidos.
 - Download de faixas pelo yt-dlp, saída MP4 H.264/AAC ou MP3 com FFmpeg, capa e metadados opcionais e inspeção estrutural pelo FFprobe.

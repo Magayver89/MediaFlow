@@ -27,6 +27,8 @@ enum ExecutionStage {
   waiting('Aguardando'),
   querying('Consultando'),
   downloading('Baixando'),
+  downloadingVideo('Baixando vídeo'),
+  downloadingAudio('Baixando áudio'),
   merging('Unificando'),
   converting('Convertendo'),
   validating('Validando'),
@@ -77,6 +79,9 @@ enum ExecutionIssue {
     'A identidade do arquivo mudou. Revise o plano antes de tentar novamente.',
   ),
   reuse('A origem de reaproveitamento não pôde ser validada. Revise o plano.'),
+  preservedSource(
+    'As origens preservadas não puderam ser comprovadas. Revise o planejamento.',
+  ),
   database('A confirmação no SQLite falhou. O estado requer revisão.'),
   uncertain(
     'A publicação precisa de reconciliação. Consulte os arquivos preservados.',
@@ -102,6 +107,7 @@ enum ExecutionIssue {
     conflict ||
     changed ||
     reuse ||
+    preservedSource ||
     database ||
     uncertain ||
     permission ||
@@ -170,6 +176,7 @@ typedef ExecutionTask = ({
   List<String> warnings,
   bool runnable,
   bool subtitlesPending,
+  int? retryAttempt,
 });
 
 typedef ExecutionProgress = ({
@@ -192,9 +199,38 @@ typedef PublicationIntent = ({
 
 typedef ExecutionResult = ({ExecutionStage stage, ExecutionIssue? issue});
 
+typedef SourceTrack = ({
+  String formatId,
+  ArtifactStamp stamp,
+  int durationMs,
+  int? height,
+  String? videoCodec,
+  String? audioCodec,
+});
+
+typedef PreservedSources = ({
+  WindowsPath staging,
+  SourceTrack primary,
+  SourceTrack? companion,
+  String? artist,
+  String? album,
+  String? year,
+});
+
+typedef ExecutionClaim = ({
+  ExecutionPlan plan,
+  int attempt,
+  PreservedSources? sources,
+});
+
 abstract interface class ExecutionRepository {
   Future<List<ExecutionTask>> tasks();
-  Future<({ExecutionPlan plan, int attempt})?> claim(int jobId);
+  Future<ExecutionClaim?> claim(int jobId, {int? retryAttempt});
+  Future<void> recordSources(
+    ExecutionPlan plan,
+    int attempt,
+    PreservedSources sources,
+  );
   Future<void> phase(
     int jobId,
     int attempt,

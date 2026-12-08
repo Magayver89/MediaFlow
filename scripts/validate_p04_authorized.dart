@@ -22,9 +22,11 @@ import 'package:mediaflow/services/process/windows_process_runner.dart';
 import 'package:path/path.dart' as p;
 
 Future<void> main(List<String> args) async {
-  if (args.length != 4) {
+  if (args.length < 4 ||
+      args.length > 5 ||
+      (args.length == 5 && args[4] != 'mp3')) {
     stderr.writeln(
-      'Passe URL de um vídeo autorizado, diretório de motores, host e diretório de teste vazio.',
+      'Passe URL autorizada, diretório de motores, host, diretório vazio e opcionalmente mp3.',
     );
     exitCode = 64;
     return;
@@ -45,8 +47,10 @@ Future<void> main(List<String> args) async {
       InfrastructurePath.engineDirectory,
       WindowsPath.parse(args[1], localOnly: true),
     );
-    final runner = WindowsProcessRunner(
-      launcher: WindowsPath.parse(args[2], localOnly: true),
+    final runner = _TransferAudit(
+      WindowsProcessRunner(
+        launcher: WindowsPath.parse(args[2], localOnly: true),
+      ),
     );
     final engines = EngineManager(runner, const WindowsEngineFiles());
     final metadata = YoutubeMetadataService(settings, engines, runner);
@@ -64,7 +68,9 @@ Future<void> main(List<String> args) async {
       catalog: found,
       destination: WindowsPath.parse(destination.path),
       global: OutputOptions(
-        profile: const OutputProfile.video(VideoQuality.low),
+        profile: args.length == 5
+            ? OutputProfile.audio(192)
+            : const OutputProfile.video(VideoQuality.low),
       ),
       selected: {1},
     );
@@ -106,6 +112,10 @@ Future<void> main(List<String> args) async {
         'height': now.height,
         'bitrate': now.bitrate,
         'warnings': now.warnings,
+        'sourceTransfers': runner.transfers,
+        'audioOnly':
+            stages.contains(ExecutionStage.downloadingAudio.name) &&
+            !stages.contains(ExecutionStage.downloadingVideo.name),
       }),
     );
     if (result.stage != ExecutionStage.done) exitCode = 1;
@@ -123,5 +133,28 @@ Future<void> main(List<String> args) async {
       }),
     );
     exitCode = 1;
+  }
+}
+
+final class _TransferAudit implements ProcessRunner {
+  _TransferAudit(this._delegate);
+  final ProcessRunner _delegate;
+  int transfers = 0;
+
+  @override
+  Future<ProcessReport> run(
+    ProcessRequest request, {
+    ProcessCancellation? cancellation,
+    void Function(OutputChunk)? onOutput,
+  }) {
+    if (p.basename(request.executable.value).toLowerCase() == 'yt-dlp.exe' &&
+        request.arguments.contains('--format')) {
+      transfers++;
+    }
+    return _delegate.run(
+      request,
+      cancellation: cancellation,
+      onOutput: onOutput,
+    );
   }
 }

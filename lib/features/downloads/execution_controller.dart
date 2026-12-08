@@ -54,7 +54,11 @@ class ExecutionController extends Notifier<ExecutionView> {
     return (active: false, progress: null, message: null);
   }
 
-  Future<void> start(List<int> selected, {required bool keepOriginal}) async {
+  Future<void> start(
+    List<int> selected, {
+    required bool keepOriginal,
+    int? retryAttempt,
+  }) async {
     if (state.active || selected.isEmpty) return;
     final cancellation = ProcessCancellation();
     _cancellation = cancellation;
@@ -67,6 +71,7 @@ class ExecutionController extends Notifier<ExecutionView> {
             selected,
             cancellation,
             keepOriginal: keepOriginal,
+            retryAttempt: retryAttempt,
             onProgress: (progress) {
               if (ref.mounted) {
                 state = (active: true, progress: progress, message: null);
@@ -91,7 +96,8 @@ class ExecutionController extends Notifier<ExecutionView> {
         if (selected.length > tasks.length)
           '${selected.length - tasks.length} aguardando',
       ].join(' · ');
-      if (tasks.lastOrNull?.issue?.stopsBatch == true) {
+      if (tasks.lastOrNull?.issue != null &&
+          (retryAttempt != null || tasks.last.issue!.stopsBatch)) {
         message += ' · ${tasks.last.issue!.label}';
       }
     } on ExecutionFailure catch (error) {

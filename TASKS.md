@@ -40,6 +40,13 @@ Consulte o [aceite da P01-R1](docs/evidence/p01-r1-native-validation/ACCEPTANCE.
 
 **P04 READY FOR REVIEW.** A regressão local e o CI Windows passaram. A P05 aguarda revisão e aprovação formal da P04. [Evidências da P04](docs/evidence/p04-download-and-conversion/REPORT.md)
 
+- [x] P04-R01 Reprocessar explicitamente origens completas e verificáveis, com nova tentativa.
+- [x] P04-R02 Verificar tamanho, SHA-256 e identidade física da cópia até a publicação.
+- [x] P04-R03 Exercitar encerramento abrupto e concorrência com processos Windows independentes.
+- [x] P04-R04 Inspecionar o alcance das evidências anteriores e restringir capturas ao aplicativo em teste.
+
+[Evidências da P04-R1](docs/evidence/p04-r1-review/REPORT.md)
+
 - [ ] P05-T01 Legendas oficiais/automáticas, idioma, SRT/VTT, faixa MP4, download posterior.
   - Persistir legendas independentemente da existência de MP4 ou MP3.
 - [ ] P05-T02 Fila, limites configuráveis, progresso, pausa/cancelamento/retomada/retry.

@@ -46,6 +46,7 @@ final class ExecutionEngines {
     EngineManager manager,
     InfrastructureSettings settings, {
     required bool reuse,
+    bool offline = false,
   }) async {
     Future<WindowsPath> requiredEngine(EngineKind kind) async {
       final probe = await manager.resolveEngine(kind, settings);
@@ -56,8 +57,8 @@ final class ExecutionEngines {
     return ExecutionEngines(
       await requiredEngine(EngineKind.ffprobe),
       reuse ? null : await requiredEngine(EngineKind.ffmpeg),
-      reuse ? null : await requiredEngine(EngineKind.ytDlp),
-      reuse
+      reuse || offline ? null : await requiredEngine(EngineKind.ytDlp),
+      reuse || offline
           ? null
           : (await manager.resolveEngine(EngineKind.deno, settings)).executable,
     );
@@ -178,6 +179,10 @@ final class YtDlpTransfer {
     ProcessCancellation signal,
     void Function(MediaCounters) progress,
   ) async {
+    if (await FileSystemEntity.type(output.value, followLinks: false) !=
+        FileSystemEntityType.notFound) {
+      throw const ExecutionFailure(ExecutionIssue.conflict);
+    }
     final lines = _Lines((line) {
       if (!line.startsWith('MF_DOWNLOAD ')) return;
       final fields = line.substring(12).split('|');
@@ -224,7 +229,8 @@ final class YtDlpTransfer {
     _requireSuccess(report, ExecutionIssue.interrupted, youtube: true);
     if (await FileSystemEntity.type(output.value, followLinks: false) !=
             FileSystemEntityType.file ||
-        await File(output.value).length() <= 0) {
+        await File(output.value).length() <= 0 ||
+        await File('${output.value}.part').exists()) {
       throw const ExecutionFailure(ExecutionIssue.interrupted);
     }
   }

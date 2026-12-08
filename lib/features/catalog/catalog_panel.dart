@@ -459,6 +459,14 @@ class _CatalogPanelState extends ConsumerState<CatalogPanel> {
 
   @override
   Widget build(BuildContext context) {
+    ref.listen(executionControllerProvider, (previous, next) {
+      if (previous?.active == true &&
+          !next.active &&
+          _result != null &&
+          _destination.text.trim().isNotEmpty) {
+        _inspect(all: true);
+      }
+    });
     final result = _result;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
