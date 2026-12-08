@@ -1,0 +1,179 @@
+{
+  "formatVersion": 1,
+  "algorithm": "SHA-256",
+  "evidenceTextEncoding": "UTF-8 LF",
+  "referenceCommit": "ad25575951aef306a35d83ca8d18bacbe39ae0dc",
+  "implementationCommit": "613f5d291c45816b065fb67417c6c0e4997a3340",
+  "evidence": [
+    {
+      "path": ".github/workflows/p01-windows.yml",
+      "bytes": 3279,
+      "sha256": "f39e74ca09b7f027231a8a2bb796e206a1a7d9f2ad3857523896bf8a2e3a8fbe"
+    },
+    {
+      "path": "CHANGELOG.md",
+      "bytes": 1694,
+      "sha256": "624613e3747f5dc3a6cf833278a399b78a4320e825d7304d28400197ede574eb"
+    },
+    {
+      "path": "MEMORY.md",
+      "bytes": 6582,
+      "sha256": "869af42afe6f4004d2ff74818a36ba4d03acc8e9172017e61cd04dd4366215b9"
+    },
+    {
+      "path": "README.md",
+      "bytes": 3466,
+      "sha256": "70edb74cd5ceea0c496d21a75b71d3e2952409095b56b326f0d3ad1aaaaa714c"
+    },
+    {
+      "path": "TASKS.md",
+      "bytes": 3376,
+      "sha256": "8bec71f407c25281832f388e47269e71ea88104f551d0a48cb5d3d5ca4404007"
+    },
+    {
+      "path": "TESTS.md",
+      "bytes": 9410,
+      "sha256": "6a04cb02783a41ebb697bcdad3c860e509972cf6b37fda2b420e8bb1eab681c4"
+    },
+    {
+      "path": "assets/logos/mediaflow.svg",
+      "bytes": 605,
+      "sha256": "04b40f51e18cc96988d992b0fa8d336a3e9ac1bdc3c89850e78244b5b57c121a"
+    },
+    {
+      "path": "docs/decisions/0002-sqlite-and-data-directories.md",
+      "bytes": 3948,
+      "sha256": "dc5e2ebd0422c12f6f0bee16942b199f285303f683ac102a4f0acf8d73adf815"
+    },
+    {
+      "path": "docs/decisions/0003-windows-process-runner.md",
+      "bytes": 2034,
+      "sha256": "122fc0fa6244cacee269c238b83670848c92b8605b0e4865a1d7080709a9aa9e"
+    },
+    {
+      "path": "docs/evidence/p02-r1-review/ACCEPTANCE.md",
+      "bytes": 1175,
+      "sha256": "8e5f44be9b61b57e1b4c54c937ba94cea0bff16bea67264595907e00db62100e"
+    },
+    {
+      "path": "docs/evidence/p02-r1-review/REPORT.md",
+      "bytes": 5796,
+      "sha256": "b0743a251a057e99e99431c783a7debf88336ab740b6cf59922269c0eca5ee24"
+    },
+    {
+      "path": "integration_test/p02_native.dart",
+      "bytes": 16850,
+      "sha256": "71e3b7461bfff0834319d449dc49b4135c6e6aa64e707f8d0bf6eb3c9a0db3c8"
+    },
+    {
+      "path": "lib/data/sqlite/schema.dart",
+      "bytes": 3690,
+      "sha256": "8a53c91faa540e397b29bd99e231de3767ddf3bb5e5bde300a46e211af580b2e"
+    },
+    {
+      "path": "test/data/sqlite_startup_test.dart",
+      "bytes": 5154,
+      "sha256": "d8161de91a26a438b64262da83d10dbe61dfdc6d48f8d0cd6e329812d6c70fd2"
+    }
+  ],
+  "generatedWindowsIcon": {
+    "path": "windows/runner/resources/app_icon.ico",
+    "bytes": 39331,
+    "sha256": "42c31d8e1c435f9f1654d6d6af04af55e43761dbd33a2d21b2f3366240bfeb6e",
+    "embeddedFramesVerified": 9
+  },
+  "localRelease": {
+    "root": "build/windows/x64/runner/Release",
+    "algorithm": "SHA-256",
+    "commit": "613f5d291c45816b065fb67417c6c0e4997a3340",
+    "files": [
+      {
+        "path": "data/app.so",
+        "bytes": 6603664,
+        "sha256": "41BC520CECCE55A9DD3463BDD2E2A64F7167328112AB996C2DD76AF3120A3AE5"
+      },
+      {
+        "path": "data/flutter_assets/AssetManifest.bin",
+        "bytes": 174,
+        "sha256": "95C932846048ABAF939829D68CF863353C5871E075904800DE08E5CEA55A335A"
+      },
+      {
+        "path": "data/flutter_assets/assets/logos/mediaflow.svg",
+        "bytes": 606,
+        "sha256": "7F8165B26EB92B1253D652424E8E74871988935A5E0930559363457DC3EEB652"
+      },
+      {
+        "path": "data/flutter_assets/FontManifest.json",
+        "bytes": 82,
+        "sha256": "28B1EB2B3D2E1AD60B8C8B0F9100B1CCBF492F7FA97F5BEBB51EA97E73926E7D"
+      },
+      {
+        "path": "data/flutter_assets/fonts/MaterialIcons-Regular.otf",
+        "bytes": 1645184,
+        "sha256": "D9865B671A09D683D13A863089D8825E0F61A37696CE5D7D448BC8023AA62453"
+      },
+      {
+        "path": "data/flutter_assets/NativeAssetsManifest.json",
+        "bytes": 131,
+        "sha256": "4AC70F7D67ABB2FFC105D2CABFDEE68C9AA138D132107E5BE4949C539F7CE379"
+      },
+      {
+        "path": "data/flutter_assets/NOTICES.Z",
+        "bytes": 105081,
+        "sha256": "8C0A1EE103A7A41AA7A2156860FD61A84219F309C7ACAC401AEEC32A7CBE91D6"
+      },
+      {
+        "path": "data/flutter_assets/packages/material_ui/shaders/ink_sparkle.frag",
+        "bytes": 21856,
+        "sha256": "1FE8436A743884CB65078FE8C7B38E18F5365F2A2961270916F426FD13C604AF"
+      },
+      {
+        "path": "data/flutter_assets/shaders/ink_sparkle.frag",
+        "bytes": 21856,
+        "sha256": "1FE8436A743884CB65078FE8C7B38E18F5365F2A2961270916F426FD13C604AF"
+      },
+      {
+        "path": "data/flutter_assets/shaders/stretch_effect.frag",
+        "bytes": 17624,
+        "sha256": "62A899FF4E168AC6CA888CE7C2F40E5D3FBF8CA20A1C3DED781A116A6D7907E2"
+      },
+      {
+        "path": "data/icudtl.dat",
+        "bytes": 862304,
+        "sha256": "998367809A821D595928089C197B3F7959F0420F81F79D4D0DAEE53378492ED5"
+      },
+      {
+        "path": "flutter_windows.dll",
+        "bytes": 21284352,
+        "sha256": "3168C546AEB0B0E6A77ABC97E0DE95B45D13ADA150FAAAD6DE75E79ACAF3B050"
+      },
+      {
+        "path": "MediaFlow.exe",
+        "bytes": 132608,
+        "sha256": "360D016A441C76384867092F20292875E02A9B63B7E31CD9F76AADA75AF4AC7D"
+      },
+      {
+        "path": "MediaFlowProcessHost.exe",
+        "bytes": 19968,
+        "sha256": "FA917903DEBDC45CB1AC8A5CC9E2C51C79CAA4CA3EAE0A4229EABDD1A2173EB3"
+      },
+      {
+        "path": "sqlite3.dll",
+        "bytes": 1709056,
+        "sha256": "2BF39F2AADAFDC59A90B260F582A8FCCEBC5B89EB94175FDBAA9148C1E1F084D"
+      }
+    ]
+  },
+  "githubActionsArtifact": {
+    "name": "MediaFlow-Windows-x64-P02-R1",
+    "workflowRunId": 47989686097,
+    "artifactId": 16136822133,
+    "commit": "613f5d291c45816b065fb67417c6c0e4997a3340",
+    "url": "https://github.com/Magayver89/MediaFlow/actions/runs/47989686097/artifacts/16136822133",
+    "archiveBytes": 13826332,
+    "archiveSha256": "ef4b9cc709a1237d6fc69681f470cfe786a81101ded96782becd6e1f719b2268",
+    "uploadedFiles": 16,
+    "internalManifest": "SHA256.json",
+    "digestSource": "GitHub Actions upload-artifact log and run summary"
+  }
+}

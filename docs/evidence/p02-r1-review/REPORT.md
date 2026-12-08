@@ -1,5 +1,9 @@
 # MediaFlow — Revisão complementar da P02
 
+**P02-R1 READY FOR ACCEPTANCE**
+
+## Evidência fornecida pelo proprietário
+
 A revisão toma como referência `ad25575951aef306a35d83ca8d18bacbe39ae0dc`. O parecer técnico favorável recebido se refere à P02 nesse commit. O [registro de aceite](ACCEPTANCE.md) acompanha a validação da P02-R1.
 
 ## P02-R01 — Inicialização
@@ -18,7 +22,7 @@ O cenário nativo cria um processo pai, um filho e um neto. A fixture emite os t
 
 O projeto conserva Flutter 3.44.0, Dart 3.12.0 e as dependências da P02. A revisão registra no backlog e no plano de testes as condições de consulta e nomes da P03, e as condições de recuperação, legendas independentes e migrações da P05.
 
-## Resultado local
+## Verificações executadas pelo agente no Windows local
 
 | Verificação | Resultado |
 |---|---|
@@ -30,10 +34,25 @@ O projeto conserva Flutter 3.44.0, Dart 3.12.0 e as dependências da P02. A revi
 | `flutter test --no-pub -d windows integration_test` | PASS 11/11. Inclui abertura automática, regressão da P01 e da P02 e o cenário com três timeouts. |
 | `flutter build windows --no-pub` | PASS. O aplicativo, o host e as DLLs do pacote foram inspecionados como PE x64. |
 
+O Release local foi recompilado no commit `613f5d291c45816b065fb67417c6c0e4997a3340`. A inspeção do executável confirmou o nome de produto `MediaFlow` e as versões de arquivo e produto `0.1.0+1`. Os 15 arquivos do diretório Release tiveram seus tamanhos e hashes conferidos novamente no disco.
+
 A primeira execução de concorrência reproduziu um `SQLITE_BUSY` com duas aberturas em banco vazio. Após o ajuste, o teste passou em três disputas independentes e confirmou uma única entrada no histórico de migrações em cada banco.
 
 A inspeção após a integração local encontrou zero processos de fixture ativos.
 
 O [CI do SHA de referência](https://github.com/Magayver89/MediaFlow/actions/runs/47985483029) registrou erro de compartilhamento do Windows ao excluir a pasta de fixture depois do cenário de cancelamento e saída natural. A limpeza da suíte agora aguarda até dois segundos apenas para bloqueios transitórios de compartilhamento. As asserções dos processos e as regras do produto foram preservadas.
 
-A [primeira execução hospedada da revisão](https://github.com/Magayver89/MediaFlow/actions/runs/47988046409) passou no cenário de timeout, mas falhou ao verificar um PID após o encerramento do proprietário. Os testes de cancelamento, saída natural e encerramento do proprietário passaram a adquirir os handles enquanto os processos ainda estão vivos e a verificá-los depois da saída.
+A primeira execução hospedada da revisão passou no cenário de timeout e falhou ao consultar um PID após o encerramento do proprietário. A execução seguinte expôs a mesma fragilidade em cancelamento e saída natural. Nos três cenários, os testes agora adquirem os handles originais enquanto os processos ainda estão vivos e verificam o sinal de encerramento nesses handles. [Primeira execução](https://github.com/Magayver89/MediaFlow/actions/runs/47988046409) · [Segunda execução](https://github.com/Magayver89/MediaFlow/actions/runs/47988714654)
+
+## GitHub Actions e artefato
+
+A execução automatizada nº 8 concluiu com **SUCCESS** para `613f5d291c45816b065fb67417c6c0e4997a3340`. O job confirmou o build Release PE x64, executou os 11 testes de integração Windows com o build Debug e publicou 16 arquivos, incluindo o manifesto `SHA256.json` gerado no runner. [Resumo da execução](https://github.com/Magayver89/MediaFlow/actions/runs/47989686097) · [Registro do job](https://github.com/Magayver89/MediaFlow/actions/runs/47989686097/job/147218642998)
+
+| Propriedade | Valor |
+|---|---|
+| Artefato | [MediaFlow-Windows-x64-P02-R1](https://github.com/Magayver89/MediaFlow/actions/runs/47989686097/artifacts/16136822133) |
+| ID | `16136822133` |
+| Tamanho compactado | 13.826.332 bytes |
+| SHA-256 do ZIP reportado pelo GitHub Actions | `ef4b9cc709a1237d6fc69681f470cfe786a81101ded96782becd6e1f719b2268` |
+
+O [manifesto das evidências](SHA256.json) inclui os hashes dos arquivos Release locais e o digest do ZIP registrado pelo GitHub Actions. O manifesto por arquivo do build hospedado acompanha o ZIP. A publicação foi feita como artefato do workflow.

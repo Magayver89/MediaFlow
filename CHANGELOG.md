@@ -3,6 +3,7 @@
 ## [Unreleased]
 - SQLite inicializado em segundo plano ao abrir o aplicativo, com notificação de falha. A recuperação da fila exige propriedade exclusiva na P05.
 - Cobertura nativa complementar do encerramento por timeout do processo principal e de duas gerações de descendentes.
+- Publicação de `MediaFlow-Windows-x64-P02-R1` com o manifesto SHA-256 do pacote após a regressão Windows x64. [Execução do workflow](https://github.com/Magayver89/MediaFlow/actions/runs/47989686097)
 - Persistência SQLite inicial com migração transacional, prevenção de tarefas ativas duplicadas e recuperação do estado da fila.
 - Execução de processos Windows com Job Objects, captura de saída, timeout e cancelamento.
 - Diagnóstico de SQLite, motores externos, gravação e espaço em Configurações.

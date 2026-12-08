@@ -10,7 +10,7 @@ Aplicativo desktop Windows x64 em Flutter/Dart para download autorizado, convers
 
 **P01-R1 APPROVED — READY FOR P02.** A estrutura inicial foi homologada pelo proprietário em Windows x64. Consulte o [aceite da P01-R1](docs/evidence/p01-r1-native-validation/ACCEPTANCE.md).
 
-**P02 READY FOR REVIEW.** A infraestrutura foi validada localmente e no GitHub Actions. Consulte o [relatório da P02](docs/evidence/p02-infrastructure/REPORT.md) e o [manifesto SHA-256](docs/evidence/p02-infrastructure/SHA256.json).
+**P02-R1 READY FOR ACCEPTANCE.** A regressão da P01 e da P02 passou localmente e no GitHub Actions. A homologação manual desta revisão aguarda confirmação do proprietário. [Relatório P02-R1](docs/evidence/p02-r1-review/REPORT.md) · [Registro de aceite](docs/evidence/p02-r1-review/ACCEPTANCE.md) · [Manifesto SHA-256](docs/evidence/p02-r1-review/SHA256.json)
 
 ## Desenvolvimento no Windows x64
 
@@ -36,6 +36,8 @@ flutter test --no-pub -d windows integration_test
 O alvo de compilação é `build/windows/x64/runner/Release/MediaFlow.exe`. Gere o ícone após obter as dependências em um novo checkout e após qualquer alteração aprovada no SVG.
 
 O [workflow Windows x64](.github/workflows/p01-windows.yml) publica o diretório Release completo como artefato `MediaFlow-Windows-x64-P02-R1` após os testes. O pacote inclui `SHA256.json` com o commit do build e o hash de cada arquivo.
+
+Pacote da revisão validada no GitHub Actions. [Baixar MediaFlow-Windows-x64-P02-R1](https://github.com/Magayver89/MediaFlow/actions/runs/47989686097/artifacts/16136822133)
 
 O SQLite é inicializado em segundo plano ao abrir o aplicativo. Se a abertura falhar, o aplicativo informa o problema e mantém a interface disponível. Para verificar o banco novamente ou sondar os motores e o destino, abra **Configurações → Diagnóstico do sistema**. A recuperação da fila fica para a P05, quando houver propriedade exclusiva. [Fontes e licenças dos motores](docs/decisions/0004-engine-discovery-and-diagnostics.md)
 

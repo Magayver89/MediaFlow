@@ -93,12 +93,14 @@ A P02 cobre a infraestrutura de T08 e T18. A publicação e recuperação de mí
 
 ## Execução P02-R1 — 08/12/2026
 
-| Verificação | Resultado local |
+| Verificação | Resultado |
 |---|---|
 | Primeira inicialização e reabertura | PASS. Migração aplicada uma vez e banco aberto com a janela inicial. Configurações, tema e tentativa ativa preservados. |
 | Falha de inicialização | PASS. A interface ficou disponível com aviso. Banco corrompido preservado e abertura repetida após restabelecer o caminho. |
 | Concorrência | PASS. Chamadas simultâneas na mesma instância compartilharam a abertura. Três disputas entre instâncias produziram uma migração em cada banco. |
 | Timeout da árvore | PASS. Três rodadas com pai, filho e neto vivos antes de `timedOut` e handles originais sinalizados depois. |
 | Regressão P01 e P02 | PASS. 33 testes Flutter, 11 testes de integração nativa e 1 teste de ICO, com formatação e análise aprovadas. |
+| Compilação local | PASS. Build Windows Release e confirmação de arquitetura PE x64. |
+| GitHub Actions | SUCCESS. Regressão Windows x64, build Release, 11 testes nativos e publicação de 16 arquivos, incluindo o manifesto do pacote. [Execução do workflow](https://github.com/Magayver89/MediaFlow/actions/runs/47989686097) |
 
 Os resultados desta seção são automatizados. A homologação manual da revisão aguarda confirmação. [Relatório P02-R1](docs/evidence/p02-r1-review/REPORT.md)
