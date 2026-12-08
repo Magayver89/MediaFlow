@@ -1,0 +1,25 @@
+{
+  "crossProcessLock": {
+    "secondProcessBlocked": true,
+    "executionIssue": "busy",
+    "repositoryAndEnginesUntouched": true,
+    "lockAcquiredAfterRelease": true
+  },
+  "structuredDownloadProgress": {
+    "events": 2,
+    "receivedBytes": 16,
+    "estimatedBytes": 32,
+    "bytesPerSecond": 4000.0,
+    "etaSeconds": 1,
+    "fraction": 0.5,
+    "indeterminateWithoutMetrics": true
+  },
+  "unchangedMigrations": [
+    1,
+    2,
+    3
+  ],
+  "embeddedIcoFrames": 9,
+  "windowsArchitecture": "PE x64",
+  "localPackageFileCount": 15
+}

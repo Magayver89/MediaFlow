@@ -24,8 +24,13 @@
     },
     {
       "path": "REPORT.md",
-      "bytes": 6293,
-      "sha256": "0be86461a5cfb82768e8a4d8ae0e698e78c20aab91576729f0b9695e86d7de4a"
+      "bytes": 7167,
+      "sha256": "607e364c2f3130b885092bbe340019c8908528d3c4de68d75795c131b1fe3a85"
+    },
+    {
+      "path": "verificacoes-complementares.json",
+      "bytes": 539,
+      "sha256": "359b5ceb8216799bc911ec4fdf60a3db2a0a4b71c642bc83a4740cccca2fbce4"
     }
   ],
   "authorizedMedia": {
@@ -35,5 +40,177 @@
     "durationMs": 366968,
     "bytes": 29697309,
     "sha256": "2f0fcd0bd82b665900de4f5a3ef9653508c7043101a4c172fb67b41d63ae668d"
+  },
+  "githubActions": {
+    "zipBytes": 14345063,
+    "zipSha256": "73c541c08301732bea71fcb93c3d4ff7c88df426ce7cfece2c6401e32ef435dd",
+    "windowsArchitecture": "PE x64",
+    "verifiedFiles": 15,
+    "packageManifest": {
+      "algorithm": "SHA-256",
+      "commit": "eb717ebb604c4a4b67e6ce5c0f213015ee2349e5",
+      "files": [
+        {
+          "path": "data/app.so",
+          "bytes": 7881616,
+          "sha256": "9BD2E232A63387B8F94CB1417EB9174CD52FCBDD7F354C4A67EBFE6F696AE569"
+        },
+        {
+          "path": "data/flutter_assets/AssetManifest.bin",
+          "bytes": 174,
+          "sha256": "95C932846048ABAF939829D68CF863353C5871E075904800DE08E5CEA55A335A"
+        },
+        {
+          "path": "data/flutter_assets/assets/logos/mediaflow.svg",
+          "bytes": 606,
+          "sha256": "7F8165B26EB92B1253D652424E8E74871988935A5E0930559363457DC3EEB652"
+        },
+        {
+          "path": "data/flutter_assets/FontManifest.json",
+          "bytes": 82,
+          "sha256": "28B1EB2B3D2E1AD60B8C8B0F9100B1CCBF492F7FA97F5BEBB51EA97E73926E7D"
+        },
+        {
+          "path": "data/flutter_assets/fonts/MaterialIcons-Regular.otf",
+          "bytes": 1645184,
+          "sha256": "D9865B671A09D683D13A863089D8825E0F61A37696CE5D7D448BC8023AA62453"
+        },
+        {
+          "path": "data/flutter_assets/NativeAssetsManifest.json",
+          "bytes": 131,
+          "sha256": "4AC70F7D67ABB2FFC105D2CABFDEE68C9AA138D132107E5BE4949C539F7CE379"
+        },
+        {
+          "path": "data/flutter_assets/NOTICES.Z",
+          "bytes": 105081,
+          "sha256": "8C0A1EE103A7A41AA7A2156860FD61A84219F309C7ACAC401AEEC32A7CBE91D6"
+        },
+        {
+          "path": "data/flutter_assets/packages/material_ui/shaders/ink_sparkle.frag",
+          "bytes": 21856,
+          "sha256": "1FE8436A743884CB65078FE8C7B38E18F5365F2A2961270916F426FD13C604AF"
+        },
+        {
+          "path": "data/flutter_assets/shaders/ink_sparkle.frag",
+          "bytes": 21856,
+          "sha256": "1FE8436A743884CB65078FE8C7B38E18F5365F2A2961270916F426FD13C604AF"
+        },
+        {
+          "path": "data/flutter_assets/shaders/stretch_effect.frag",
+          "bytes": 17624,
+          "sha256": "62A899FF4E168AC6CA888CE7C2F40E5D3FBF8CA20A1C3DED781A116A6D7907E2"
+        },
+        {
+          "path": "data/icudtl.dat",
+          "bytes": 862304,
+          "sha256": "998367809A821D595928089C197B3F7959F0420F81F79D4D0DAEE53378492ED5"
+        },
+        {
+          "path": "flutter_windows.dll",
+          "bytes": 21284352,
+          "sha256": "3168C546AEB0B0E6A77ABC97E0DE95B45D13ADA150FAAAD6DE75E79ACAF3B050"
+        },
+        {
+          "path": "MediaFlow.exe",
+          "bytes": 133632,
+          "sha256": "7181EA70B53EBA42482DE8A08000CD240F8CC2BA4F6902547AC8C4AB88473F1A"
+        },
+        {
+          "path": "MediaFlowProcessHost.exe",
+          "bytes": 20480,
+          "sha256": "85C2EFA3F57315EE9A0EA6D2D8247AF86FFABF86E81A2C10A8B5137914EAEA55"
+        },
+        {
+          "path": "sqlite3.dll",
+          "bytes": 1709056,
+          "sha256": "2BF39F2AADAFDC59A90B260F582A8FCCEBC5B89EB94175FDBAA9148C1E1F084D"
+        }
+      ]
+    },
+    "name": "MediaFlow-Windows-x64-P04",
+    "downloadUrl": "https://github.com/Magayver89/MediaFlow/actions/runs/48114415911/artifacts/16192157270",
+    "workflowRunUrl": "https://github.com/Magayver89/MediaFlow/actions/runs/48114415911",
+    "result": "success"
+  },
+  "localWindowsRelease": {
+    "algorithm": "SHA-256",
+    "commit": "eb717ebb604c4a4b67e6ce5c0f213015ee2349e5",
+    "files": [
+      {
+        "path": "data/app.so",
+        "bytes": 7881616,
+        "sha256": "9BD2E232A63387B8F94CB1417EB9174CD52FCBDD7F354C4A67EBFE6F696AE569"
+      },
+      {
+        "path": "data/flutter_assets/AssetManifest.bin",
+        "bytes": 174,
+        "sha256": "95C932846048ABAF939829D68CF863353C5871E075904800DE08E5CEA55A335A"
+      },
+      {
+        "path": "data/flutter_assets/assets/logos/mediaflow.svg",
+        "bytes": 606,
+        "sha256": "7F8165B26EB92B1253D652424E8E74871988935A5E0930559363457DC3EEB652"
+      },
+      {
+        "path": "data/flutter_assets/FontManifest.json",
+        "bytes": 82,
+        "sha256": "28B1EB2B3D2E1AD60B8C8B0F9100B1CCBF492F7FA97F5BEBB51EA97E73926E7D"
+      },
+      {
+        "path": "data/flutter_assets/fonts/MaterialIcons-Regular.otf",
+        "bytes": 1645184,
+        "sha256": "D9865B671A09D683D13A863089D8825E0F61A37696CE5D7D448BC8023AA62453"
+      },
+      {
+        "path": "data/flutter_assets/NativeAssetsManifest.json",
+        "bytes": 131,
+        "sha256": "4AC70F7D67ABB2FFC105D2CABFDEE68C9AA138D132107E5BE4949C539F7CE379"
+      },
+      {
+        "path": "data/flutter_assets/NOTICES.Z",
+        "bytes": 105081,
+        "sha256": "8C0A1EE103A7A41AA7A2156860FD61A84219F309C7ACAC401AEEC32A7CBE91D6"
+      },
+      {
+        "path": "data/flutter_assets/packages/material_ui/shaders/ink_sparkle.frag",
+        "bytes": 21856,
+        "sha256": "1FE8436A743884CB65078FE8C7B38E18F5365F2A2961270916F426FD13C604AF"
+      },
+      {
+        "path": "data/flutter_assets/shaders/ink_sparkle.frag",
+        "bytes": 21856,
+        "sha256": "1FE8436A743884CB65078FE8C7B38E18F5365F2A2961270916F426FD13C604AF"
+      },
+      {
+        "path": "data/flutter_assets/shaders/stretch_effect.frag",
+        "bytes": 17624,
+        "sha256": "62A899FF4E168AC6CA888CE7C2F40E5D3FBF8CA20A1C3DED781A116A6D7907E2"
+      },
+      {
+        "path": "data/icudtl.dat",
+        "bytes": 862304,
+        "sha256": "998367809A821D595928089C197B3F7959F0420F81F79D4D0DAEE53378492ED5"
+      },
+      {
+        "path": "flutter_windows.dll",
+        "bytes": 21284352,
+        "sha256": "3168C546AEB0B0E6A77ABC97E0DE95B45D13ADA150FAAAD6DE75E79ACAF3B050"
+      },
+      {
+        "path": "MediaFlow.exe",
+        "bytes": 132608,
+        "sha256": "CBBCB2A396338DBA6AC04014651D8693F90BC27E720483167E3038B1D958DD4E"
+      },
+      {
+        "path": "MediaFlowProcessHost.exe",
+        "bytes": 19968,
+        "sha256": "FA917903DEBDC45CB1AC8A5CC9E2C51C79CAA4CA3EAE0A4229EABDD1A2173EB3"
+      },
+      {
+        "path": "sqlite3.dll",
+        "bytes": 1709056,
+        "sha256": "2BF39F2AADAFDC59A90B260F582A8FCCEBC5B89EB94175FDBAA9148C1E1F084D"
+      }
+    ]
   }
 }

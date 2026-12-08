@@ -1,5 +1,7 @@
 # P04 — Download, conversão e publicação em NTFS
 
+**P04 READY FOR REVIEW**
+
 Execução de 08/12/2026 em Windows x64. Validação automatizada executada pelo agente. A homologação manual da P04 permanece pendente.
 
 ## Aceite da P03-R1
@@ -48,10 +50,14 @@ O agente executou `scripts/validate_p04_synthetic.dart` com os motores instalado
 
 As suítes Unit, Icon e Native usam o guardião `scripts/test-isolated-windows.ps1`. Cada suíte compara quatro sentinelas e o estado observado do perfil original. [Resultados do isolamento](isolamento.json)
 
+O agente verificou separadamente que um processo com a trava ativa bloqueia a entrada de uma segunda instância antes do acesso ao banco ou aos motores. Após liberar a trava, a segunda instância pôde adquiri-la. A verificação do adaptador yt-dlp usou saída controlada com uma linha fragmentada e uma linha sem métricas e confirmou as duas formas de progresso. [Verificações complementares](verificacoes-complementares.json)
+
 Capturas feitas na integração nativa com um item e um caminho de teste. [Confirmação](confirmacao.png) · [Progresso](progresso.png)
 
 ## Distribuição e limites
 
-O pacote se destina a Windows x64 e o workflow o publica como artefato `MediaFlow-Windows-x64-P04`. O manifesto deste diretório registra as evidências e o pacote. A versão distribuída terá como referência o SHA mostrado no pacote de CI. [Manifesto SHA-256](SHA256.json)
+O GitHub Actions concluiu a execução nº 14 com sucesso no commit `eb717ebb604c4a4b67e6ce5c0f213015ee2349e5`. O workflow publicou o pacote `MediaFlow-Windows-x64-P04` como artefato. [Execução Windows x64](https://github.com/Magayver89/MediaFlow/actions/runs/48114415911) · [Baixar pacote](https://github.com/Magayver89/MediaFlow/actions/runs/48114415911/artifacts/16192157270)
+
+O agente baixou o ZIP de 14.345.063 bytes, conferiu o SHA-256 `73c541c08301732bea71fcb93c3d4ff7c88df426ce7cfece2c6401e32ef435dd` contra o valor informado pelo GitHub e verificou tamanho e hash dos 15 arquivos listados no manifesto do pacote. O executável do ZIP é PE x64. [Manifesto SHA-256](SHA256.json)
 
 A homologação manual da P04 fica com o proprietário. Destinos UNC ficam bloqueados. A recuperação automática de estados incertos, a conciliação da fila e a execução de legendas aguardam a P05.

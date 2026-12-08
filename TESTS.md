@@ -157,5 +157,6 @@ O proprietário confirmou 17/17 cenários manuais da P03-R1. As validações a s
 | Publicação e persistência | NTFS real com disputa de destino, alteração da fonte, substituição com backup, supersessão, concorrência da aquisição, falhas antes e depois do rename e migração aditiva |
 | Um vídeo autorizado | MP4 H.264/AAC 480p com capa, SHA-256 confirmado pelo registro SQLite e pelo arquivo |
 | UNC | Execução bloqueada pela validação do destino |
+| GitHub Actions | SUCCESS. Build e regressão Windows. SHA-256 do ZIP e dos 15 arquivos internos conferidos após baixar o artefato. [Execução nº 14](https://github.com/Magayver89/MediaFlow/actions/runs/48114415911) |
 
 [Resultados, inspeções e capturas](docs/evidence/p04-download-and-conversion/REPORT.md)

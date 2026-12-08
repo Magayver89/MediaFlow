@@ -38,7 +38,7 @@ Consulte o [aceite da P01-R1](docs/evidence/p01-r1-native-validation/ACCEPTANCE.
   - Invalidar a propriedade atual das associações incompatíveis após uma substituição autorizada e preservar o histórico de tentativas e artefatos.
   - Preparar reconciliação entre publicação física e registro SQLite, com tratamento de interrupções. [Gates de publicação](docs/decisions/0006-p03-r1-artifact-integrity.md#requisitos-da-p04)
 
-A P05 aguarda revisão e aprovação formal da P04. [Evidências da P04](docs/evidence/p04-download-and-conversion/REPORT.md)
+**P04 READY FOR REVIEW.** A regressão local e o CI Windows passaram. A P05 aguarda revisão e aprovação formal da P04. [Evidências da P04](docs/evidence/p04-download-and-conversion/REPORT.md)
 
 - [ ] P05-T01 Legendas oficiais/automáticas, idioma, SRT/VTT, faixa MP4, download posterior.
   - Persistir legendas independentemente da existência de MP4 ou MP3.
