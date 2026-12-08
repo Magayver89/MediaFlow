@@ -1,5 +1,7 @@
 # P04-R1 — Revisão complementar e segurança de publicação
 
+**P04-R1 READY FOR ACCEPTANCE**
+
 Referência revisada em `e743ded80651a0e7816edceb3323f39c25d915f7`. A candidata anterior foi `eb717ebb604c4a4b67e6ce5c0f213015ee2349e5`. [CI da P04](https://github.com/Magayver89/MediaFlow/actions/runs/48114415911)
 
 ## Reprocessamento e integridade
@@ -42,9 +44,13 @@ O agente executou `flutter pub get --enforce-lockfile`, formatação e análise 
 
 ## Privacidade
 
-A exposição confirmada ocorreu no resultado de uma captura da automação no chat anterior, quando outra janela ficou sobreposta. A inspeção nesta revisão conferiu os dois commits da P04, as duas imagens versionadas e seus manifestos, seis logs locais preservados e o ZIP baixado do CI. Os marcadores examinados não apareceram nessas superfícies. O arquivo hospedado contém apenas as entradas do pacote e o manifesto. O resultado limita-se aos canais examinados.
+A exposição confirmada ocorreu no resultado de uma captura da automação no chat anterior, quando outra janela ficou sobreposta. A inspeção nesta revisão conferiu os dois commits da P04, as duas imagens versionadas e seus manifestos, seis logs locais preservados, os logs hospedados das duas execuções P04 e da candidata P04-R1 e os dois ZIPs anteriores. Os marcadores examinados não apareceram nas superfícies de texto verificadas. Os arquivos hospedados contêm apenas as entradas do pacote e o manifesto. O resultado limita-se aos canais examinados.
 
 A automação da P04-R1 produz evidências visuais exclusivamente pelo `RepaintBoundary` do teste de integração, com caminhos e itens sintéticos. O proprietário autorizou auxílio corretivo em tarefa separada. [Resultados sanitizados da inspeção](privacidade.json) · [Política de captura](../../decisions/0008-p04-r1-source-provenance.md#interrupção-de-processo-e-evidências)
+
+## CI e distribuição
+
+O GitHub Actions concluiu a execução nº 16 com sucesso no commit `df718b510732c435576b90c7445e4f3b1522a4ec`. O agente baixou o ZIP de 14.358.672 bytes, conferiu seu SHA-256 `1c7fc5cf591b5d6d89f03c2fc5edb933987b51b6138c0e4fcbf5aa78c32f8ded` contra o valor publicado e verificou tamanho e hash dos 15 arquivos internos, além da arquitetura PE x64 do executável. O manifesto mantém os hashes do build local e do build hospedado em registros próprios. [GitHub Actions](https://github.com/Magayver89/MediaFlow/actions/runs/48124399612) · [Artefato Windows x64](https://github.com/Magayver89/MediaFlow/actions/runs/48124399612/artifacts/16198560128) · [Manifesto SHA-256](SHA256.json)
 
 ## Homologação e limites
 

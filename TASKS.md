@@ -45,7 +45,7 @@ Consulte o [aceite da P01-R1](docs/evidence/p01-r1-native-validation/ACCEPTANCE.
 - [x] P04-R03 Exercitar encerramento abrupto e concorrência com processos Windows independentes.
 - [x] P04-R04 Inspecionar o alcance das evidências anteriores e restringir capturas ao aplicativo em teste.
 
-[Evidências da P04-R1](docs/evidence/p04-r1-review/REPORT.md)
+**P04-R1 READY FOR ACCEPTANCE.** A regressão e a conferência do ZIP publicado passaram. A P05 aguarda homologação formal. [Evidências da P04-R1](docs/evidence/p04-r1-review/REPORT.md)
 
 - [ ] P05-T01 Legendas oficiais/automáticas, idioma, SRT/VTT, faixa MP4, download posterior.
   - Persistir legendas independentemente da existência de MP4 ou MP3.

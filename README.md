@@ -16,7 +16,7 @@ Aplicativo desktop Windows x64 em Flutter/Dart para download autorizado, convers
 
 **P04 READY FOR REVIEW.** O Release Windows x64 passou na regressão local e no GitHub Actions. A homologação manual da P04 aguarda o proprietário. [Relatório e evidências](docs/evidence/p04-download-and-conversion/REPORT.md)
 
-A P04-R1 acrescenta **Tentar converter novamente** em Downloads. A ação fica disponível após falha ou cancelamento quando há comprovante de origem e a publicação ainda não começou. Cada confirmação cria uma nova tentativa que usa as faixas verificadas localmente e preserva as origens. Uma tarefa de publicação incerta exige reconciliação. [Revisão P04-R1](docs/evidence/p04-r1-review/REPORT.md)
+**P04-R1 READY FOR ACCEPTANCE.** A ação **Tentar converter novamente** abre uma nova tentativa com faixas verificadas localmente e mantém as origens. Uma tarefa de publicação incerta exige reconciliação. A homologação manual aguarda o proprietário. [Revisão P04-R1](docs/evidence/p04-r1-review/REPORT.md)
 
 Informe um link em **Início** ou **Playlists**. Configure os motores em **Configurações → Diagnóstico do sistema**. Escolha os itens e as opções de saída, revise as duplicidades e confirme o plano. Em **Downloads**, confirme **Iniciar tarefa** ou **Iniciar seleção**. O aplicativo processa uma tarefa por vez e publica somente em destino NTFS local. A fila fica aguardando ao abrir o aplicativo. As preferências de legendas ficam disponíveis para a P05. [Validação da P04](docs/evidence/p04-download-and-conversion/REPORT.md)
 
@@ -45,9 +45,9 @@ flutter build windows --no-pub
 
 O alvo de compilação é `build/windows/x64/runner/Release/MediaFlow.exe`. Gere o ícone após obter as dependências em um novo checkout e após qualquer alteração aprovada no SVG.
 
-O workflow Windows x64 publica o diretório Release como artefato `MediaFlow-Windows-x64-P04`. O pacote inclui um manifesto com o commit do build e o SHA-256 de cada arquivo. As suítes no CI usam perfis Windows temporários. [Workflow Windows x64](.github/workflows/p01-windows.yml) · [Verificação de isolamento](scripts/test-isolated-windows.ps1)
+O workflow Windows x64 publica o diretório Release como artefato `MediaFlow-Windows-x64-P04-R1`. O pacote inclui um manifesto com o commit do build e o SHA-256 de cada arquivo. As suítes no CI usam perfis Windows temporários. [Workflow Windows x64](.github/workflows/p01-windows.yml) · [Verificação de isolamento](scripts/test-isolated-windows.ps1)
 
-[Baixar MediaFlow-Windows-x64-P04](https://github.com/Magayver89/MediaFlow/actions/runs/48114415911/artifacts/16192157270)
+[Baixar MediaFlow-Windows-x64-P04-R1](https://github.com/Magayver89/MediaFlow/actions/runs/48124399612/artifacts/16198560128)
 
 O SQLite é inicializado em segundo plano ao abrir o aplicativo. Se a abertura falhar, o aplicativo informa o problema e mantém a interface disponível. Para verificar o banco novamente ou sondar os motores e o destino, abra **Configurações → Diagnóstico do sistema**. A recuperação da fila fica para a P05, quando houver propriedade exclusiva. [Fontes e licenças dos motores](docs/decisions/0004-engine-discovery-and-diagnostics.md)
 

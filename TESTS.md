@@ -175,5 +175,6 @@ O proprietário confirmou 17/17 cenários manuais da P03-R1. As validações a s
 | Conversão sintética | 10/10 PASS, incluindo remux, recodificação, vídeo mudo, faixas independentes, MP3 e metadados |
 | MP3 real autorizado | Uma transferência somente de áudio. FFprobe, SHA-256 da origem e SHA-256 do MP3 conferidos |
 | Isolamento | As quatro suítes conferiram quatro sentinelas por execução e preservaram o perfil original |
+| GitHub Actions | SUCCESS. ZIP baixado com SHA-256 verificado e 15 arquivos internos conferidos. [Execução nº 16](https://github.com/Magayver89/MediaFlow/actions/runs/48124399612) |
 
 [Evidências, limites e cenários de homologação](docs/evidence/p04-r1-review/REPORT.md)

@@ -1,1 +1,15 @@
-{"p04CommitsReviewed": 2, "versionedWidgetCapturesVerified": 2, "historicalTextBlobsScanned": 49, "retainedLocalLogsScanned": 6, "hostedArchiveVerified": true, "hostedArchiveEntries": 16, "scopedMarkersFound": 0, "originalToolCaptureExposureConfirmed": true}
+{
+  "p04CommitsReviewed": 2,
+  "versionedWidgetCapturesVerified": 2,
+  "historicalTextBlobsScanned": 49,
+  "retainedLocalLogsScanned": 6,
+  "hostedArchiveVerified": true,
+  "hostedArchiveEntries": 16,
+  "scopedMarkersFound": 0,
+  "originalToolCaptureExposureConfirmed": true,
+  "hostedWorkflowLogsScanned": 3,
+  "historicalArchivesVerified": 2,
+  "r1ArchiveCheckedForEvidenceFiles": true,
+  "p04DocumentationArchiveEntries": 16,
+  "r1WidgetCapturesVisuallyReviewed": 2
+}
