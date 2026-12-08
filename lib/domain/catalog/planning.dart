@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import '../../core/windows_path.dart';
 import '../persistence/job_repository.dart';
+import 'artifact_validation.dart';
 import 'metadata.dart';
 
 enum SubtitleMode { separate, embedded, both }
@@ -100,6 +101,8 @@ typedef PlannedItem = ({
   String? destinationKey,
   String? fileKey,
   String? physicalFileKey,
+  ArtifactStamp? replacementStamp,
+  ArtifactStamp? reuseStamp,
   String? folderKey,
   PathDecision decision,
   WindowsPath? reusable,

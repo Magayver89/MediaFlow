@@ -238,6 +238,7 @@ CatalogResult parseCatalog(String raw, QueryKind kind, int maxItems) {
   if (decoded is! Map<String, dynamic>) {
     throw const QueryFailure(QueryProblem.invalidJson);
   }
+  final payload = decoded;
   if (kind == QueryKind.video) {
     final video = _video(decoded, playlist: false);
     if (video.id == null) throw const QueryFailure(QueryProblem.incomplete);
@@ -248,35 +249,66 @@ CatalogResult parseCatalog(String raw, QueryKind kind, int maxItems) {
   }
   final id = _string(decoded['id']);
   final entries = decoded['entries'];
-  final knownCount =
-      _positive(decoded['playlist_count']) ?? _positive(decoded['n_entries']);
-  if (id == null ||
-      entries is! List ||
-      (knownCount != null && entries.length != knownCount)) {
+  if (id == null || entries is! List) {
     throw const QueryFailure(QueryProblem.incomplete);
   }
   if (entries.length > maxItems) throw const QueryFailure(QueryProblem.limit);
-  final items = <CatalogItem>[];
-  var last = 0;
+  final maps = <Map<String, dynamic>>[];
   for (final entry in entries) {
     if (entry != null && entry is! Map<String, dynamic>) {
       throw const QueryFailure(QueryProblem.invalidJson);
     }
-    final map = entry as Map<String, dynamic>? ?? const {};
-    final position = _positive(map['playlist_index']) ?? last + 1;
-    if (position <= last || position > maxItems) {
+    maps.add(entry as Map<String, dynamic>? ?? const {});
+  }
+  int? count(String key) {
+    int? known;
+    for (final row in [payload, ...maps]) {
+      final value = row[key];
+      if (value == null) continue;
+      if (value is! int || value < 0 || (known != null && known != value)) {
+        throw const QueryFailure(QueryProblem.incomplete);
+      }
+      if (value > maxItems) throw const QueryFailure(QueryProblem.limit);
+      known = value;
+    }
+    return known;
+  }
+
+  final knownCount = count('playlist_count');
+  final extracted = count('n_entries');
+  final requested = decoded['requested_entries'];
+  if ((extracted != null && extracted != entries.length) ||
+      (requested != null &&
+          (requested is! List || requested.length != entries.length))) {
+    throw const QueryFailure(QueryProblem.incomplete);
+  }
+  final items = <CatalogItem>[];
+  var last = 0;
+  for (var index = 0; index < maps.length; index++) {
+    final map = maps[index];
+    final explicit = map['playlist_index'];
+    final requestedIndex = requested is List ? requested[index] : null;
+    if ((requested is List && requestedIndex is! int) ||
+        (explicit != null &&
+            requestedIndex != null &&
+            explicit != requestedIndex)) {
+      throw const QueryFailure(QueryProblem.incomplete);
+    }
+    final position = explicit ?? requestedIndex ?? last + 1;
+    if (position is! int || position <= last) {
+      throw const QueryFailure(QueryProblem.incomplete);
+    }
+    if (position > maxItems) throw const QueryFailure(QueryProblem.limit);
+    if (knownCount != null && position > knownCount) {
       throw const QueryFailure(QueryProblem.incomplete);
     }
     for (var missing = last + 1; missing < position; missing++) {
-      items.add((
-        position: missing,
-        video: const VideoMetadata(availability: Availability.unavailable),
-      ));
+      items.add((position: missing, video: const VideoMetadata()));
     }
     items.add((position: position, video: _video(map, playlist: true)));
     last = position;
   }
-  if (knownCount != null && items.length != knownCount) {
+  if (knownCount != null && last != knownCount) {
     throw const QueryFailure(QueryProblem.incomplete);
   }
   return CatalogResult(
@@ -284,6 +316,7 @@ CatalogResult parseCatalog(String raw, QueryKind kind, int maxItems) {
     playlistId: id,
     title: _string(decoded['title']),
     knownCount: knownCount,
+    omittedPositions: items.length - entries.length,
   );
 }
 

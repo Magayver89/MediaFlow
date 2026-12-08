@@ -216,6 +216,7 @@ class _CatalogPanelState extends ConsumerState<CatalogPanel> {
         playlistId: old.playlistId,
         title: old.title,
         knownCount: old.knownCount,
+        omittedPositions: old.omittedPositions,
       );
       if (video.availability == Availability.unavailable) {
         _selection.positions.removeAll(
@@ -507,8 +508,12 @@ class _CatalogPanelState extends ConsumerState<CatalogPanel> {
           style: Theme.of(context).textTheme.titleLarge,
         ),
         Text(
-          '${result.items.length} itens recebidos · ${_selection.positions.length} selecionados',
+          '${result.items.length - result.omittedPositions} itens recebidos · ${_selection.positions.length} selecionados',
         ),
+        if (result.omittedPositions > 0)
+          Text(
+            '${result.omittedPositions} posições da lista vieram sem dados.',
+          ),
         if (result.knownCount == null)
           const Text('Total informado pela origem: desconhecido.'),
         const SizedBox(height: 12),

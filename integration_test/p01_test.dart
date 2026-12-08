@@ -13,6 +13,7 @@ import 'package:mediaflow/features/settings/appearance_controller.dart';
 import 'package:mediaflow/features/settings/settings_page.dart';
 
 import 'p02_native.dart';
+import 'p03_native.dart';
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
@@ -85,4 +86,5 @@ void main() {
     );
   });
   registerP02NativeTests();
+  registerP03NativeTests();
 }

@@ -24,10 +24,19 @@ Consulte o [aceite da P01-R1](docs/evidence/p01-r1-native-validation/ACCEPTANCE.
   - Identificar aliases físicos e colisões de caminhos Windows. Manter os títulos originais, sem numeração ou ID no nome dos arquivos.
 - [x] P03-T04 Duplicidade por ID/perfil/destino, existência/validade, concorrência e planejamento de reaproveitamento.
 
-**P03 READY FOR REVIEW.** A P04 aguarda revisão e aprovação formal da P03. [Relatório da P03](docs/evidence/p03-metadata-and-playlists/REPORT.md)
+- [ ] P03-R01 Reconstruir lacunas demonstráveis e distinguir respostas parciais e bloqueios.
+- [ ] P03-R02 Validar estrutura de mídia, distinguir capa de vídeo e verificar áudio conforme a expectativa.
+- [ ] P03-R03 Verificar identidade de artefatos por registro e vincular autorizações às observações do arquivo.
+- [ ] P03-R04 Isolar as suítes Windows e comprovar o fluxo nativo de consulta e registro.
+
+A P04 aguarda aceitação formal da P03-R1. [Revisão complementar](docs/evidence/p03-r1-review/REPORT.md)
 
 - [ ] P04-T01 Download vídeo original/1080/720/480 e faixa de áudio.
 - [ ] P04-T02 Conversão MP4/MP3, remux, FFprobe, publicação segura, metadados/capa.
+  - Aplicar o contrato estrutural e registrar a identidade física e o SHA-256 do artefato publicado.
+  - Vincular a autorização de substituição ao destino e à identidade observada. Revalidar contenção física, reservas, alvo da substituição e origem de reaproveitamento imediatamente antes da publicação. Exigir nova validação quando a observação divergir.
+  - Invalidar a propriedade atual das associações incompatíveis após uma substituição autorizada e preservar o histórico de tentativas e artefatos.
+  - Preparar reconciliação entre publicação física e registro SQLite, com tratamento de interrupções. [Gates de publicação](docs/decisions/0006-p03-r1-artifact-integrity.md#requisitos-da-p04)
 - [ ] P05-T01 Legendas oficiais/automáticas, idioma, SRT/VTT, faixa MP4, download posterior.
   - Persistir legendas independentemente da existência de MP4 ou MP3.
 - [ ] P05-T02 Fila, limites configuráveis, progresso, pausa/cancelamento/retomada/retry.

@@ -1,4 +1,5 @@
 import '../../core/windows_path.dart';
+import 'artifact_validation.dart';
 import 'metadata.dart';
 import 'planning.dart';
 
@@ -12,6 +13,10 @@ typedef PlannedHistory = ({
   int? bitrate,
   WindowsPath? artifact,
   String format,
+  String? physicalKey,
+  String? sha256,
+  bool ambiguous,
+  MediaExpectation expectation,
 });
 typedef ActiveReservation = ({
   String videoId,

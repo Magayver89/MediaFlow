@@ -65,9 +65,11 @@ final class CatalogResult {
     this.playlistId,
     this.title,
     this.knownCount,
+    this.omittedPositions = 0,
   });
   final List<CatalogItem> items;
   final String? playlistId;
   final String? title;
   final int? knownCount;
+  final int omittedPositions;
 }

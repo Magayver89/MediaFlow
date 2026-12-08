@@ -1,5 +1,7 @@
 # Consulta e planejamento de destinos
 
+A revisão complementar especifica posições esparsas, validade estrutural e identidade de mídia. [ADR da P03-R1](0006-p03-r1-artifact-integrity.md)
+
 ## Consulta
 
 Uma lista de domínios e caminhos aceitos identifica vídeos, playlists e links mistos. A URL canônica repassa somente o identificador escolhido. O EngineManager valida o binário configurado antes de o ProcessRunner chamá-lo por caminho absoluto com argumentos separados.

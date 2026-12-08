@@ -6,6 +6,17 @@ import 'package:mediaflow/services/catalog/windows_planning_paths.dart';
 import 'package:path/path.dart' as p;
 
 void main() {
+  test('valida a sintaxe UNC sem abrir compartilhamentos de rede', () {
+    final root = WindowsPath.parse(r'\\server\share\Álbum');
+    final equivalent = WindowsPath.parse(r'\\SERVER\SHARE\ÁLBUM');
+    expect(root.identity, equivalent.identity);
+    expect(
+      () => WindowsPath.parse(r'\\server\share', localOnly: true),
+      throwsFormatException,
+    );
+    expect(() => WindowsPath.parse(r'\\server'), throwsFormatException);
+  });
+
   test('preserva Unicode e espaços e ajusta incompatibilidades do Windows', () {
     expect(
       safeWindowsName('Raça Negra - Cheia de Manias 🎵'),

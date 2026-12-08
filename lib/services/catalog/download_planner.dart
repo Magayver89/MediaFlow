@@ -1,9 +1,11 @@
 import 'dart:io';
 
 import '../../core/windows_path.dart';
+import '../../domain/catalog/artifact_validation.dart';
 import '../../domain/catalog/catalog_repository.dart';
 import '../../domain/catalog/metadata.dart';
 import '../../domain/catalog/planning.dart';
+import 'artifact_observation.dart';
 import 'local_media_validation.dart';
 import 'windows_planning_paths.dart';
 
@@ -73,7 +75,6 @@ final class DownloadPlanner {
 
     final results = <PlannedItem>[];
     final selectedPaths = <String, List<int>>{};
-    final cached = <String, Future<ArtifactValidity>>{};
     Future<PlannedItem> inspect(CatalogItem item) async {
       final decision =
           request.decisions[item.position]?.choice ?? ConflictChoice.none;
@@ -112,6 +113,8 @@ final class DownloadPlanner {
             'Nome da pasta ajustado para o Windows.',
           if (path.adjusted) 'Título ajustado para o Windows.',
         ].join(' ');
+        ArtifactStamp? replacementStamp;
+        ArtifactStamp? reuseStamp;
         PlannedItem row(
           PlanState state, {
           WindowsPath? reuse,
@@ -122,6 +125,8 @@ final class DownloadPlanner {
           state,
           path: path,
           reuse: reuse,
+          replacementStamp: replacementStamp,
+          reuseStamp: reuseStamp,
           notice: warning ?? (notice.isEmpty ? null : notice),
         );
         if (playlistId != null &&
@@ -160,10 +165,9 @@ final class DownloadPlanner {
           final artifact = history.artifact;
           final validity = artifact == null
               ? ArtifactValidity.missing
-              : await cached.putIfAbsent(
-                  artifact.identity,
-                  () => _validator.verify(history),
-                );
+              : history.ambiguous
+              ? ArtifactValidity.unknown
+              : await _validator.verify(history);
           if (same) {
             if (validity == ArtifactValidity.valid) return row(PlanState.valid);
             if (previous == PlanState.fresh) {
@@ -173,8 +177,19 @@ final class DownloadPlanner {
                 _ => PlanState.unknown,
               };
             }
-          } else if (validity == ArtifactValidity.valid) {
-            reuse ??= artifact;
+          } else if (validity == ArtifactValidity.valid && reuse == null) {
+            if (request.reuse.contains(item.position)) {
+              final observation = await observeArtifact(artifact!);
+              if (observation == null ||
+                  (history.sha256 != null &&
+                      observation.sha256 != history.sha256) ||
+                  (history.physicalKey != null &&
+                      observation.physicalKey != history.physicalKey)) {
+                continue;
+              }
+              reuseStamp = observation;
+            }
+            reuse = artifact;
           }
         }
         if (request.reuse.contains(item.position) && reuse == null) {
@@ -190,6 +205,17 @@ final class DownloadPlanner {
             warning:
                 'Já existe um arquivo com este nome. Decida como tratar o conflito.',
           );
+        }
+        if (path.fileExists) {
+          replacementStamp = await observeArtifact(path.file);
+          if (replacementStamp == null ||
+              replacementStamp.physicalKey != path.physicalFileKey) {
+            return row(
+              PlanState.conflict,
+              warning:
+                  'O arquivo mudou durante a leitura. Confira o destino e revise o plano novamente.',
+            );
+          }
         }
         if (previous == PlanState.unknown &&
             decision != ConflictChoice.replace &&
@@ -266,7 +292,9 @@ final class DownloadPlanner {
             plan.file?.identity,
             plan.fileKey,
             plan.physicalFileKey,
-            plan.reusable?.identity,
+            plan.replacementStamp,
+            plan.useReuse ? plan.reusable?.identity : null,
+            plan.reuseStamp,
           ),
     };
     final current = await preview(request);
@@ -279,7 +307,9 @@ final class DownloadPlanner {
                       plan.file?.identity,
                       plan.fileKey,
                       plan.physicalFileKey,
-                      plan.reusable?.identity,
+                      plan.replacementStamp,
+                      plan.useReuse ? plan.reusable?.identity : null,
+                      plan.reuseStamp,
                     )))
           plan
         else
@@ -299,6 +329,8 @@ final class DownloadPlanner {
     PlanState state, {
     PlannedPath? path,
     WindowsPath? reuse,
+    ArtifactStamp? replacementStamp,
+    ArtifactStamp? reuseStamp,
     String? notice,
   }) => (
     item: item,
@@ -309,6 +341,8 @@ final class DownloadPlanner {
     destinationKey: path?.directoryKey,
     fileKey: path?.fileKey,
     physicalFileKey: path?.physicalFileKey,
+    replacementStamp: replacementStamp,
+    reuseStamp: reuseStamp,
     folderKey: path?.directoryKey,
     decision:
         request.decisions[item.position] ??

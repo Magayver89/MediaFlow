@@ -50,3 +50,10 @@
 - A confirmação revalida a prévia, preserva os arquivos existentes e registra a tarefa sem executá-la. O compartilhamento físico da fila e a reconciliação continuam previstos para a P05. [Decisão P03](docs/decisions/0005-catalog-and-planning.md)
 - A primeira rodada de teste de navegação aplicou a migração 2 ao banco do perfil local. As três tabelas novas estavam vazias na inspeção somente leitura. A suíte agora injeta provedores de destino e fila nas verificações de interface.
 - **P03 READY FOR REVIEW.** O build e as suítes Windows passaram localmente e no GitHub Actions. As consultas autorizadas retornaram um vídeo e uma playlist de 50 itens. A publicação foi feita como artefato do workflow. A P04 aguarda autorização formal. [Relatório da P03](docs/evidence/p03-metadata-and-playlists/REPORT.md)
+
+## 08/12/2026 — P03-R1
+
+- A revisão toma `c1fcacd7f826ac391a0aabf196d485d5835f3a9c` como referência. A execução anterior do CI validou `6cd6b9dbf136b99c4029ece920ad3a958a3b2b60`. Entre eles só houve mudanças documentais.
+- Índices delimitam lacunas internas. A contagem extraída e o total da playlist são independentes. Quando a última posição conhecida não está coberta, o resultado é recusado.
+- A migração 3 acrescenta atestações opcionais. Um arquivo com estrutura válida e vínculo histórico sem comprovação tem identidade desconhecida. As decisões de substituição e reaproveitamento conservam a observação usada na confirmação.
+- As suítes e capturas usam perfis temporários e comparam tamanho, presença e SHA-256 das sentinelas e dos arquivos reais antes e depois. Os gates de publicação e reconciliação ficam para a P04. [ADR](docs/decisions/0006-p03-r1-artifact-integrity.md)

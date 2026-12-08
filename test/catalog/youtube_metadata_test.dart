@@ -255,6 +255,92 @@ void main() {
     expect(catalog.items.last.video.formats, isNull);
   });
 
+  test('reconstrói posições esparsas usando índices sem alterar contagens', () {
+    final catalog = parseCatalog(
+      jsonEncode({
+        'id': _list,
+        'playlist_count': 7,
+        'requested_entries': [2, 3, 5, 7],
+        'entries': [
+          {'id': _id, 'playlist_index': 2, 'n_entries': 4},
+          null,
+          {'playlist_index': 5, 'title': '[Deleted video]', 'n_entries': 4},
+          {'id': _id, 'playlist_index': 7, 'availability': 'private'},
+        ],
+      }),
+      QueryKind.playlist,
+      7,
+    );
+    expect(catalog.knownCount, 7);
+    expect(catalog.omittedPositions, 3);
+    expect(catalog.items.map((item) => item.position), [1, 2, 3, 4, 5, 6, 7]);
+    expect(catalog.items[0].video.id, isNull);
+    expect(catalog.items[0].video.availability, Availability.unknown);
+    expect(catalog.items[2].video.availability, Availability.unavailable);
+    expect(catalog.items[4].video.title, '[Deleted video]');
+    expect(catalog.items[6].video.availability, Availability.unavailable);
+  });
+
+  test('total zero explícito e contagem extraída sem total são diferentes', () {
+    final empty = parseCatalog(
+      '{"id":"PL","playlist_count":0,"entries":[]}',
+      QueryKind.playlist,
+      9,
+    );
+    expect(empty.knownCount, 0);
+    expect(empty.items, isEmpty);
+    final unknown = parseCatalog(
+      '{"id":"PL","n_entries":1,"entries":[null]}',
+      QueryKind.playlist,
+      9,
+    );
+    expect(unknown.knownCount, isNull);
+    expect(unknown.items, hasLength(1));
+  });
+
+  test(
+    'rejeita listas parciais, índices repetidos ou fora da contagem e campos divergentes',
+    () {
+      for (final payload in [
+        '{"playlist_count":4,"n_entries":2,"entries":[null,{"playlist_index":3}]}',
+        '{"playlist_count":0,"entries":[null]}',
+        '{"playlist_count":3,"entries":[{"playlist_index":1},{"playlist_index":1},null]}',
+        '{"playlist_count":2,"entries":[{"playlist_index":3}]}',
+        '{"entries":[{"playlist_index":0}]}',
+        '{"entries":[{"playlist_index":-1}]}',
+        '{"playlist_count":2,"entries":[{"playlist_count":1},null]}',
+        '{"n_entries":1,"entries":[{"n_entries":2},null]}',
+        '{"requested_entries":[2],"entries":[{"playlist_index":1}]}',
+      ]) {
+        final json = '{"id":"PL",${payload.substring(1)}';
+        expect(
+          () => parseCatalog(json, QueryKind.playlist, 9),
+          throwsA(_queryFailure(QueryProblem.incomplete)),
+          reason: payload,
+        );
+      }
+      expect(
+        () => parseCatalog(
+          '{"id":"PL","entries":[{"playlist_index":100}]}',
+          QueryKind.playlist,
+          9,
+        ),
+        throwsA(_queryFailure(QueryProblem.limit)),
+      );
+    },
+  );
+
+  test('bloqueio global descarta até um JSON completo', () async {
+    final runner = _Runner(
+      text: '{"id":"$_list","playlist_count":0,"entries":[]}',
+      error: 'ERROR: Sign in to confirm you are not a bot',
+    );
+    await expectLater(
+      _service(runner).query(_link, QueryKind.playlist, ProcessCancellation()),
+      throwsA(_queryFailure(QueryProblem.robot)),
+    );
+  });
+
   test(
     'rejeita JSON inválido, truncado, contagem divergente e limite de itens',
     () {

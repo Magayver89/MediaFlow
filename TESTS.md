@@ -119,3 +119,24 @@ Os resultados desta seção são automatizados. Na autorização para a P03, o p
 | GitHub Actions | SUCCESS no commit `6cd6b9d`, com publicação do Release e do manifesto interno. [Execução nº 10](https://github.com/Magayver89/MediaFlow/actions/runs/48055117935) |
 
 [Relatório e capturas](docs/evidence/p03-metadata-and-playlists/REPORT.md)
+
+## Cobertura complementar P03-R1
+
+- **Playlist.** Testar entradas nulas, lacunas, total desconhecido, playlist vazia, índices repetidos ou fora do limite e respostas parciais com JSON válido. Uma falha global prevalece sobre o JSON recebido.
+- **FFprobe.** Testar contêiner e marca MP4, capa, áudio obrigatório ou legitimamente ausente, codecs, altura, bitrate, duração e tamanho. Uma resposta inválida do FFprobe deve ficar com validade desconhecida. Um arquivo inválido conhecido e a ausência têm estados próprios.
+- **Arquivos e histórico.** Testar IDs concorrentes para o mesmo arquivo, critérios de resolução e bitrate independentes, troca com o mesmo tamanho, origem de reaproveitamento alterada, títulos atualizados, hard links e reserva concorrente. Verificar migração aditiva de banco v2.
+- **Isolamento.** Executar as três suítes com `scripts/test-isolated-windows.ps1`. Comparar presença, tamanho e SHA-256 das quatro sentinelas e dos correspondentes arquivos do perfil real antes e depois. Executar capturas a partir do teste nativo e usar dados sintéticos.
+- **Fluxo Windows.** Consultar por serviço simulado, decidir o link misto, selecionar e filtrar, configurar opções globais e individuais, revisar destino e conflito, registrar no SQLite e confirmar a fila após reinstanciar o aplicativo. A tentativa de execução deve continuar ausente. Testar NTFS real e separar a verificação sintática UNC da homologação em compartilhamento real.
+- **Gates da publicação P04.** Antes de escrever, conferir autorização específica, observação atual do alvo, contenção, exclusividade da reserva, origem, identidade e SHA-256. Testar interrupção entre publicação e registro. [Critérios técnicos](docs/decisions/0006-p03-r1-artifact-integrity.md#requisitos-da-p04)
+
+| Execução local da P03-R1 | Resultado |
+|---|---|
+| Dependências, formatação e análise | PASS |
+| Flutter unitário e widgets | 69/69 PASS |
+| ICO e integração nativa | 1/1 e 12/12 PASS, com fluxo de playlist e fila da P03 |
+| FFprobe real | 5/5 resultados esperados em arquivos sintéticos locais |
+| Release Windows | PASS, PE x64 e 9 quadros do ícone incorporado |
+| Isolamento | PASS nas três suítes, quatro sentinelas cada e comparação do perfil real antes e depois |
+| UNC | Sintaxe testada. Verificação em compartilhamento real pendente. |
+
+[Evidências da revisão](docs/evidence/p03-r1-review/REPORT.md)

@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:isolate';
 
 import '../../core/windows_path.dart';
+import '../../domain/catalog/artifact_validation.dart';
 import '../../domain/catalog/catalog_repository.dart';
 import '../../domain/catalog/metadata.dart';
 import '../../domain/catalog/planning.dart';
@@ -107,6 +108,7 @@ final class SqliteCatalogRepository implements CatalogRepository {
         playlistId: playlist,
         title: title,
         knownCount: result.knownCount,
+        omittedPositions: result.omittedPositions,
       );
     }),
   );
@@ -122,8 +124,21 @@ final class SqliteCatalogRepository implements CatalogRepository {
           final placeholders = List.filled(group.length, '?').join(',');
           final rows = db.select('''
         SELECT j.youtube_id, j.output_profile, j.output_format, j.destination,
-          j.destination_key, a.path, a.bytes, a.height, a.bitrate
+          j.destination_key, a.path, a.bytes, a.height, a.bitrate,
+          t.physical_key, t.sha256, t.duration_ms, t.video_codec, t.audio_codec,
+          t.audio_expected,
+          EXISTS (
+            SELECT 1 FROM artifacts other
+            JOIN jobs owner ON owner.id=other.job_id
+            LEFT JOIN artifact_attestations proof ON proof.artifact_id=other.id
+            WHERE other.id<>a.id AND owner.status='succeeded'
+              AND (owner.youtube_id<>j.youtube_id OR owner.output_profile<>j.output_profile
+                OR owner.output_format<>j.output_format)
+              AND (other.path=a.path COLLATE NOCASE OR proof.physical_key=t.physical_key)
+              AND (proof.sha256 IS NULL OR proof.sha256=t.sha256)
+          ) AS ambiguous
         FROM jobs j LEFT JOIN artifacts a ON j.id=a.job_id
+        LEFT JOIN artifact_attestations t ON t.artifact_id=a.id
         WHERE j.status='succeeded' AND j.youtube_id IN ($placeholders) ORDER BY j.id DESC
         ''', group);
           history.addAll(
@@ -140,6 +155,23 @@ final class SqliteCatalogRepository implements CatalogRepository {
                 bytes: row['bytes'] as int?,
                 height: row['height'] as int?,
                 bitrate: row['bitrate'] as int?,
+                physicalKey: row['physical_key'] as String?,
+                sha256: row['sha256'] as String?,
+                ambiguous: row['ambiguous'] == 1,
+                expectation: MediaExpectation(
+                  format: row['output_format'] as String,
+                  bytes: row['bytes'] as int?,
+                  height: row['height'] as int?,
+                  bitrateKbps: row['bitrate'] as int?,
+                  durationMs: row['duration_ms'] as int?,
+                  videoCodec: row['video_codec'] as String?,
+                  audioCodec: row['audio_codec'] as String?,
+                  audio: switch (row['audio_expected']) {
+                    0 => AudioExpectation.absent,
+                    1 => AudioExpectation.required,
+                    _ => AudioExpectation.optional,
+                  },
+                ),
               ),
             ),
           );
@@ -265,8 +297,11 @@ final class SqliteCatalogRepository implements CatalogRepository {
                   .isNotEmpty;
           if (fileAlreadyReserved ||
               folderAlreadyReserved ||
+              (plan.replacementStamp != null &&
+                  !File(plan.file!.value).existsSync()) ||
               (plan.useReuse &&
                   (plan.reusable == null ||
+                      plan.reuseStamp == null ||
                       !File(plan.reusable!.value).existsSync()))) {
             blocked++;
             continue;
@@ -305,8 +340,15 @@ final class SqliteCatalogRepository implements CatalogRepository {
                 'file': plan.file!.value,
                 'playlistFolderDecision': folderDecision.name,
                 'knownResolution': output.resolutionFor(plan.item.video),
+                if (plan.replacementStamp case final stamp?)
+                  'replacementObservation': artifactStampJson(stamp),
+                if (plan.useReuse && plan.reuseStamp != null)
+                  'reuseObservation': artifactStampJson(plan.reuseStamp!),
               }),
-              plan.decision.choice.name,
+              plan.decision.choice == ConflictChoice.replace &&
+                      plan.replacementStamp == null
+                  ? ConflictChoice.none.name
+                  : plan.decision.choice.name,
               plan.useReuse ? plan.reusable?.value : null,
               plan.item.video.title ?? '',
             ],

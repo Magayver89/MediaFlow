@@ -31,3 +31,5 @@ Consulte as [decisões técnicas da P01](../decisions/0001-bootstrap-flutter-win
 - `lib/features/catalog` fornece o fluxo de consulta e planejamento a Início e Playlists, com uma lista construída sob demanda. Downloads consulta as tarefas registradas.
 
 [Consulta e planejamento de destinos](../decisions/0005-catalog-and-planning.md)
+
+O contrato `MediaExpectation` descreve os critérios de saída para inspeção pelo FFprobe. O SHA-256 e a identidade física ligam o resultado estrutural ao arquivo observado. A migração 3 acrescenta atestações em tabela própria sem modificar as migrações 1 e 2. [Contrato e gates da publicação](../decisions/0006-p03-r1-artifact-integrity.md)

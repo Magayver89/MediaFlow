@@ -27,7 +27,7 @@ void main() {
       expect(file.existsSync(), isFalse);
       final status = await SqliteInfrastructureSettings(file.path).initialize();
       expect(status.problem, isNull);
-      expect(status.schemaVersion, 2);
+      expect(status.schemaVersion, 3);
       expect(file.existsSync(), isTrue);
 
       final db = MediaDatabase.open(file);
@@ -36,7 +36,7 @@ void main() {
         db.connection
             .select('SELECT version FROM schema_migrations ORDER BY version')
             .map((row) => row['version']),
-        [1, 2],
+        [1, 2, 3],
       );
     },
   );
@@ -136,7 +136,7 @@ void main() {
                   'SELECT version FROM schema_migrations ORDER BY version',
                 )
                 .map((row) => row['version']),
-            [1, 2],
+            [1, 2, 3],
           );
         } finally {
           db.close();

@@ -1,0 +1,83 @@
+#Requires -Version 7.0
+[CmdletBinding()]
+param(
+    [Parameter(Mandatory)]
+    [ValidateSet('Unit', 'Icon', 'Native')]
+    [string] $Suite,
+    [string] $EvidencePath
+)
+
+$ErrorActionPreference = 'Stop'
+$flutter = (Get-Command flutter.bat -CommandType Application | Select-Object -First 1).Source
+$realRoot = Join-Path $env:LOCALAPPDATA 'MediaFlow'
+$tracked = @('appearance.txt', 'data/mediaflow.db', 'data/mediaflow.db-wal', 'data/mediaflow.db-shm')
+function Get-ProfileSnapshot([string] $Root) {
+    foreach ($relative in $tracked) {
+        $entry = Join-Path $Root $relative
+        if (Test-Path -LiteralPath $entry -PathType Leaf) {
+            $file = Get-Item -LiteralPath $entry
+            "$relative=$($file.Length):$((Get-FileHash -LiteralPath $entry -Algorithm SHA256).Hash)"
+        } else {
+            "$relative=absent"
+        }
+    }
+}
+
+$original = @(Get-ProfileSnapshot $realRoot)
+$root = Join-Path ([IO.Path]::GetTempPath()) ('mediaflow-test-' + [Guid]::NewGuid().ToString('N'))
+$local = Join-Path $root 'local'
+$roaming = Join-Path $root 'roaming'
+$scratch = Join-Path $root 'temp'
+$sentinels = Join-Path $local 'MediaFlow'
+$null = New-Item -ItemType Directory -Path (Join-Path $sentinels 'data'), $roaming, $scratch
+foreach ($relative in $tracked) {
+    [IO.File]::WriteAllText((Join-Path $sentinels $relative), "sentinela mediaflow $Suite $relative")
+}
+$guard = @(Get-ProfileSnapshot $sentinels)
+
+$names = @('LOCALAPPDATA', 'APPDATA', 'TEMP', 'TMP', 'PUB_CACHE', 'MEDIAFLOW_P02_DART',
+    'FLUTTER_SUPPRESS_ANALYTICS', 'DART_SUPPRESS_ANALYTICS')
+$environment = @{}
+foreach ($name in $names) {
+    $environment[$name] = [Environment]::GetEnvironmentVariable($name)
+}
+$testExit = $null
+try {
+    if (!$env:PUB_CACHE) {
+        $env:PUB_CACHE = Join-Path $env:LOCALAPPDATA 'Pub/Cache'
+    }
+    $env:LOCALAPPDATA = $local
+    $env:APPDATA = $roaming
+    $env:TEMP = $scratch
+    $env:TMP = $scratch
+    $env:FLUTTER_SUPPRESS_ANALYTICS = 'true'
+    $env:DART_SUPPRESS_ANALYTICS = 'true'
+    $env:MEDIAFLOW_P02_DART = (Resolve-Path (Join-Path (Split-Path -Parent $flutter) 'cache/dart-sdk/bin/dart.exe')).Path
+    switch ($Suite) {
+        'Unit' { & $flutter test --no-pub --reporter expanded }
+        'Icon' { & $flutter test --no-pub scripts/generate_windows_icon_test.dart --reporter expanded }
+        'Native' { & $flutter test --no-pub -d windows integration_test }
+    }
+    $testExit = $LASTEXITCODE
+} finally {
+    foreach ($name in $names) {
+        [Environment]::SetEnvironmentVariable($name, $environment[$name])
+    }
+    $actual = @(Get-ProfileSnapshot $realRoot)
+    $isolated = @(Get-ProfileSnapshot $sentinels)
+    $result = [ordered]@{
+        suite = $Suite
+        testExitCode = $testExit
+        sentinelsChecked = $tracked.Count
+        isolatedProfileUnchanged = ($null -eq (Compare-Object $guard $isolated))
+        originalProfileUnchanged = ($null -eq (Compare-Object $original $actual))
+    }
+    $result | ConvertTo-Json
+    if ($EvidencePath) {
+        $result | ConvertTo-Json | Set-Content -LiteralPath $EvidencePath -Encoding utf8NoBOM
+    }
+    if (!$result.isolatedProfileUnchanged -or !$result.originalProfileUnchanged) {
+        throw 'Alteração detectada nas sentinelas ou nos arquivos do perfil original.'
+    }
+}
+exit $testExit

@@ -436,7 +436,7 @@ void registerP02NativeTests() => group('Infraestrutura P02', () {
         await diagnostics.configure(InfrastructurePath.destination, temp.path);
         final report = await diagnostics.inspect();
         expect(report.database.problem, isNull);
-        expect(report.database.schemaVersion, 2);
+        expect(report.database.schemaVersion, 3);
         expect(report.database.sqliteVersion, matches(r'^3\.\d+\.\d+$'));
         expect(report.engines, hasLength(4));
         expect(
@@ -481,7 +481,7 @@ void registerP02NativeTests() => group('Infraestrutura P02', () {
       () => scope.read(databaseStartupProvider.future),
     );
     expect(status?.problem, isNull);
-    expect(status?.schemaVersion, 2);
+    expect(status?.schemaVersion, 3);
     expect(file.existsSync(), isTrue);
   });
 });

@@ -118,4 +118,17 @@ CREATE INDEX planned_jobs_file ON planned_jobs(file_key);
 CREATE INDEX planned_jobs_physical_file ON planned_jobs(physical_file_key);
 CREATE INDEX planned_jobs_folder ON planned_jobs(folder_key);
 '''),
+  Migration(3, 'artifact_attestations', '''
+CREATE TABLE artifact_attestations (
+  artifact_id INTEGER PRIMARY KEY REFERENCES artifacts ON DELETE CASCADE,
+  physical_key TEXT NOT NULL CHECK (length(physical_key) > 0),
+  sha256 TEXT NOT NULL CHECK (length(sha256) = 64 AND sha256 NOT GLOB '*[^0-9a-f]*'),
+  duration_ms INTEGER CHECK (duration_ms > 0),
+  video_codec TEXT,
+  audio_codec TEXT,
+  audio_expected INTEGER CHECK (audio_expected IN (0, 1))
+) STRICT;
+CREATE INDEX artifact_attestations_physical ON artifact_attestations(physical_key);
+CREATE INDEX artifacts_attested_path ON artifacts(path COLLATE NOCASE);
+'''),
 ];
