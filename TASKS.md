@@ -16,13 +16,16 @@ Consulte o [aceite da P01-R1](docs/evidence/p01-r1-native-validation/ACCEPTANCE.
 
 **P02-R1 APPROVED — READY FOR P03.** O proprietário confirmou 11/11 cenários manuais e autorizou a P03. [Registro do aceite](docs/evidence/p03-metadata-and-playlists/REPORT.md#aceite-da-p02-r1)
 
-- [ ] P03-T01 Validar links, consulta individual/playlist, escolha em link misto.
+- [x] P03-T01 Validar links, consulta individual/playlist, escolha em link misto.
   - Consultar playlists grandes com leitura incremental de JSON, limites de memória e tratamento explícito de respostas incompletas ou truncadas.
   - Preservar metadados existentes quando a consulta simplificada omitir campos. Tratar vídeos indisponíveis e itens sem ID acessível.
-- [ ] P03-T02 Lista pesquisável, seleção, somente novos, opções globais/individuais.
-- [ ] P03-T03 Sanitizar títulos e caminhos, criação de pastas, conflitos.
+- [x] P03-T02 Lista pesquisável, seleção, somente novos, opções globais/individuais.
+- [x] P03-T03 Sanitizar títulos e caminhos, planejar pastas e tratar conflitos. A criação da pasta ocorre na execução do pipeline.
   - Identificar aliases físicos e colisões de caminhos Windows. Manter os títulos originais, sem numeração ou ID no nome dos arquivos.
-- [ ] P03-T04 Duplicidade por ID/perfil/destino, existência/validade, concorrência e reaproveitamento.
+- [x] P03-T04 Duplicidade por ID/perfil/destino, existência/validade, concorrência e planejamento de reaproveitamento.
+
+**P03 READY FOR REVIEW.** A P04 aguarda revisão e aprovação formal da P03. [Relatório da P03](docs/evidence/p03-metadata-and-playlists/REPORT.md)
+
 - [ ] P04-T01 Download vídeo original/1080/720/480 e faixa de áudio.
 - [ ] P04-T02 Conversão MP4/MP3, remux, FFprobe, publicação segura, metadados/capa.
 - [ ] P05-T01 Legendas oficiais/automáticas, idioma, SRT/VTT, faixa MP4, download posterior.

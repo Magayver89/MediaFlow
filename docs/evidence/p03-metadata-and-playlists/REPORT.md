@@ -1,5 +1,7 @@
 # MediaFlow — P03
 
+**P03 READY FOR REVIEW**
+
 ## Aceite da P02-R1
 
 O proprietário confirmou 11 de 11 cenários manuais da P02-R1 e autorizou a P03 a partir de `874f1a567738338cfec488cd648ce13467789d86`. A branch local `main` apontava para esse commit com a árvore limpa. A comparação com o commit `613f5d291c45816b065fb67417c6c0e4997a3340` do CI mostrou diferenças exclusivamente em Markdown e no manifesto de evidências. A falha de autenticação no último pull manual foi relatada pelo proprietário. A confirmação local dos SHAs e da ausência de diferenças de código dispensou revalidação seletiva. [CI da P02-R1](https://github.com/Magayver89/MediaFlow/actions/runs/47989686097)
@@ -46,3 +48,17 @@ O manifesto e o upload excluem `native_assets.json` na raiz do Release. Esse map
 | `flutter test --no-pub scripts/generate_windows_icon_test.dart` | PASS. 1/1. Nove quadros idênticos aos recursos do executável. |
 | `flutter build windows --no-pub` | PASS. MediaFlow, host, Flutter e SQLite inspecionados como PE x64. |
 | `flutter test --no-pub -d windows integration_test` | PASS. 11/11 testes nativos no build Debug. |
+
+## GitHub Actions e pacote
+
+A execução nº 10 concluiu com **SUCCESS** no commit `6cd6b9dbf136b99c4029ece920ad3a958a3b2b60`. O job Windows x64 executou a regressão e publicou 16 arquivos, incluindo o manifesto interno criado no runner. [Execução do workflow](https://github.com/Magayver89/MediaFlow/actions/runs/48055117935) · [Registro do job](https://github.com/Magayver89/MediaFlow/actions/runs/48055117935/job/147438552132)
+
+| Evidência | Valor |
+|---|---|
+| Arquivo publicado | [MediaFlow-Windows-x64-P03](https://github.com/Magayver89/MediaFlow/actions/runs/48055117935/artifacts/16164208392) |
+| ID do artefato | `16164208392` |
+| Tamanho do ZIP | 14.238.771 bytes |
+| SHA-256 do ZIP informado pelo GitHub Actions | `69ba25fb37912321af8ca0d2ef36fe41b5c244f8f843e22a028a4e86e0e4df28` |
+| Manifesto das evidências e dos arquivos do build local | [SHA256.json](SHA256.json) |
+
+A P04 aguarda aprovação formal da P03.

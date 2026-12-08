@@ -12,6 +12,8 @@ Aplicativo desktop Windows x64 em Flutter/Dart para download autorizado, convers
 
 **P02-R1 APPROVED — READY FOR P03.** O proprietário confirmou 11 de 11 cenários manuais e autorizou a P03 no commit `874f1a5`. [Registro do aceite](docs/evidence/p03-metadata-and-playlists/REPORT.md#aceite-da-p02-r1)
 
+**P03 READY FOR REVIEW.** A regressão Windows e as duas consultas externas autorizadas passaram. A P04 aguarda aprovação formal. [Relatório e capturas](docs/evidence/p03-metadata-and-playlists/REPORT.md) · [Manifesto SHA-256](docs/evidence/p03-metadata-and-playlists/SHA256.json)
+
 Na P03, informe um link em **Início** ou **Playlists**. Configure o executável yt-dlp em **Configurações → Diagnóstico do sistema**. Depois da consulta, escolha os itens e as opções de saída, verifique duplicidade e revise a pasta e os nomes antes de registrar tarefas. **Downloads** exibe a fila registrada. A execução depende da P04.
 
 ## Desenvolvimento no Windows x64
@@ -38,6 +40,8 @@ flutter test --no-pub -d windows integration_test
 O alvo de compilação é `build/windows/x64/runner/Release/MediaFlow.exe`. Gere o ícone após obter as dependências em um novo checkout e após qualquer alteração aprovada no SVG.
 
 O workflow Windows x64 publica o diretório Release como artefato `MediaFlow-Windows-x64-P03` após os testes. O pacote inclui `SHA256.json` com o commit do build e o hash de cada arquivo. [Workflow Windows x64](.github/workflows/p01-windows.yml)
+
+[Baixar o pacote Windows x64 da P03](https://github.com/Magayver89/MediaFlow/actions/runs/48055117935/artifacts/16164208392)
 
 O SQLite é inicializado em segundo plano ao abrir o aplicativo. Se a abertura falhar, o aplicativo informa o problema e mantém a interface disponível. Para verificar o banco novamente ou sondar os motores e o destino, abra **Configurações → Diagnóstico do sistema**. A recuperação da fila fica para a P05, quando houver propriedade exclusiva. [Fontes e licenças dos motores](docs/decisions/0004-engine-discovery-and-diagnostics.md)
 

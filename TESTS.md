@@ -116,5 +116,6 @@ Os resultados desta seção são automatizados. Na autorização para a P03, o p
 | Consultas autorizadas | PASS do vídeo e da playlist, executadas separadamente e restritas a metadados. |
 | Regressão Flutter e ICO | 55/55 testes Flutter, 1/1 do ICO, formatação e análise aprovadas. |
 | Regressão Windows x64 | 11/11 testes nativos, build Release e confirmação PE x64. |
+| GitHub Actions | SUCCESS no commit `6cd6b9d`, com publicação do Release e do manifesto interno. [Execução nº 10](https://github.com/Magayver89/MediaFlow/actions/runs/48055117935) |
 
 [Relatório e capturas](docs/evidence/p03-metadata-and-playlists/REPORT.md)
