@@ -1,0 +1,673 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:path/path.dart' as p;
+
+import '../../core/windows_path.dart';
+import '../../domain/catalog/artifact_validation.dart';
+import '../../domain/catalog/youtube_link.dart';
+import '../../domain/execution/execution.dart';
+import '../../domain/infrastructure/infrastructure_settings.dart';
+import '../catalog/local_media_validation.dart';
+import '../catalog/youtube_metadata_service.dart';
+import '../engines/engine_manager.dart';
+import '../process/process_runner.dart';
+import 'source_selection.dart';
+
+typedef MediaCounters = ({
+  int? bytes,
+  int? total,
+  double? speed,
+  int? eta,
+  double? fraction,
+});
+typedef MediaMetadata = ({
+  String title,
+  String? artist,
+  String? album,
+  String? year,
+  Uri? cover,
+});
+typedef SourceCatalog = ({
+  List<SourceFormat> formats,
+  int? durationMs,
+  MediaMetadata metadata,
+});
+
+final class ExecutionEngines {
+  const ExecutionEngines(this.ffprobe, this.ffmpeg, this.ytDlp, this.deno);
+  final WindowsPath ffprobe;
+  final WindowsPath? ffmpeg;
+  final WindowsPath? ytDlp;
+  final WindowsPath? deno;
+
+  static Future<ExecutionEngines> resolve(
+    EngineManager manager,
+    InfrastructureSettings settings, {
+    required bool reuse,
+  }) async {
+    Future<WindowsPath> requiredEngine(EngineKind kind) async {
+      final probe = await manager.resolveEngine(kind, settings);
+      return probe.executable ??
+          (throw ExecutionFailure(ExecutionIssue.missingEngine, kind.label));
+    }
+
+    return ExecutionEngines(
+      await requiredEngine(EngineKind.ffprobe),
+      reuse ? null : await requiredEngine(EngineKind.ffmpeg),
+      reuse ? null : await requiredEngine(EngineKind.ytDlp),
+      reuse
+          ? null
+          : (await manager.resolveEngine(EngineKind.deno, settings)).executable,
+    );
+  }
+}
+
+final class YtDlpTransfer {
+  const YtDlpTransfer(this._runner);
+  final ProcessRunner _runner;
+
+  List<String> _base(ExecutionEngines engines) => [
+    '--ignore-config',
+    '--no-plugin-dirs',
+    '--no-config-locations',
+    '--no-remote-components',
+    '--no-js-runtimes',
+    '--no-cache-dir',
+    if (engines.deno != null) ...[
+      '--js-runtimes',
+      'deno:${engines.deno!.value}',
+    ],
+    '--no-playlist',
+    '--encoding',
+    'utf-8',
+    '--no-color',
+    '--socket-timeout',
+    '20',
+    '--retries',
+    '0',
+    '--extractor-retries',
+    '0',
+    '--fragment-retries',
+    '0',
+  ];
+
+  Uri _target(ExecutionPlan plan) => YoutubeLink.parse(
+    'https://www.youtube.com/watch?v=${plan.videoId}',
+  ).target(QueryKind.video);
+
+  Future<SourceCatalog> query(
+    ExecutionEngines engines,
+    ExecutionPlan plan,
+    ProcessCancellation signal,
+  ) async {
+    final output = StringBuffer();
+    final limit = ProcessCancellation();
+    final disconnect = signal.listen(limit.cancel);
+    var oversized = false;
+    final ProcessReport report;
+    try {
+      report = await _runner.run(
+        ProcessRequest(
+          executable: engines.ytDlp!,
+          workingDirectory: _parent(engines.ytDlp!),
+          arguments: [
+            ..._base(engines),
+            '--simulate',
+            '--skip-download',
+            '--dump-single-json',
+            '--',
+            _target(plan).toString(),
+          ],
+          timeout: const Duration(minutes: 2),
+        ),
+        cancellation: limit,
+        onOutput: (chunk) {
+          if (chunk.channel != OutputChannel.stdout || oversized) return;
+          if (output.length + chunk.text.length > 12 * 1024 * 1024) {
+            oversized = true;
+            limit.cancel();
+            return;
+          }
+          output.write(chunk.text);
+        },
+      );
+    } finally {
+      disconnect();
+    }
+    if (!signal.isCancelled && oversized) {
+      throw const ExecutionFailure(ExecutionIssue.validation);
+    }
+    _requireSuccess(report, ExecutionIssue.interrupted, youtube: true);
+    try {
+      final value = jsonDecode(output.toString());
+      if (value is! Map || value['id'] != plan.videoId) {
+        throw const FormatException();
+      }
+      final formats = parseSourceFormats(value['formats']);
+      final seconds = _scalar(value['duration']);
+      final date = _metadataText(
+        value['release_year'] ?? value['release_date'],
+      );
+      return (
+        formats: formats,
+        durationMs: seconds != null && seconds > 0
+            ? (seconds * 1000).round()
+            : null,
+        metadata: (
+          title: plan.title,
+          artist: _metadataText(value['artist']),
+          album: _metadataText(value['album']),
+          year: date != null && RegExp(r'^\d{4}(?:\d{4})?$').hasMatch(date)
+              ? date.substring(0, 4)
+              : null,
+          cover: _thumbnail(value['thumbnail']),
+        ),
+      );
+    } on FormatException {
+      throw const ExecutionFailure(ExecutionIssue.validation);
+    }
+  }
+
+  Future<void> download(
+    ExecutionEngines engines,
+    ExecutionPlan plan,
+    SourceFormat format,
+    WindowsPath output,
+    ProcessCancellation signal,
+    void Function(MediaCounters) progress,
+  ) async {
+    final lines = _Lines((line) {
+      if (!line.startsWith('MF_DOWNLOAD ')) return;
+      final fields = line.substring(12).split('|');
+      if (fields.length != 5) return;
+      final done = int.tryParse(fields[0]);
+      final total = int.tryParse(fields[1]) ?? int.tryParse(fields[2]);
+      progress((
+        bytes: done,
+        total: total,
+        speed: _scalar(fields[3]),
+        eta: int.tryParse(fields[4]),
+        fraction: done != null && total != null && total > 0
+            ? done / total
+            : null,
+      ));
+    });
+    final report = await _runner.run(
+      ProcessRequest(
+        executable: engines.ytDlp!,
+        workingDirectory: _parent(output),
+        arguments: [
+          ..._base(engines),
+          '--no-mtime',
+          '--no-overwrites',
+          '--no-continue',
+          '--concurrent-fragments',
+          '2',
+          '--newline',
+          '--progress',
+          '--progress-template',
+          'download:MF_DOWNLOAD %(progress.downloaded_bytes)s|%(progress.total_bytes)s|%(progress.total_bytes_estimate)s|%(progress.speed)s|%(progress.eta)s',
+          '--format',
+          format.id,
+          '-o',
+          output.value,
+          '--',
+          _target(plan).toString(),
+        ],
+        timeout: const Duration(minutes: 30),
+      ),
+      cancellation: signal,
+      onOutput: lines.consume,
+    );
+    _requireSuccess(report, ExecutionIssue.interrupted, youtube: true);
+    if (await FileSystemEntity.type(output.value, followLinks: false) !=
+            FileSystemEntityType.file ||
+        await File(output.value).length() <= 0) {
+      throw const ExecutionFailure(ExecutionIssue.interrupted);
+    }
+  }
+}
+
+typedef ProbedStream = ({
+  int index,
+  String codec,
+  int? height,
+  int? bitrate,
+  String? pixelFormat,
+});
+typedef ProbedMedia = ({
+  String json,
+  int durationMs,
+  ProbedStream? video,
+  ProbedStream? audio,
+});
+
+final class FfMedia {
+  const FfMedia(this._runner);
+  final ProcessRunner _runner;
+
+  Future<ProbedMedia> inspect(
+    WindowsPath ffprobe,
+    WindowsPath file,
+    ProcessCancellation signal,
+  ) async {
+    final report = await _runner.run(
+      ProcessRequest(
+        executable: ffprobe,
+        workingDirectory: _parent(file),
+        arguments: [
+          '-v',
+          'error',
+          '-protocol_whitelist',
+          'file',
+          '-show_entries',
+          (mediaProbeEntries.replaceFirst(
+            "stream=codec_type",
+            "stream=index,pix_fmt,codec_type",
+          )),
+          '-of',
+          'json',
+          '-i',
+          file.value,
+        ],
+        timeout: const Duration(seconds: 25),
+      ),
+      cancellation: signal,
+    );
+    _requireSuccess(report, ExecutionIssue.validation);
+    if (report.truncated) {
+      throw const ExecutionFailure(ExecutionIssue.validation);
+    }
+    try {
+      final root = jsonDecode(report.stdout);
+      if (root is! Map || root['format'] is! Map || root['streams'] is! List) {
+        throw const FormatException();
+      }
+      final format = root['format'] as Map;
+      final streams = root['streams'] as List;
+      final duration = _scalar(format['duration']);
+      if (duration == null || duration <= 0) throw const FormatException();
+      ProbedStream? video;
+      ProbedStream? audio;
+      for (final s in streams.whereType<Map>()) {
+        if (s['index'] is! int || s['codec_name'] is! String) continue;
+        final rate = _scalar(s['bit_rate']);
+        final stream = (
+          index: s['index'] as int,
+          codec: s['codec_name'] as String,
+          height: s['height'] is int ? s['height'] as int : null,
+          bitrate: rate == null ? null : (rate / 1000).round(),
+          pixelFormat: s['pix_fmt'] is String ? s['pix_fmt'] as String : null,
+        );
+        if (s['codec_type'] == 'video' &&
+            s['disposition'] is Map &&
+            s['disposition']['attached_pic'] == 0) {
+          video ??= stream;
+        }
+        if (s['codec_type'] == 'audio') audio ??= stream;
+      }
+      return (
+        json: report.stdout,
+        durationMs: (duration * 1000).round(),
+        video: video,
+        audio: audio,
+      );
+    } on FormatException {
+      throw const ExecutionFailure(ExecutionIssue.validation);
+    }
+  }
+
+  Future<void> convert(
+    WindowsPath ffmpeg,
+    ExecutionPlan plan,
+    WindowsPath input,
+    ProbedMedia primary,
+    WindowsPath? companion,
+    ProbedMedia? audio,
+    WindowsPath output,
+    ProcessCancellation signal,
+    void Function(MediaCounters) progress,
+  ) async {
+    final primaryAudio = companion == null ? primary.audio : audio?.audio;
+    final onlyAudio = plan.profile.format == 'mp3';
+    final rate = plan.profile.bitrate;
+    final canRemux =
+        primary.video?.codec == 'h264' &&
+        {'yuv420p', 'yuvj420p'}.contains(primary.video?.pixelFormat);
+    if (onlyAudio) {
+      if (!supportedMp3Bitrates.contains(rate)) {
+        throw const ExecutionFailure(ExecutionIssue.unsupportedBitrate);
+      }
+      final report = await _runner.run(
+        ProcessRequest(
+          executable: ffmpeg,
+          workingDirectory: _parent(output),
+          arguments: const ['-hide_banner', '-encoders'],
+          timeout: const Duration(seconds: 15),
+        ),
+        cancellation: signal,
+      );
+      _requireSuccess(report, ExecutionIssue.conversion);
+      if (!RegExp(
+        r'^\s*A\S*\s+libmp3lame\s',
+        multiLine: true,
+      ).hasMatch(report.stdout)) {
+        throw const ExecutionFailure(
+          ExecutionIssue.conversion,
+          'libmp3lame indisponível.',
+        );
+      }
+    }
+    await _ffmpeg(
+      ffmpeg,
+      output,
+      [
+        ..._input(input),
+        if (companion != null) ..._input(companion),
+        if (onlyAudio) ...[
+          '-map',
+          '0:${primaryAudio!.index}',
+          '-vn',
+          '-c:a',
+          'libmp3lame',
+          '-b:a',
+          '${rate}k',
+          if (rate! < 32 || rate == 144) ...[
+            '-ar',
+            '22050',
+          ] else ...[
+            '-ar',
+            '44100',
+          ],
+          '-f',
+          'mp3',
+        ] else ...[
+          '-map',
+          '0:${primary.video!.index}',
+          if (primaryAudio != null) ...[
+            '-map',
+            '${companion == null ? 0 : 1}:${primaryAudio.index}',
+          ],
+          '-c:v',
+          canRemux ? 'copy' : 'libx264',
+          if (!canRemux) ...[
+            '-preset',
+            'medium',
+            '-crf',
+            '18',
+            '-pix_fmt',
+            'yuv420p',
+          ],
+          if (primaryAudio != null) ...[
+            '-c:a',
+            primaryAudio.codec == 'aac' ? 'copy' : 'aac',
+          ],
+          '-movflags',
+          '+faststart',
+          '-f',
+          'mp4',
+        ],
+      ],
+      signal,
+      primary.durationMs,
+      progress,
+    );
+  }
+
+  Future<void> decorate(
+    WindowsPath ffmpeg,
+    ExecutionPlan plan,
+    WindowsPath input,
+    WindowsPath? cover,
+    MediaMetadata data,
+    WindowsPath output,
+    ProcessCancellation signal,
+    int durationMs,
+  ) => _ffmpeg(
+    ffmpeg,
+    output,
+    [
+      ..._input(input),
+      if (cover != null) ..._input(cover),
+      '-map',
+      '0',
+      if (cover != null) ...['-map', '1:v:0'],
+      '-c',
+      'copy',
+      if (cover != null) ...[
+        '-c:v:${plan.profile.format == 'mp4' ? 1 : 0}',
+        'mjpeg',
+        '-disposition:v:${plan.profile.format == 'mp4' ? 1 : 0}',
+        'attached_pic',
+      ],
+      for (final tag in [
+        ('title', data.title),
+        ('artist', data.artist),
+        ('album', data.album),
+        ('date', data.year),
+      ])
+        if (tag.$2 != null) ...['-metadata', '${tag.$1}=${tag.$2}'],
+      if (plan.profile.format == 'mp4') ...['-movflags', '+faststart'],
+      '-f',
+      plan.profile.format,
+    ],
+    signal,
+    durationMs,
+    (_) {},
+  );
+
+  Future<void> _ffmpeg(
+    WindowsPath exe,
+    WindowsPath output,
+    List<String> params,
+    ProcessCancellation signal,
+    int durationMs,
+    void Function(MediaCounters) progress,
+  ) async {
+    final lines = _Lines((line) {
+      if (!line.startsWith('out_time_us=')) return;
+      final elapsed = int.tryParse(line.substring('out_time_us='.length));
+      progress((
+        bytes: null,
+        total: null,
+        speed: null,
+        eta: null,
+        fraction: elapsed == null ? null : elapsed / (durationMs * 1000),
+      ));
+    });
+    final report = await _runner.run(
+      ProcessRequest(
+        executable: exe,
+        workingDirectory: _parent(output),
+        arguments: [
+          '-nostdin',
+          '-n',
+          '-v',
+          'error',
+          '-nostats',
+          '-progress',
+          'pipe:1',
+          ...params,
+          '-map_metadata',
+          '-1',
+          '-map_chapters',
+          '-1',
+          output.value,
+        ],
+        timeout: const Duration(minutes: 45),
+      ),
+      cancellation: signal,
+      onOutput: lines.consume,
+    );
+    _requireSuccess(report, ExecutionIssue.conversion);
+  }
+
+  static List<String> _input(WindowsPath path) => [
+    '-protocol_whitelist',
+    'file',
+    '-i',
+    path.value,
+  ];
+}
+
+final class CoverSource {
+  const CoverSource();
+
+  Future<bool> fetch(
+    Uri uri,
+    WindowsPath output,
+    ProcessCancellation signal,
+  ) async {
+    if (signal.isCancelled) return false;
+    final client = HttpClient()..connectionTimeout = const Duration(seconds: 8);
+    final unsubscribe = signal.listen(() => client.close(force: true));
+    final deadline = Timer(
+      const Duration(seconds: 15),
+      () => client.close(force: true),
+    );
+    try {
+      final request = await client
+          .getUrl(uri)
+          .timeout(const Duration(seconds: 8));
+      request.followRedirects = false;
+      final response = await request.close().timeout(
+        const Duration(seconds: 8),
+      );
+      if (response.statusCode != 200 ||
+          response.contentLength > 5 * 1024 * 1024) {
+        return false;
+      }
+      final bytes = <int>[];
+      await for (final chunk in response.timeout(const Duration(seconds: 8))) {
+        if (bytes.length + chunk.length > 5 * 1024 * 1024) return false;
+        bytes.addAll(chunk);
+      }
+      if (bytes.length < 12 ||
+          !(bytes[0] == 0xff && bytes[1] == 0xd8 ||
+              bytes[0] == 0x89 &&
+                  String.fromCharCodes(bytes.getRange(1, 4)) == 'PNG' ||
+              String.fromCharCodes(bytes.getRange(0, 4)) == 'RIFF' &&
+                  String.fromCharCodes(bytes.getRange(8, 12)) == 'WEBP')) {
+        return false;
+      }
+      await File(output.value).create(exclusive: true);
+      await File(output.value).writeAsBytes(bytes, flush: true);
+      return true;
+    } on IOException {
+      return false;
+    } on TimeoutException {
+      return false;
+    } finally {
+      deadline.cancel();
+      unsubscribe();
+      client.close(force: true);
+    }
+  }
+}
+
+final class _Lines {
+  _Lines(this.handle);
+  final void Function(String) handle;
+  String pending = '';
+
+  void consume(OutputChunk chunk) {
+    if (chunk.channel != OutputChannel.stdout) return;
+    final lines = (pending + chunk.text).split(RegExp(r'[\r\n]+'));
+    pending = lines.removeLast();
+    if (pending.length > 4096) pending = '';
+    for (final line in lines) {
+      if (line.length <= 4096) handle(line);
+    }
+  }
+}
+
+WindowsPath _parent(WindowsPath file) =>
+    WindowsPath.parse(p.windows.dirname(file.value), localOnly: true);
+
+void _requireSuccess(
+  ProcessReport report,
+  ExecutionIssue failed, {
+  bool youtube = false,
+}) {
+  final outcome = switch (report.outcome) {
+    ProcessOutcome.cancelled => ExecutionIssue.cancelled,
+    ProcessOutcome.timedOut => ExecutionIssue.timeout,
+    ProcessOutcome.startFailed => ExecutionIssue.start,
+    ProcessOutcome.exited => null,
+  };
+  if (outcome != null) throw ExecutionFailure(outcome);
+  final lower = report.stderr.toLowerCase();
+  if (lower.contains('no space left') || lower.contains('disk full')) {
+    throw const ExecutionFailure(ExecutionIssue.diskFull);
+  }
+  if (lower.contains('permission denied') ||
+      lower.contains('access is denied')) {
+    throw const ExecutionFailure(ExecutionIssue.permission);
+  }
+  if (youtube) {
+    final problem = classifyDiagnostic(
+      report.stderr,
+      QueryKind.video,
+      report.exitCode,
+    );
+    final issue = switch (problem) {
+      QueryProblem.robot => ExecutionIssue.robot,
+      QueryProblem.authentication => ExecutionIssue.authentication,
+      QueryProblem.rateLimit => ExecutionIssue.rateLimit,
+      QueryProblem.network => ExecutionIssue.network,
+      QueryProblem.videoUnavailable => ExecutionIssue.unavailable,
+      _ => null,
+    };
+    if (issue != null) throw ExecutionFailure(issue);
+  }
+  if (report.exitCode != 0) throw ExecutionFailure(failed);
+}
+
+double? _scalar(Object? value) {
+  final number = value is num
+      ? value.toDouble()
+      : value is String
+      ? double.tryParse(value)
+      : null;
+  return number?.isFinite == true ? number : null;
+}
+
+String? _metadataText(Object? value) {
+  if (value == null) return null;
+  final result = value
+      .toString()
+      .replaceAll(RegExp(r'[\x00-\x1f]'), ' ')
+      .trim();
+  return result.isEmpty || result.length > 512 ? null : result;
+}
+
+Uri? _thumbnail(Object? raw) {
+  final url = raw is String && raw.length <= 2048 ? Uri.tryParse(raw) : null;
+  if (url == null ||
+      url.scheme != 'https' ||
+      url.authority.contains('@') ||
+      url.hasPort) {
+    return null;
+  }
+  return {
+        'i.ytimg.com',
+        'i1.ytimg.com',
+        'i2.ytimg.com',
+        'i3.ytimg.com',
+        'i4.ytimg.com',
+        'img.youtube.com',
+      }.contains(url.host)
+      ? url
+      : null;
+}
+
+ArtifactStamp requireArtifactStamp(ArtifactStamp? stamp) {
+  if (stamp == null ||
+      stamp.bytes <= 0 ||
+      !stamp.physicalKey.startsWith('file-id:')) {
+    throw const ExecutionFailure(ExecutionIssue.validation);
+  }
+  return stamp;
+}

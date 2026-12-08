@@ -1,5 +1,5 @@
 # Arquitetura técnica
-O [plano de implementação](../../PLAN.md) descreve o pipeline local futuro, da interface Flutter à fila Dart, com SQLite, adaptadores de processos, staging, validação e publicação.
+O [plano de implementação](../../PLAN.md) descreve o pipeline local, da interface Flutter à fila Dart, com SQLite, adaptadores de processos, staging, validação e publicação.
 
 ## Estrutura da P01
 
@@ -33,3 +33,12 @@ Consulte as [decisões técnicas da P01](../decisions/0001-bootstrap-flutter-win
 [Consulta e planejamento de destinos](../decisions/0005-catalog-and-planning.md)
 
 O contrato `MediaExpectation` descreve os critérios de saída para inspeção pelo FFprobe. O SHA-256 e a identidade física ligam o resultado estrutural ao arquivo observado. A migração 3 acrescenta atestações em tabela própria sem modificar as migrações 1 e 2. [Contrato e gates da publicação](../decisions/0006-p03-r1-artifact-integrity.md)
+
+## Execução e publicação da P04
+
+- `lib/features/downloads` exige confirmação explícita, encaminha cancelamento e acompanha resultados com Riverpod.
+- `lib/domain/execution` define o plano, estados, progresso, intenção e o contrato de persistência.
+- `lib/services/execution` orquestra os motores pelo ProcessRunner, seleciona faixas, valida o resultado e publica via handles Windows. Cada tentativa usa staging próprio no destino.
+- `lib/data/sqlite/sqlite_execution_repository.dart` reserva a tarefa, persiste a intenção e confirma artefato, atestação e proprietário do caminho em uma transação. A migração 4 é aditiva.
+
+[Execução sequencial e publicação em NTFS](../decisions/0007-p04-execution-and-publication.md)

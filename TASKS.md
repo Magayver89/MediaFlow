@@ -29,14 +29,17 @@ Consulte o [aceite da P01-R1](docs/evidence/p01-r1-native-validation/ACCEPTANCE.
 - [x] P03-R03 Verificar identidade de artefatos por registro e vincular autorizações às observações do arquivo.
 - [x] P03-R04 Isolar as suítes Windows e comprovar o fluxo nativo de consulta e registro.
 
-**P03-R1 READY FOR ACCEPTANCE.** A P04 aguarda aceitação formal da P03-R1. [Revisão complementar](docs/evidence/p03-r1-review/REPORT.md)
+**P03-R1 APPROVED — READY FOR P04.** O proprietário aceitou 17/17 cenários manuais. [Registro do aceite](docs/evidence/p04-download-and-conversion/REPORT.md#aceite-da-p03-r1)
 
-- [ ] P04-T01 Download vídeo original/1080/720/480 e faixa de áudio.
-- [ ] P04-T02 Conversão MP4/MP3, remux, FFprobe, publicação segura, metadados/capa.
+- [x] P04-T01 Download por perfis Original, até 1080p, até 720p e até 480p; faixa somente de áudio para MP3.
+- [x] P04-T02 Conversão MP4/MP3, remux, FFprobe, publicação segura, metadados e capa.
   - Aplicar o contrato estrutural e registrar a identidade física e o SHA-256 do artefato publicado.
   - Vincular a autorização de substituição ao destino e à identidade observada. Revalidar contenção física, reservas, alvo da substituição e origem de reaproveitamento imediatamente antes da publicação. Exigir nova validação quando a observação divergir.
   - Invalidar a propriedade atual das associações incompatíveis após uma substituição autorizada e preservar o histórico de tentativas e artefatos.
   - Preparar reconciliação entre publicação física e registro SQLite, com tratamento de interrupções. [Gates de publicação](docs/decisions/0006-p03-r1-artifact-integrity.md#requisitos-da-p04)
+
+A P05 aguarda revisão e aprovação formal da P04. [Evidências da P04](docs/evidence/p04-download-and-conversion/REPORT.md)
+
 - [ ] P05-T01 Legendas oficiais/automáticas, idioma, SRT/VTT, faixa MP4, download posterior.
   - Persistir legendas independentemente da existência de MP4 ou MP3.
 - [ ] P05-T02 Fila, limites configuráveis, progresso, pausa/cancelamento/retomada/retry.
@@ -48,6 +51,7 @@ Consulte o [aceite da P01-R1](docs/evidence/p01-r1-native-validation/ACCEPTANCE.
 - [ ] P06-T03 Atualizador de motores e app com integridade, teste e rollback.
 - [ ] P07-T01 Clipboard opt-in e múltiplos links; bandeja, notificações.
 - [ ] P07-T02 Polimento visual, teclado, contraste e resolução de telas.
+  - Avaliar controles fixos durante a rolagem, qualidade por cartão, duração acumulada da seleção e aproveitamento da largura disponível.
 - [ ] P08-T01 Testes determinísticos e Windows real conforme TESTS.md.
 - [ ] P08-T02 Instalador/portátil, ícone ICO gerado do SVG, licenças e revisão de marca.
 - [ ] P08-T03 Aceite, changelog e release 1.0.0.

@@ -141,3 +141,21 @@ Os resultados desta seção são automatizados. Na autorização para a P03, o p
 | GitHub Actions | SUCCESS. Regressão Windows e perfil isolado confirmados. Pacote publicado com manifesto. [Execução nº 12](https://github.com/Magayver89/MediaFlow/actions/runs/48062681086) |
 
 [Evidências da revisão](docs/evidence/p03-r1-review/REPORT.md)
+
+## Execução P04 — 08/12/2026
+
+O proprietário confirmou 17/17 cenários manuais da P03-R1. As validações a seguir foram executadas pelo agente. O aceite manual da P04 está pendente.
+
+| Verificação local | Resultado |
+| --- | --- |
+| Dependências fixadas, formatação e análise | PASS |
+| Flutter isolado | 92/92 PASS |
+| ICO isolado | 1/1 PASS. Os nove quadros incorporados ao executável correspondem ao ICO gerado. |
+| Build e integração nativa | Release PE x64; Debug de integração com 13/13 PASS |
+| Isolamento | Quatro sentinelas e perfil original preservados nas três suítes |
+| FFmpeg e FFprobe com mídias sintéticas | 10/10 verificações, incluindo remux, recodificação, sem áudio, faixas separadas, MP3, capa e Unicode |
+| Publicação e persistência | NTFS real com disputa de destino, alteração da fonte, substituição com backup, supersessão, concorrência da aquisição, falhas antes e depois do rename e migração aditiva |
+| Um vídeo autorizado | MP4 H.264/AAC 480p com capa, SHA-256 confirmado pelo registro SQLite e pelo arquivo |
+| UNC | Execução bloqueada pela validação do destino |
+
+[Resultados, inspeções e capturas](docs/evidence/p04-download-and-conversion/REPORT.md)

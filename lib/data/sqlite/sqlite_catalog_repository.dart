@@ -132,6 +132,7 @@ final class SqliteCatalogRepository implements CatalogRepository {
             JOIN jobs owner ON owner.id=other.job_id
             LEFT JOIN artifact_attestations proof ON proof.artifact_id=other.id
             WHERE other.id<>a.id AND owner.status='succeeded'
+              AND NOT EXISTS (SELECT 1 FROM artifact_supersessions r WHERE r.artifact_id=other.id)
               AND (owner.youtube_id<>j.youtube_id OR owner.output_profile<>j.output_profile
                 OR owner.output_format<>j.output_format)
               AND (other.path=a.path COLLATE NOCASE OR proof.physical_key=t.physical_key)
@@ -139,7 +140,9 @@ final class SqliteCatalogRepository implements CatalogRepository {
           ) AS ambiguous
         FROM jobs j LEFT JOIN artifacts a ON j.id=a.job_id
         LEFT JOIN artifact_attestations t ON t.artifact_id=a.id
-        WHERE j.status='succeeded' AND j.youtube_id IN ($placeholders) ORDER BY j.id DESC
+        WHERE j.status='succeeded' AND j.youtube_id IN ($placeholders)
+          AND NOT EXISTS (SELECT 1 FROM artifact_supersessions r WHERE r.artifact_id=a.id)
+        ORDER BY j.id DESC
         ''', group);
           history.addAll(
             rows.map(

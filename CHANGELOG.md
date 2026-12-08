@@ -1,6 +1,11 @@
 # Changelog
 
 ## [Unreleased]
+- Homologação manual da P03-R1 confirmada pelo proprietário com 17/17 cenários aceitos.
+- Execução explícita de uma tarefa ou seleção sequencial em Downloads, com progresso, cancelamento e resultados persistidos.
+- Download de faixas pelo yt-dlp, saída MP4 H.264/AAC ou MP3 com FFmpeg, capa e metadados opcionais e inspeção estrutural pelo FFprobe.
+- Publicação por handle em NTFS local, com revalidação da autorização de substituição e preservação da mídia anterior em staging.
+- Migração SQLite 4 para intenção de publicação, propriedade dos caminhos e histórico de substituições. [Validação da P04](docs/evidence/p04-download-and-conversion/REPORT.md)
 - P03-R1 distingue lacunas posicionais de respostas parciais e mantém itens sem identificação indisponíveis para seleção.
 - Inspeção estrutural de MP4/MP3 e identificação de artefatos por arquivo observado, com migração aditiva para atestações e revalidação de decisões.
 - Perfis isolados com sentinelas e teste nativo do registro de tarefas da P03.

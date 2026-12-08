@@ -10,6 +10,7 @@ import '../../domain/catalog/planning.dart';
 import '../../domain/catalog/youtube_link.dart';
 import '../../services/catalog/youtube_metadata_service.dart';
 import '../../services/process/process_runner.dart';
+import '../downloads/execution_controller.dart';
 import 'catalog_providers.dart';
 import 'output_editor.dart';
 
@@ -329,11 +330,27 @@ class _CatalogPanelState extends ConsumerState<CatalogPanel> {
       final result = await planner.confirm(request, plans);
       if (!mounted) return;
       ref.invalidate(queuedPlansProvider);
-      setState(
-        () => _message =
+      ref.invalidate(executionTasksProvider);
+      setState(() {
+        _statuses.removeWhere(
+          (position, _) => request.selected.contains(position),
+        );
+        _message =
             '${result.added} adicionados · ${result.ignored} ignorados · ${result.blocked} bloqueados. '
-            'Veja as tarefas registradas em Downloads.',
-      );
+            'Veja as tarefas registradas em Downloads.';
+      });
+      try {
+        final refreshed = await planner.preview(request);
+        if (mounted) {
+          setState(
+            () => _statuses.addEntries(
+              refreshed.map((plan) => MapEntry(plan.item.position, plan)),
+            ),
+          );
+        }
+      } catch (_) {
+        // A fila já foi registrada. A duplicidade poderá ser verificada novamente.
+      }
     } on FormatException catch (error) {
       if (mounted) setState(() => _message = error.message);
     } catch (_) {

@@ -58,3 +58,10 @@
 - A migração 3 acrescenta atestações opcionais. Um arquivo com estrutura válida e vínculo histórico sem comprovação tem identidade desconhecida. As decisões de substituição e reaproveitamento conservam a observação usada na confirmação.
 - As suítes e capturas usam perfis temporários e comparam tamanho, presença e SHA-256 das sentinelas e dos arquivos reais antes e depois. Os gates de publicação e reconciliação ficam para a P04. [ADR](docs/decisions/0006-p03-r1-artifact-integrity.md)
 - **P03-R1 READY FOR ACCEPTANCE.** A execução nº 12 do GitHub Actions publicou o Release Windows x64 validado. A homologação manual aguarda o proprietário. Os caminhos foram exercitados em NTFS local. A cobertura UNC foi sintática. [Evidências](docs/evidence/p03-r1-review/REPORT.md)
+
+## 08/12/2026 — Aceite da P03-R1 e execução da P04
+
+- O proprietário confirmou 17/17 cenários da P03-R1, incluindo uma consulta real de 50 itens e o registro de 50 tarefas. A candidata de implementação foi `f69cfdae0ad9493b2875033e1e56e8e42f3e91c9`; a referência que abriu a P04 foi `166df55cc777b9ed6aec2c990013ffcafd335f32`, com diferenças documentais. [Aceite da P03-R1](docs/evidence/p04-download-and-conversion/REPORT.md#aceite-da-p03-r1)
+- A P04 usa os motores externos já configuráveis e mantém o arquivo de dependências. A migração 4 adiciona estado de execução, intenção persistente, proprietários de caminho e substituições. A fila exige confirmação explícita e a integração usa bancos temporários.
+- A publicação da P04 exige NTFS em unidade local fixa. O staging guarda a mídia anterior nas substituições e preserva evidências de estado incerto. A recuperação depende da propriedade exclusiva e da reconciliação previstas para a P05. [ADR 0007](docs/decisions/0007-p04-execution-and-publication.md)
+- Registrar para a P07 controles fixos durante a rolagem, qualidade por cartão, duração acumulada da seleção e melhor aproveitamento da largura. [Backlog](TASKS.md)

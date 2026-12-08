@@ -12,7 +12,7 @@ import '../engines/engine_manager.dart';
 import '../process/process_runner.dart';
 import 'artifact_observation.dart';
 
-const _probeEntries =
+const mediaProbeEntries =
     'format=format_name,duration,size:format_tags=major_brand:'
     'stream=codec_type,codec_name,width,height,bit_rate,duration:stream_disposition=attached_pic';
 
@@ -65,7 +65,7 @@ final class LocalMediaValidation implements MediaValidation {
             '-protocol_whitelist',
             'file',
             '-show_entries',
-            _probeEntries,
+            mediaProbeEntries,
             '-of',
             'json',
             '-i',

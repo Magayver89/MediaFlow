@@ -131,4 +131,25 @@ CREATE TABLE artifact_attestations (
 CREATE INDEX artifact_attestations_physical ON artifact_attestations(physical_key);
 CREATE INDEX artifacts_attested_path ON artifacts(path COLLATE NOCASE);
 '''),
+  Migration(4, 'execution_publication', '''
+CREATE TABLE execution_runs (
+  attempt_id INTEGER PRIMARY KEY REFERENCES job_attempts ON DELETE CASCADE,
+  stage TEXT NOT NULL,
+  staging TEXT,
+  intent TEXT,
+  issue TEXT,
+  detail TEXT,
+  warnings TEXT NOT NULL DEFAULT '[]',
+  updated_at INTEGER NOT NULL
+) STRICT;
+CREATE TABLE artifact_path_owners (
+  path_key TEXT PRIMARY KEY,
+  artifact_id INTEGER NOT NULL UNIQUE REFERENCES artifacts ON DELETE CASCADE
+) STRICT;
+CREATE TABLE artifact_supersessions (
+  artifact_id INTEGER PRIMARY KEY REFERENCES artifacts ON DELETE CASCADE,
+  replacement_id INTEGER NOT NULL REFERENCES artifacts ON DELETE CASCADE,
+  replaced_at INTEGER NOT NULL
+) STRICT;
+'''),
 ];

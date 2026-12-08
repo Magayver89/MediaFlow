@@ -245,7 +245,7 @@ void registerP03NativeTests() {
         expect(find.text('Fila de downloads'), findsOneWidget);
         expect(find.text('Vídeo de teste A'), findsOneWidget);
         expect(find.text('Vídeo de teste B'), findsOneWidget);
-        expect(find.textContaining('P04'), findsOneWidget);
+        expect(find.text('Iniciar tarefa'), findsNWidgets(2));
       }
 
       await checkDownloads();

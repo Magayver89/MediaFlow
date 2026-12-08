@@ -1,0 +1,39 @@
+{
+  "algorithm": "SHA-256",
+  "evidenceScope": "Git blob contents",
+  "evidence": [
+    {
+      "path": "confirmacao.png",
+      "bytes": 39678,
+      "sha256": "62efa42278a30083f6ae76fb5825ccfabb931fde6d0ef7be78d309b7d5345193"
+    },
+    {
+      "path": "conversoes-sinteticas.json",
+      "bytes": 1467,
+      "sha256": "82e8152b72c43da115a607684e604bb32b7d97e7d1889f4aa610ed37c1af2e90"
+    },
+    {
+      "path": "isolamento.json",
+      "bytes": 470,
+      "sha256": "072454bfa350012aa4f35ea3c61f32806dce5a177664940e5c0e58216ce2a840"
+    },
+    {
+      "path": "progresso.png",
+      "bytes": 38798,
+      "sha256": "408d9da42ea8f7c8f135b61be4a63091fee3192d5c597f17140b3f1abf687a0c"
+    },
+    {
+      "path": "REPORT.md",
+      "bytes": 6293,
+      "sha256": "0be86461a5cfb82768e8a4d8ae0e698e78c20aab91576729f0b9695e86d7de4a"
+    }
+  ],
+  "authorizedMedia": {
+    "format": "mp4",
+    "width": 854,
+    "height": 480,
+    "durationMs": 366968,
+    "bytes": 29697309,
+    "sha256": "2f0fcd0bd82b665900de4f5a3ef9653508c7043101a4c172fb67b41d63ae668d"
+  }
+}

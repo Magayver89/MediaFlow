@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../domain/catalog/metadata.dart';
 import '../../domain/catalog/planning.dart';
+import '../../domain/execution/execution.dart';
 import '../../domain/persistence/job_repository.dart';
 
 class OutputEditor extends StatefulWidget {
@@ -34,8 +35,10 @@ class _OutputEditorState extends State<OutputEditor> {
   String? _error;
 
   void _apply() {
-    if (_format == 'mp3' && (_rate < 8 || _rate > 320)) {
-      setState(() => _error = 'Informe uma taxa de 8 a 320 kbps.');
+    if (_format == 'mp3' && !supportedMp3Bitrates.contains(_rate)) {
+      setState(
+        () => _error = 'Taxa incompatível. Escolha uma das taxas abaixo.',
+      );
       return;
     }
     widget.onApply(
@@ -114,6 +117,8 @@ class _OutputEditorState extends State<OutputEditor> {
               keyboardType: TextInputType.number,
               decoration: InputDecoration(
                 labelText: 'Taxa em kbps (8 a 320)',
+                helperText: 'Taxas aceitas: ${supportedMp3Bitrates.join(', ')}',
+                helperMaxLines: 3,
                 errorText: _error,
               ),
               onChanged: (value) => setState(() {

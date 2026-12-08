@@ -91,14 +91,18 @@ final class SqliteJobRepository implements JobRepository {
       DateTime.fromMillisecondsSinceEpoch(time, isUtc: true);
 
   @override
-  int startAttempt(int jobId) => _database.transaction(() {
+  int startAttempt(
+    int jobId, {
+    bool queuedOnly = false,
+    void Function(int)? afterStart,
+  }) => _database.transaction(() {
     final time = _timestamp;
     _db.execute(
       '''
       UPDATE jobs SET status='downloading', updated_at=max(updated_at, ?)
-      WHERE id=? AND status IN ('queued', 'interrupted')
+      WHERE id=? AND (status='queued' OR (?=0 AND status='interrupted'))
     ''',
-      [time, jobId],
+      [time, jobId, queuedOnly ? 1 : 0],
     );
     if (_db.updatedRows != 1) {
       throw StateError('A tarefa não está disponível para execução.');
@@ -111,14 +115,22 @@ final class SqliteJobRepository implements JobRepository {
     ''',
       [jobId, time, jobId],
     );
-    return _db.lastInsertRowId;
+    final attempt = _db.lastInsertRowId;
+    afterStart?.call(attempt);
+    return attempt;
   });
 
   @override
-  void failAttempt(int jobId, int attemptId, AttemptFailure failure) {
-    _database.transaction(
-      () => _finish(jobId, attemptId, failure.name, _timestamp),
-    );
+  void failAttempt(
+    int jobId,
+    int attemptId,
+    AttemptFailure failure, {
+    void Function()? afterFinish,
+  }) {
+    _database.transaction(() {
+      _finish(jobId, attemptId, failure.name, _timestamp);
+      afterFinish?.call();
+    });
   }
 
   @override
@@ -127,6 +139,7 @@ final class SqliteJobRepository implements JobRepository {
     int attemptId,
     ArtifactRecord artifact, {
     List<SubtitleRecord> subtitles = const [],
+    void Function(int artifactId)? afterStore,
   }) {
     _database.transaction(() {
       final time = _timestamp;
@@ -162,6 +175,7 @@ final class SqliteJobRepository implements JobRepository {
           ],
         );
       }
+      afterStore?.call(artifactId);
     });
   }
 

@@ -3,3 +3,4 @@ Registrar ADRs conforme escolhas de dependências, schema, cancelamento de proce
 
 - [0005 — Consulta e planejamento de destinos](0005-catalog-and-planning.md)
 - [0006 — Posições de playlist, validação estrutural e identidade de artefatos](0006-p03-r1-artifact-integrity.md)
+- [0007 — Execução sequencial e publicação em NTFS](0007-p04-execution-and-publication.md)
