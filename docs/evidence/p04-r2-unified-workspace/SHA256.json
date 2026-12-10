@@ -1,6 +1,183 @@
 {
   "algorithm": "SHA-256",
   "evidenceScope": "Git blob contents",
+  "githubActions": {
+    "runId": 48463970044,
+    "artifactId": 16362592514,
+    "artifactName": "MediaFlow-Windows-x64-P04-R2-Unified",
+    "runUrl": "https://github.com/Magayver89/MediaFlow/actions/runs/48463970044",
+    "artifactUrl": "https://github.com/Magayver89/MediaFlow/actions/runs/48463970044/artifacts/16362592514",
+    "zipBytes": 14615131,
+    "zipSha256": "7706c8418e2a0e40718e61641f2a35df7fff6d1f2be1565a8edf17c35e0e242b",
+    "windowsArchitecture": "PE x64",
+    "verifiedFiles": 15,
+    "packageManifest": {
+      "algorithm": "SHA-256",
+      "commit": "cc6cc851ee9e113b9c20b0c7c63012b0d8887fa9",
+      "files": [
+        {
+          "path": "data/app.so",
+          "bytes": 8487824,
+          "sha256": "E27470E429B580B6B5F4DA89F4B1F7EFE0EEE2DDEF000FB8BD06CA0FAF73D197"
+        },
+        {
+          "path": "data/flutter_assets/AssetManifest.bin",
+          "bytes": 174,
+          "sha256": "95C932846048ABAF939829D68CF863353C5871E075904800DE08E5CEA55A335A"
+        },
+        {
+          "path": "data/flutter_assets/assets/logos/mediaflow.svg",
+          "bytes": 606,
+          "sha256": "7F8165B26EB92B1253D652424E8E74871988935A5E0930559363457DC3EEB652"
+        },
+        {
+          "path": "data/flutter_assets/FontManifest.json",
+          "bytes": 82,
+          "sha256": "28B1EB2B3D2E1AD60B8C8B0F9100B1CCBF492F7FA97F5BEBB51EA97E73926E7D"
+        },
+        {
+          "path": "data/flutter_assets/fonts/MaterialIcons-Regular.otf",
+          "bytes": 1645184,
+          "sha256": "D9865B671A09D683D13A863089D8825E0F61A37696CE5D7D448BC8023AA62453"
+        },
+        {
+          "path": "data/flutter_assets/NativeAssetsManifest.json",
+          "bytes": 131,
+          "sha256": "4AC70F7D67ABB2FFC105D2CABFDEE68C9AA138D132107E5BE4949C539F7CE379"
+        },
+        {
+          "path": "data/flutter_assets/NOTICES.Z",
+          "bytes": 105081,
+          "sha256": "8C0A1EE103A7A41AA7A2156860FD61A84219F309C7ACAC401AEEC32A7CBE91D6"
+        },
+        {
+          "path": "data/flutter_assets/packages/material_ui/shaders/ink_sparkle.frag",
+          "bytes": 21856,
+          "sha256": "1FE8436A743884CB65078FE8C7B38E18F5365F2A2961270916F426FD13C604AF"
+        },
+        {
+          "path": "data/flutter_assets/shaders/ink_sparkle.frag",
+          "bytes": 21856,
+          "sha256": "1FE8436A743884CB65078FE8C7B38E18F5365F2A2961270916F426FD13C604AF"
+        },
+        {
+          "path": "data/flutter_assets/shaders/stretch_effect.frag",
+          "bytes": 17624,
+          "sha256": "62A899FF4E168AC6CA888CE7C2F40E5D3FBF8CA20A1C3DED781A116A6D7907E2"
+        },
+        {
+          "path": "data/icudtl.dat",
+          "bytes": 862304,
+          "sha256": "998367809A821D595928089C197B3F7959F0420F81F79D4D0DAEE53378492ED5"
+        },
+        {
+          "path": "flutter_windows.dll",
+          "bytes": 21284352,
+          "sha256": "3168C546AEB0B0E6A77ABC97E0DE95B45D13ADA150FAAAD6DE75E79ACAF3B050"
+        },
+        {
+          "path": "MediaFlow.exe",
+          "bytes": 133632,
+          "sha256": "309E817A0DA81ECE0BB73C1C3DDC46DC54577E222A9C51C31C7E0D70645C4EF2"
+        },
+        {
+          "path": "MediaFlowProcessHost.exe",
+          "bytes": 20480,
+          "sha256": "B75EFD8E49D22391C346D05997CBDE727BB8CBC69804E832C66D26A23526A009"
+        },
+        {
+          "path": "sqlite3.dll",
+          "bytes": 1709056,
+          "sha256": "2BF39F2AADAFDC59A90B260F582A8FCCEBC5B89EB94175FDBAA9148C1E1F084D"
+        }
+      ]
+    }
+  },
+  "localWindowsRelease": {
+    "windowsArchitecture": "PE x64",
+    "verifiedFiles": 15,
+    "packageManifest": {
+      "algorithm": "SHA-256",
+      "commit": "cc6cc851ee9e113b9c20b0c7c63012b0d8887fa9",
+      "files": [
+        {
+          "path": "data/app.so",
+          "bytes": 8487824,
+          "sha256": "E27470E429B580B6B5F4DA89F4B1F7EFE0EEE2DDEF000FB8BD06CA0FAF73D197"
+        },
+        {
+          "path": "data/flutter_assets/AssetManifest.bin",
+          "bytes": 174,
+          "sha256": "95C932846048ABAF939829D68CF863353C5871E075904800DE08E5CEA55A335A"
+        },
+        {
+          "path": "data/flutter_assets/assets/logos/mediaflow.svg",
+          "bytes": 606,
+          "sha256": "7F8165B26EB92B1253D652424E8E74871988935A5E0930559363457DC3EEB652"
+        },
+        {
+          "path": "data/flutter_assets/FontManifest.json",
+          "bytes": 82,
+          "sha256": "28B1EB2B3D2E1AD60B8C8B0F9100B1CCBF492F7FA97F5BEBB51EA97E73926E7D"
+        },
+        {
+          "path": "data/flutter_assets/fonts/MaterialIcons-Regular.otf",
+          "bytes": 1645184,
+          "sha256": "D9865B671A09D683D13A863089D8825E0F61A37696CE5D7D448BC8023AA62453"
+        },
+        {
+          "path": "data/flutter_assets/NativeAssetsManifest.json",
+          "bytes": 131,
+          "sha256": "4AC70F7D67ABB2FFC105D2CABFDEE68C9AA138D132107E5BE4949C539F7CE379"
+        },
+        {
+          "path": "data/flutter_assets/NOTICES.Z",
+          "bytes": 105081,
+          "sha256": "8C0A1EE103A7A41AA7A2156860FD61A84219F309C7ACAC401AEEC32A7CBE91D6"
+        },
+        {
+          "path": "data/flutter_assets/packages/material_ui/shaders/ink_sparkle.frag",
+          "bytes": 21856,
+          "sha256": "1FE8436A743884CB65078FE8C7B38E18F5365F2A2961270916F426FD13C604AF"
+        },
+        {
+          "path": "data/flutter_assets/shaders/ink_sparkle.frag",
+          "bytes": 21856,
+          "sha256": "1FE8436A743884CB65078FE8C7B38E18F5365F2A2961270916F426FD13C604AF"
+        },
+        {
+          "path": "data/flutter_assets/shaders/stretch_effect.frag",
+          "bytes": 17624,
+          "sha256": "62A899FF4E168AC6CA888CE7C2F40E5D3FBF8CA20A1C3DED781A116A6D7907E2"
+        },
+        {
+          "path": "data/icudtl.dat",
+          "bytes": 862304,
+          "sha256": "998367809A821D595928089C197B3F7959F0420F81F79D4D0DAEE53378492ED5"
+        },
+        {
+          "path": "flutter_windows.dll",
+          "bytes": 21284352,
+          "sha256": "3168C546AEB0B0E6A77ABC97E0DE95B45D13ADA150FAAAD6DE75E79ACAF3B050"
+        },
+        {
+          "path": "MediaFlow.exe",
+          "bytes": 132608,
+          "sha256": "9788A4F785B40DE8CEC74CDEE707986DBA90B203815521530AD7AD951A42429E"
+        },
+        {
+          "path": "MediaFlowProcessHost.exe",
+          "bytes": 19968,
+          "sha256": "FA917903DEBDC45CB1AC8A5CC9E2C51C79CAA4CA3EAE0A4229EABDD1A2173EB3"
+        },
+        {
+          "path": "sqlite3.dll",
+          "bytes": 1709056,
+          "sha256": "2BF39F2AADAFDC59A90B260F582A8FCCEBC5B89EB94175FDBAA9148C1E1F084D"
+        }
+      ]
+    }
+  },
   "evidence": [
     {
       "path": "ACCEPTANCE.md",
@@ -9,8 +186,8 @@
     },
     {
       "path": "REPORT.md",
-      "bytes": 5035,
-      "sha256": "abd6ccd0efbf2d8552fcb9adcfe8df4608fbb5d51e8d0aee1d7ce4ab3086527c"
+      "bytes": 6013,
+      "sha256": "a550d8f304eddeee128baace7e56b0e1f4fb1f3b0dfff343bb13602f551b114a"
     },
     {
       "path": "resultados.json",
@@ -31,6 +208,11 @@
       "path": "capturas/playlist-filtrada.png",
       "bytes": 77837,
       "sha256": "2b0e345db03ad195814915162733f158cb86d548d12d5bac8b7e82084ee3423e"
+    },
+    {
+      "path": "capturas/reprocessamento-progresso.png",
+      "bytes": 78791,
+      "sha256": "92d270229da26ece990f7410260a203a67498f363135bd71efb08345dbb364b6"
     }
   ]
 }

@@ -53,9 +53,10 @@ Consulte o [aceite da P01-R1](docs/evidence/p01-r1-native-validation/ACCEPTANCE.
 - [x] P04-R2 — Validar a candidata de desempenho no CI Windows x64 e conferir o pacote publicado. [Manifesto](docs/evidence/p04-r2-performance/SHA256.json)
 - [x] P04-R2 — Reunir consultas, opções, conflitos, autorização e progresso no Início.
 - [x] P04-R2 — Persistir a lista de trabalho, integrar tarefas legadas e apresentar biblioteca com integridade verificada.
+- [x] P04-R2 — Validar o CI e conferir o ZIP da candidata unificada. [Manifesto](docs/evidence/p04-r2-unified-workspace/SHA256.json)
 - [ ] P04-R2 — Homologar manualmente a candidata unificada com o proprietário.
 
-A especificação de unificação foi recebida com autorização do proprietário. [Evidências da área de trabalho unificada](docs/evidence/p04-r2-unified-workspace/REPORT.md)
+**P04-R2 READY FOR ACCEPTANCE.** A P05 aguarda a homologação formal da candidata integrada. [Relatório](docs/evidence/p04-r2-unified-workspace/REPORT.md) · [Roteiro de aceite](docs/evidence/p04-r2-unified-workspace/ACCEPTANCE.md)
 
 - [ ] P05-T01 Legendas oficiais/automáticas, idioma, SRT/VTT, faixa MP4, download posterior.
   - Persistir legendas independentemente da existência de MP4 ou MP3.

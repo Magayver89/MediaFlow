@@ -4,6 +4,7 @@
 - Início integra consultas acumulativas, seleção, prévia global de conflitos, autorização e acompanhamento sequencial.
 - Migração 7 aditiva cria a lista de trabalho persistente e vincula cada registro de execução autorizado à sua origem.
 - Downloads agrega biblioteca local, filtros e tentativas. A abertura usa a associação do Windows após verificar identidade física e conteúdo. [Área de trabalho unificada](docs/evidence/p04-r2-unified-workspace/REPORT.md)
+- Candidata integrada Windows x64 validada no GitHub Actions, com ZIP e arquivos internos conferidos após o download. [MediaFlow-Windows-x64-P04-R2-Unified](https://github.com/Magayver89/MediaFlow/actions/runs/48463970044/artifacts/16362592514)
 - Seleção de encoder H.264 por teste de capacidade, remux preferencial, três perfis de desempenho e fallback auditável.
 - Configurações de desempenho no SQLite, congeladas por tentativa, com encoder efetivo e medidas de progresso do FFmpeg na interface.
 - Migração 6 aditiva para preferências e histórico de encoders. [Desempenho da P04-R2](docs/evidence/p04-r2-performance/REPORT.md)

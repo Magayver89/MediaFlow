@@ -33,12 +33,16 @@ As migrações 1 a 6 foram preservadas. O ensaio de migração usa banco v6 cria
 | Conversões sintéticas | 10/10 PASS |
 | Build Windows Release | PE x64 |
 
-As quatro suítes isoladas conferiram quatro sentinelas por execução e preservaram o perfil original. Os testes de migração confirmaram as 50 tarefas do banco de teste. A suíte nativa cobriu confirmação no Início, IDs autorizados, reabertura da lista, consulta e navegação durante execução, cancelamento e reprocessamento. O cenário de biblioteca confirmou um arquivo marcado como substituído e ações de abertura indisponíveis para esse estado. A criação de arquivo, fallback e publicação também receberam cobertura em suites próprias. [Resultados sanitizados](resultados.json)
+As quatro suítes isoladas conferiram quatro sentinelas por execução e preservaram o perfil original. Os testes de migração confirmaram as 50 tarefas do banco de teste. A suíte nativa cobriu confirmação no Início, IDs autorizados, reabertura da lista, consulta e navegação durante execução, cancelamento e reprocessamento. O cenário de biblioteca confirmou um arquivo marcado como substituído e ações de abertura indisponíveis para esse estado. A criação de arquivo, fallback e publicação também receberam cobertura em suítes próprias. [Resultados sanitizados](resultados.json)
 
 No ensaio local do pipeline com fonte FFV1 1080p sintética, o modo Automático Equilibrado selecionou `h264_qsv` e produziu MP4. A configuração de qualidade usou `libx264`. A execução de cache em 1280 × 720 levou 3,882 s na primeira validação e 1,094 s para o mesmo perfil, sem repetir as codificações sintéticas. Trocar para Rápido disparou nova validação real. Um teste determinístico cobre também alterações de driver e executável. Esses números incluem o inventário do Windows. [Medições e contagens](resultados.json)
 
-As capturas foram renderizadas diretamente pelos widgets em perfis temporários. Os links de consulta, títulos e caminhos das capturas são dados de teste. [Lista filtrada](capturas/playlist-filtrada.png) · [Confirmação](capturas/inicio-confirmacao.png) · [Biblioteca](capturas/biblioteca-local.png)
+As capturas foram renderizadas diretamente pelos widgets em perfis temporários. Os links de consulta, títulos, caminhos e telemetria nas capturas são dados da automação. [Lista filtrada](capturas/playlist-filtrada.png) · [Confirmação](capturas/inicio-confirmacao.png) · [Progresso com encoder](capturas/reprocessamento-progresso.png) · [Biblioteca](capturas/biblioteca-local.png)
+
+## GitHub Actions e pacote
+
+O CI Windows x64 concluiu todas as etapas com sucesso para `cc6cc851ee9e113b9c20b0c7c63012b0d8887fa9`. O commit foi publicado pelo conector GitHub em avanço normal de `main`, com a árvore da candidata validada localmente. O ZIP baixado tem 14.615.131 bytes e SHA-256 `7706c8418e2a0e40718e61641f2a35df7fff6d1f2be1565a8edf17c35e0e242b`. A conferência revalidou os 15 arquivos cobertos pelo manifesto interno e identificou `MediaFlow.exe` como PE x64. O manifesto de evidências distingue os conteúdos Git, o pacote hospedado e o Release local. [CI Windows x64](https://github.com/Magayver89/MediaFlow/actions/runs/48463970044) · [MediaFlow-Windows-x64-P04-R2-Unified](https://github.com/Magayver89/MediaFlow/actions/runs/48463970044/artifacts/16362592514) · [Manifesto SHA-256](SHA256.json)
 
 ## Homologação
 
-A confirmação manual da candidata integrada está pendente. [Roteiro de aceite](ACCEPTANCE.md)
+**P04-R2 READY FOR ACCEPTANCE.** A confirmação manual da candidata integrada e a autorização da P05 aguardam o proprietário. [Roteiro de aceite](ACCEPTANCE.md)
