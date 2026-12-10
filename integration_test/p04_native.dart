@@ -11,7 +11,14 @@ import 'package:mediaflow/core/mediaflow_app.dart';
 import 'package:mediaflow/data/file_appearance_repository.dart';
 import 'package:mediaflow/data/sqlite/sqlite_infrastructure_settings.dart';
 import 'package:mediaflow/domain/execution/execution.dart';
+import 'package:mediaflow/domain/execution/conversion_preferences.dart';
+import 'package:mediaflow/features/catalog/catalog_panel.dart';
+import 'package:mediaflow/features/catalog/catalog_providers.dart';
+import 'package:mediaflow/domain/catalog/metadata.dart';
+import 'package:mediaflow/domain/catalog/youtube_link.dart';
+import 'package:mediaflow/services/catalog/youtube_metadata_service.dart';
 import 'package:mediaflow/features/downloads/execution_controller.dart';
+import 'package:mediaflow/features/downloads/downloads_page.dart';
 import 'package:mediaflow/features/settings/appearance_controller.dart';
 import 'package:mediaflow/services/execution/execution_pipeline.dart';
 import 'package:mediaflow/services/process/process_runner.dart';
@@ -21,8 +28,8 @@ void registerP04NativeTests() {
   for (final retry in [false, true]) {
     testWidgets(
       retry
-          ? 'Downloads exige confirmação do reprocessamento e exibe conversão'
-          : 'Downloads exige confirmação e exibe progresso e resultado',
+          ? 'Início exige confirmação do reprocessamento e exibe conversão'
+          : 'Início exige confirmação e exibe progresso e resultado',
       (tester) async {
         final root = await Directory.systemTemp.createTemp('mediaflow-p04-ui-');
         addTearDown(() => root.delete(recursive: true));
@@ -31,6 +38,10 @@ void registerP04NativeTests() {
           p.join(root.path, 'isolated.db'),
         );
         final boundary = GlobalKey();
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = const Size(1200, 900);
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
 
         Future<void> mount() async {
           await tester.pumpWidget(
@@ -41,6 +52,32 @@ void registerP04NativeTests() {
                   FileAppearanceRepository(root),
                 ),
                 executionServiceProvider.overrideWithValue(service),
+                libraryEntriesProvider.overrideWith(
+                  (ref) async => const [
+                    (
+                      id: 7,
+                      jobId: 7,
+                      videoId: 'aBcDeFg1234',
+                      title: 'Clipe sintético publicado',
+                      channel: 'Canal de teste',
+                      playlist: 'Playlist de teste',
+                      requested: 'low',
+                      durationMs: 4000,
+                      height: 480,
+                      bitrate: null,
+                      createdAt: 1796860800000,
+                      file: (
+                        path: r'D:\Validação\Clipe.mp4',
+                        format: 'mp4',
+                        bytes: 123456,
+                        physicalKey: null,
+                        sha256: null,
+                        superseded: true,
+                      ),
+                    ),
+                  ],
+                ),
+                metadataServiceProvider.overrideWithValue(_DuringRunMetadata()),
                 executionTasksProvider.overrideWith(
                   (ref) async => [service.task],
                 ),
@@ -52,20 +89,12 @@ void registerP04NativeTests() {
             ),
           );
           await tester.pumpAndSettle();
-          final rail = tester.widget<NavigationRail>(
-            find.byType(NavigationRail),
-          );
-          await tester.tap(
-            rail.extended
-                ? find.text('Downloads').first
-                : find.byTooltip('Downloads'),
-          );
-          await tester.pumpAndSettle();
-          expect(find.text('Fila de downloads'), findsOneWidget);
+          expect(find.byType(CatalogPanel), findsOneWidget);
         }
 
         Future<void> capture(String name) async {
           final directory =
+              Platform.environment['MEDIAFLOW_P04R2_SCREENSHOTS'] ??
               Platform.environment['MEDIAFLOW_P04R1_SCREENSHOTS'] ??
               Platform.environment['MEDIAFLOW_P04_SCREENSHOTS'];
           if (directory == null) return;
@@ -98,25 +127,27 @@ void registerP04NativeTests() {
         await tester.pumpAndSettle();
         expect(service.runs, isEmpty);
         expect(
-          find.text(retry ? 'Converter novamente?' : 'Iniciar execução?'),
+          find.text(retry ? 'Converter novamente?' : 'Prévia dos arquivos'),
           findsOneWidget,
         );
         await capture(
           retry ? 'reprocessamento-confirmacao.png' : 'inicio-confirmacao.png',
         );
-        await tester.tap(find.text('Voltar'));
+        await tester.tap(find.text(retry ? 'Voltar' : 'Voltar e ajustar'));
         await tester.pumpAndSettle();
         expect(service.runs, isEmpty);
 
         await tester.tap(button);
         await tester.pumpAndSettle();
-        await tester.tap(find.text(retry ? 'Converter' : 'Iniciar'));
+        await tester.tap(
+          find.text(retry ? 'Converter' : 'Confirmar e iniciar'),
+        );
         await tester.pumpAndSettle();
         expect(service.runs.single, [1]);
         expect(service.attempts.single, retry ? 7 : null);
         expect(
           find.textContaining(retry ? 'Convertendo' : 'Baixando vídeo'),
-          findsOneWidget,
+          findsWidgets,
         );
         expect(
           find.textContaining('Legendas pendentes para a P05'),
@@ -125,6 +156,11 @@ void registerP04NativeTests() {
         expect(find.textContaining('50% da etapa'), findsOneWidget);
         expect(find.textContaining('100%'), findsNothing);
         if (retry) {
+          expect(
+            find.textContaining('Codificação por GPU · h264_qsv'),
+            findsOneWidget,
+          );
+          expect(find.textContaining('41.5 FPS'), findsOneWidget);
           expect(find.textContaining('Falha ao converter'), findsNothing);
           expect(find.textContaining('MiB'), findsNothing);
         }
@@ -132,9 +168,51 @@ void registerP04NativeTests() {
           retry ? 'reprocessamento-progresso.png' : 'download-progresso.png',
         );
 
+        if (!retry) {
+          await tester.tap(find.text('Limpar lista'));
+          await tester.pumpAndSettle();
+          await tester.tap(find.widgetWithText(FilledButton, 'Limpar lista'));
+          await tester.pumpAndSettle();
+          expect(service.signal?.isCancelled, isFalse);
+          await tester.tap(find.text('Downloads').first);
+          await tester.pumpAndSettle();
+          expect(find.text('Biblioteca de downloads'), findsOneWidget);
+          expect(find.text('Clipe sintético publicado'), findsOneWidget);
+          expect(find.text('Substituído'), findsOneWidget);
+          expect(
+            tester
+                .widget<TextButton>(
+                  find.widgetWithText(TextButton, 'Abrir arquivo'),
+                )
+                .onPressed,
+            isNull,
+          );
+          await capture('biblioteca-local.png');
+          await tester.tap(find.text('MP3'));
+          await tester.pumpAndSettle();
+          expect(
+            find.text('Nenhum arquivo corresponde aos filtros.'),
+            findsOneWidget,
+          );
+          await tester.tap(find.text('Início').first);
+          await tester.pumpAndSettle();
+          expect(service.signal?.isCancelled, isFalse);
+          await tester.enterText(
+            find.widgetWithText(TextField, 'Link do YouTube'),
+            'https://youtu.be/aBcDeFg4321',
+          );
+          await tester.tap(find.text('Consultar'));
+          await tester.pumpAndSettle();
+          expect(find.text('Consulta durante a execução'), findsOneWidget);
+          expect(service.runs, hasLength(1));
+          final cancel = find.text('Cancelar lote');
+          await tester.tap(cancel);
+          await tester.pump();
+          expect(service.signal?.isCancelled, isTrue);
+        }
         service.finish();
         await tester.pumpAndSettle();
-        expect(find.textContaining('1 concluídos'), findsOneWidget);
+        expect(find.textContaining('1 concluídos'), findsWidgets);
         expect(find.textContaining('480p efetivos'), findsOneWidget);
         expect(find.text('Arquivo publicado'), findsOneWidget);
         expect(button, findsNothing);
@@ -155,6 +233,7 @@ final class _ExecutionFixture implements ExecutionService {
   final runs = <List<int>>[];
   final attempts = <int?>[];
   final _done = Completer<void>();
+  ProcessCancellation? signal;
 
   ExecutionTask get task => (
     id: 1,
@@ -177,6 +256,9 @@ final class _ExecutionFixture implements ExecutionService {
     warnings: const <String>[],
     runnable: !retry && !_done.isCompleted,
     subtitlesPending: true,
+    encoder: retry && _done.isCompleted ? 'h264_qsv' : null,
+    device: null,
+    requiresReconciliation: false,
     retryAttempt: retry && !_done.isCompleted ? 7 : null,
   );
 
@@ -191,6 +273,7 @@ final class _ExecutionFixture implements ExecutionService {
     required void Function() onChange,
     int? retryAttempt,
   }) async {
+    signal = cancellation;
     runs.add(jobs);
     attempts.add(retryAttempt);
     onProgress((
@@ -203,10 +286,37 @@ final class _ExecutionFixture implements ExecutionService {
       speed: retry ? null : 2097152,
       secondsRemaining: retry ? null : 4,
       fraction: .5,
-      conversion: null,
+      conversion: retry
+          ? (
+              encoder: 'h264_qsv',
+              gpu: 'Intel de teste',
+              profile: PerformanceProfile.balanced,
+              fps: 41.5,
+              speed: 1.35,
+              elapsedSeconds: 5,
+              etaSeconds: 4,
+            )
+          : null,
     ));
     await _done.future;
     onChange();
     return [(stage: ExecutionStage.done, issue: null)];
   }
+}
+
+final class _DuringRunMetadata implements MetadataService {
+  @override
+  Future<CatalogResult> query(
+    YoutubeLink link,
+    QueryKind kind,
+    ProcessCancellation cancellation,
+  ) async => CatalogResult([
+    (
+      position: 1,
+      video: VideoMetadata(
+        id: link.videoId,
+        title: 'Consulta durante a execução',
+      ),
+    ),
+  ]);
 }

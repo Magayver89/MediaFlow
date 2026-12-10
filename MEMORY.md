@@ -80,3 +80,9 @@
 - O diagnóstico D3D11VA validou a decodificação VP9 neste ambiente e falhou em AV1. A aplicação mantém decodificação em CPU como caminho comum. A sonda curta é repetida quando o caminho, tamanho ou data do motor, perfil ou resolução mudam dentro da seleção.
 - A migração 6 preserva as migrações existentes, guarda uma configuração padrão e congela as preferências na aquisição da tarefa. O histórico registra o encoder e as falhas. A proposta de unificação da tela inicial aguarda a especificação separada solicitada ao proprietário. [ADR 0009](docs/decisions/0009-p04-r2-encoder-selection.md) · [Medições](docs/evidence/p04-r2-performance/REPORT.md)
 - **P04-R2 BLOCKED.** O pacote de desempenho de `d5c14a9b45b9305d7c2f810910984111ff66a3bc` passou no CI Windows x64. O ZIP e os 15 arquivos do manifesto foram conferidos após o download. [Artefato](https://github.com/Magayver89/MediaFlow/actions/runs/48457423760/artifacts/16360191736) · [Manifesto](docs/evidence/p04-r2-performance/SHA256.json)
+
+## 10/12/2026 — Integração da interface P04-R2
+
+- A especificação separada chegou com autorização do proprietário em `bcfec66e48cc539a967e1e90b9b622e715c51fb0`. Início integra consultas, saídas, prévia, autorização e progresso. Downloads é a biblioteca local. A verificação de arquivo antecede a abertura pelo Windows.
+- A migração 7 mantém a lista de trabalho separada do histórico. Tarefas anteriores precisam de autorização explícita. O controlador preserva os IDs autorizados durante a navegação e a limpeza da lista preserva as tarefas e evidências de publicação. [ADR 0010](docs/decisions/0010-p04-r2-unified-workspace.md)
+- O serviço conserva a sonda de hardware entre lotes quando executáveis, inventário, perfil e resolução continuam válidos. As evidências de desempenho anteriores permanecem como referência independente. [Relatório integrado](docs/evidence/p04-r2-unified-workspace/REPORT.md)

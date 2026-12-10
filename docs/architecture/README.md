@@ -6,7 +6,7 @@ O [plano de implementação](../../PLAN.md) descreve o pipeline local, da interf
 - `lib/main.dart` inicia o aplicativo dentro do `ProviderScope`.
 - `lib/core` reúne o aplicativo Material 3, os temas e o shell responsivo da navegação.
 - `lib/domain/settings` contém a preferência de aparência e a interface de persistência em Dart puro. `lib/data` implementa a gravação em disco.
-- `lib/features` contém Início, Playlists, Downloads, Histórico e Configurações. O controle da aparência usa Riverpod e injeta o repositório.
+- `lib/features` contém Início, Downloads e Configurações. O controle da aparência usa Riverpod e injeta o repositório.
 - `lib/widgets` concentra o símbolo SVG e o painel compartilhado pelas seções em preparação.
 - `lib/services` é o ponto de entrada planejado para os adaptadores externos da P02.
 - `windows`, `scripts`, `test`, `integration_test` e `.github/workflows` contêm o runner, o gerador de ícone e a validação.
@@ -28,7 +28,7 @@ Consulte as [decisões técnicas da P01](../decisions/0001-bootstrap-flutter-win
 - `lib/domain/catalog` interpreta links e define metadados, seleção, opções de saída e os contratos de persistência.
 - `lib/services/catalog` usa EngineManager e ProcessRunner para as consultas. Resolve caminhos físicos e verifica artefatos registrados com FFprobe.
 - `lib/data/sqlite/sqlite_catalog_repository.dart` mescla dados de consultas planas e detalhadas, persiste as posições da playlist e registra o lote planejado em transação.
-- `lib/features/catalog` fornece o fluxo de consulta e planejamento a Início e Playlists, com uma lista construída sob demanda. Downloads consulta as tarefas registradas.
+- `lib/features/catalog` fornece ao Início consulta, lista de trabalho virtualizada, prévia e autorização. Downloads exibe a biblioteca SQLite e confere os artefatos locais.
 
 [Consulta e planejamento de destinos](../decisions/0005-catalog-and-planning.md)
 

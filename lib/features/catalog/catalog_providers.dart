@@ -3,7 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/database_startup.dart';
 import '../../core/windows_path.dart';
 import '../../data/sqlite/sqlite_catalog_repository.dart';
+import '../../data/sqlite/sqlite_workspace_repository.dart';
 import '../../domain/catalog/catalog_repository.dart';
+import '../../domain/catalog/workspace.dart';
 import '../../services/catalog/download_planner.dart';
 import '../../services/catalog/local_media_validation.dart';
 import '../../services/catalog/windows_planning_paths.dart';
@@ -16,6 +18,15 @@ final catalogRepositoryProvider = Provider<CatalogRepository>(
   (ref) => SqliteCatalogRepository(
     ref.watch(infrastructureSettingsProvider).location,
   ),
+);
+final workspaceRepositoryProvider = Provider<WorkspaceRepository>(
+  (ref) => SqliteWorkspaceRepository(
+    ref.watch(infrastructureSettingsProvider).location,
+  ),
+);
+final workspaceProvider = FutureProvider<WorkspaceSnapshot>(
+  (ref) => ref.watch(workspaceRepositoryProvider).load(),
+  retry: (_, _) => null,
 );
 final defaultCatalogDestinationProvider = FutureProvider<WindowsPath?>(
   (ref) async =>

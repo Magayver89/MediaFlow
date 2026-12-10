@@ -5,6 +5,10 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mediaflow/core/mediaflow_app.dart';
+import 'package:mediaflow/domain/catalog/workspace.dart';
+import 'package:mediaflow/domain/catalog/planning.dart';
+import 'package:mediaflow/features/catalog/catalog_providers.dart';
+import 'package:mediaflow/features/downloads/downloads_page.dart';
 import 'package:mediaflow/core/database_startup.dart';
 import 'package:mediaflow/data/sqlite/media_database.dart';
 import 'package:mediaflow/data/sqlite/sqlite_infrastructure_settings.dart';
@@ -55,6 +59,16 @@ Future<void> _openApp(
       overrides: [
         appearanceRepositoryProvider.overrideWithValue(repository),
         executionTasksProvider.overrideWith((ref) async => []),
+        libraryEntriesProvider.overrideWith((ref) async => []),
+        defaultCatalogDestinationProvider.overrideWith((ref) async => null),
+        workspaceProvider.overrideWith(
+          (ref) async => WorkspaceSnapshot(
+            (destination: '', output: OutputOptions(), keepOriginal: false),
+            [],
+            {},
+            {},
+          ),
+        ),
         databaseStartupProvider.overrideWith(
           (ref) =>
               startup ??
@@ -127,13 +141,15 @@ void main() {
     );
 
     const destinations = {
-      'Playlists': 'Consulta de playlists',
-      'Downloads': 'Fila de downloads',
-      'Histórico': 'Histórico de atividades',
+      'Downloads': 'Biblioteca de downloads',
       'Configurações': 'Aparência',
       'Início': 'Sua mídia, do seu jeito.',
     };
 
+    expect(
+      tester.widget<NavigationRail>(find.byType(NavigationRail)).destinations,
+      hasLength(3),
+    );
     for (final entry in destinations.entries) {
       final label = find.descendant(
         of: find.byType(NavigationRail),
@@ -153,7 +169,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await tester.pumpAndSettle();
-    expect(find.text('Consulta de playlists'), findsOneWidget);
+    expect(find.text('Biblioteca de downloads'), findsOneWidget);
   });
 
   testWidgets('muda de layout mantendo a seção ao redimensionar', (
@@ -192,11 +208,11 @@ void main() {
     await tester.tap(
       find.descendant(
         of: find.byType(Drawer),
-        matching: find.text('Playlists'),
+        matching: find.text('Downloads'),
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Consulta de playlists'), findsOneWidget);
+    expect(find.text('Biblioteca de downloads'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

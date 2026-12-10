@@ -38,6 +38,7 @@ final class ExecutionPipeline implements ExecutionService {
     this._lockPath, {
     this.publication = const WindowsPublication(),
     this.encoderDiagnostics,
+    this.loadConversion,
   });
   final ExecutionRepository _jobs;
   final InfrastructureSettingsRepository _settings;
@@ -46,6 +47,7 @@ final class ExecutionPipeline implements ExecutionService {
   final String _lockPath;
   final WindowsPublication publication;
   final EncoderDiagnostics? encoderDiagnostics;
+  final Future<ConversionPreferences> Function()? loadConversion;
 
   @override
   Future<List<ExecutionResult>> run(
@@ -68,6 +70,10 @@ final class ExecutionPipeline implements ExecutionService {
       }
       final results = <ExecutionResult>[];
       final diagnostics = encoderDiagnostics ?? EncoderDiagnostics(_runner);
+      final readPreferences = loadConversion;
+      final batchConversion = readPreferences == null
+          ? null
+          : await _database(readPreferences);
       for (final jobId in jobs.toSet()) {
         if (cancellation.isCancelled) break;
         final result = await _execute(
@@ -78,6 +84,7 @@ final class ExecutionPipeline implements ExecutionService {
           onChange,
           diagnostics,
           retryAttempt: retryAttempt,
+          batchConversion: batchConversion,
         );
         results.add(result);
         onChange();
@@ -97,9 +104,14 @@ final class ExecutionPipeline implements ExecutionService {
     void Function() onChange,
     EncoderDiagnostics diagnostics, {
     int? retryAttempt,
+    ConversionPreferences? batchConversion,
   }) async {
     final claimed = await _database(
-      () => _jobs.claim(id, retryAttempt: retryAttempt),
+      () => _jobs.claim(
+        id,
+        retryAttempt: retryAttempt,
+        batchConversion: batchConversion,
+      ),
     );
     if (claimed == null) {
       return (

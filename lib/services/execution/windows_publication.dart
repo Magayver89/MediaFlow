@@ -10,6 +10,7 @@ import 'package:path/path.dart' as p;
 import '../../core/windows_path.dart';
 import '../../domain/catalog/artifact_validation.dart';
 import '../../domain/execution/execution.dart';
+import '../../domain/persistence/download_library.dart';
 import '../catalog/windows_planning_paths.dart';
 import '../process/process_runner.dart';
 
@@ -19,6 +20,100 @@ enum PublicationCheckpoint {
   filePublished,
   databaseCommitted,
 }
+
+/// Inspeciona o arquivo local e mantém sua identidade e conteúdo protegidos
+/// até encaminhar a abertura ao Windows. Nenhum comando ou URL é interpretado.
+Future<LibraryFileState> inspectLibraryFile(
+  LibraryFile file, {
+  bool open = false,
+  bool folder = false,
+}) async {
+  if (file.superseded) return LibraryFileState.replaced;
+  if (!Platform.isWindows) return LibraryFileState.unknown;
+  final directories = <int>[];
+  int? handle;
+  try {
+    final path = WindowsPath.parse(file.path, localOnly: true).value;
+    final parent = p.windows.dirname(path);
+    if (!{'mp4', 'mp3'}.contains(file.format) ||
+        p.windows.extension(path).toLowerCase() != '.${file.format}') {
+      return LibraryFileState.unknown;
+    }
+    final parts = p.windows.split(parent);
+    var current = parts.first;
+    if (!_localNtfs(current)) return LibraryFileState.unknown;
+    directories.add(_pinDirectory(current));
+    for (final component in parts.skip(1)) {
+      current = p.windows.join(current, component);
+      if (await FileSystemEntity.type(current, followLinks: false) ==
+          FileSystemEntityType.notFound) {
+        return LibraryFileState.missing;
+      }
+      directories.add(_pinDirectory(current));
+    }
+    handle = _openRegular(path, optional: true, deletable: false);
+    if (handle == null) return LibraryFileState.missing;
+    if (file.sha256 == null || file.physicalKey == null) {
+      return LibraryFileState.unknown;
+    }
+    if (using((arena) => _physicalKey(handle!, arena)) != file.physicalKey) {
+      return LibraryFileState.replaced;
+    }
+    final actual = await _stamp(handle, path);
+    if (actual.bytes != file.bytes || actual.sha256 != file.sha256) {
+      return LibraryFileState.changed;
+    }
+    if (open && !_openWithWindows(folder ? parent : path)) {
+      throw const ExecutionFailure(ExecutionIssue.start);
+    }
+    return LibraryFileState.available;
+  } on ExecutionFailure catch (error) {
+    if (open && error.issue == ExecutionIssue.start) rethrow;
+    return LibraryFileState.unknown;
+  } on FormatException {
+    return LibraryFileState.unknown;
+  } on FileSystemException {
+    return LibraryFileState.unknown;
+  } finally {
+    if (handle != null) _close(handle);
+    for (final directory in directories.reversed) {
+      _close(directory);
+    }
+  }
+}
+
+final _shellExecute = ffi.DynamicLibrary.open('shell32.dll')
+    .lookupFunction<
+      ffi.IntPtr Function(
+        ffi.IntPtr,
+        ffi.Pointer<Utf16>,
+        ffi.Pointer<Utf16>,
+        ffi.Pointer<Utf16>,
+        ffi.Pointer<Utf16>,
+        ffi.Int32,
+      ),
+      int Function(
+        int,
+        ffi.Pointer<Utf16>,
+        ffi.Pointer<Utf16>,
+        ffi.Pointer<Utf16>,
+        ffi.Pointer<Utf16>,
+        int,
+      )
+    >('ShellExecuteW');
+
+bool _openWithWindows(String target) => using(
+  (arena) =>
+      _shellExecute(
+        0,
+        'open'.toNativeUtf16(allocator: arena),
+        target.toNativeUtf16(allocator: arena),
+        ffi.nullptr,
+        ffi.nullptr,
+        1,
+      ) >
+      32,
+);
 
 /// Publica somente em NTFS local. Os handles de diretório permanecem abertos
 /// sem FILE_SHARE_DELETE e o rename resolve o nome por handle, sem sobrescrever.

@@ -194,3 +194,9 @@ O proprietário confirmou 17/17 cenários manuais da P03-R1. As validações a s
 O GitHub Actions concluiu dependências fixadas, formatação, análise, testes Flutter, ICO, publicação NTFS, build Release e integração nativa. A conferência independente do ZIP baixado verificou o SHA-256 integral do arquivo, os 15 arquivos cobertos pelo manifesto e a arquitetura PE x64. A homologação da P04-R2 completa depende da especificação de unificação da tela inicial. [CI Windows x64](https://github.com/Magayver89/MediaFlow/actions/runs/48457423760) · [Manifesto](docs/evidence/p04-r2-performance/SHA256.json)
 
 [Desempenho e limites](docs/evidence/p04-r2-performance/REPORT.md) · [Isolamento](docs/evidence/p04-r2-performance/isolamento.json)
+
+## Execução integrada P04-R2 — 10/12/2026
+
+As verificações de navegação passaram a cobrir as três seções atuais. Os ensaios de interface mantêm tema, teclas, redimensionamento, consulta de link misto, filtro com seleção preservada, configuração individual e resolução de conflitos. As interações de execução passaram de Downloads para Início. A biblioteca é testada separadamente para pesquisa, filtro e integridade.
+
+As verificações em SQLite usam banco de teste v6 com 50 tarefas, publicações, atestações, origens e preferências. O teste verifica a migração e a limpeza pelo conteúdo preservado. As evidências dos widgets usam fontes e nomes de teste. [Resultados da integração](docs/evidence/p04-r2-unified-workspace/REPORT.md)

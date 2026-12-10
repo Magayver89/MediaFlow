@@ -183,4 +183,41 @@ CREATE TABLE execution_encoders (
   PRIMARY KEY(attempt_id, sequence)
 ) STRICT;
 '''),
+  Migration(7, 'unified_workspace', '''
+CREATE TABLE workspace_settings (
+  id INTEGER PRIMARY KEY CHECK (id=1),
+  destination TEXT NOT NULL DEFAULT '',
+  output TEXT,
+  keep_original INTEGER NOT NULL DEFAULT 0 CHECK (keep_original IN (0,1))
+) STRICT;
+INSERT INTO workspace_settings(id) VALUES (1);
+CREATE TABLE workspace_rows (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  source_key TEXT UNIQUE,
+  playlist_id TEXT REFERENCES playlists,
+  playlist_title TEXT,
+  original_position INTEGER NOT NULL CHECK (original_position > 0),
+  youtube_id TEXT REFERENCES videos,
+  metadata TEXT NOT NULL,
+  selected INTEGER NOT NULL CHECK (selected IN (0,1)),
+  output TEXT,
+  destination TEXT,
+  decision TEXT,
+  alternative TEXT,
+  reuse INTEGER NOT NULL DEFAULT 0 CHECK (reuse IN (0,1)),
+  job_id INTEGER UNIQUE REFERENCES jobs
+) STRICT;
+CREATE INDEX workspace_rows_video ON workspace_rows(youtube_id);
+CREATE INDEX workspace_rows_playlist ON workspace_rows(playlist_id);
+CREATE TABLE workspace_folders (
+  playlist_id TEXT PRIMARY KEY REFERENCES playlists,
+  destination TEXT,
+  folder_name TEXT,
+  decision TEXT NOT NULL
+) STRICT;
+CREATE TABLE workspace_hidden_jobs (
+  job_id INTEGER PRIMARY KEY REFERENCES jobs
+) STRICT;
+ALTER TABLE planned_jobs ADD COLUMN authorized_conversion TEXT;
+'''),
 ];

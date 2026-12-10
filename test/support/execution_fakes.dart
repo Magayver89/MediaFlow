@@ -8,9 +8,11 @@ import 'package:mediaflow/services/process/process_runner.dart';
 import 'package:path/path.dart' as p;
 
 final class FixtureEngineSettings implements InfrastructureSettingsRepository {
+  FixtureEngineSettings({this.directory = r'C:\Fixture'});
+  final String directory;
   @override
   Future<InfrastructureSettings> load() async => InfrastructureSettings({
-    InfrastructurePath.engineDirectory: WindowsPath.parse(r'C:\Fixture'),
+    InfrastructurePath.engineDirectory: WindowsPath.parse(directory),
   });
 
   @override

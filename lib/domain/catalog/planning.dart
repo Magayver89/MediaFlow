@@ -35,6 +35,20 @@ final class OutputOptions {
   final String? language;
   final SubtitleFormat subtitleFormat;
   final SubtitleMode subtitleMode;
+  factory OutputOptions.fromJson(Map<String, dynamic> json) => OutputOptions(
+    profile: json['format'] == 'mp3'
+        ? OutputProfile.audio(json['bitrateKbps'] as int)
+        : OutputProfile.video(
+            VideoQuality.values.byName(json['quality'] as String),
+          ),
+    subtitles: json['subtitles'] == true,
+    allowAutomatic: json['allowAutomatic'] == true,
+    language: json['language'] as String?,
+    subtitleFormat: SubtitleFormat.values.byName(
+      json['subtitleFormat'] as String,
+    ),
+    subtitleMode: SubtitleMode.values.byName(json['subtitleMode'] as String),
+  );
   String get identity => !subtitles
       ? profile.identity
       : jsonEncode([
@@ -110,6 +124,16 @@ typedef PlannedItem = ({
   String? notice,
 });
 typedef QueueResult = ({int added, int ignored, int blocked});
+typedef ReviewedGroup = ({PlanningRequest request, List<PlannedItem> plans});
+typedef BatchRegistration = ({QueueResult summary, Map<int, int> jobs});
+
+bool registrable(PlanState state) => switch (state) {
+  PlanState.fresh ||
+  PlanState.invalid ||
+  PlanState.missing ||
+  PlanState.reusable => true,
+  _ => false,
+};
 
 final class PlanningRequest {
   PlanningRequest({
@@ -120,11 +144,14 @@ final class PlanningRequest {
     Map<int, OutputOptions> individual = const {},
     Map<int, PathDecision> decisions = const {},
     Set<int> reuse = const {},
+    Map<int, int> originalPositions = const {},
+    this.fromWorkspace = false,
     this.folderName,
     this.folderDecision = ConflictChoice.none,
   }) : selected = Set.unmodifiable(selected),
        individual = Map.unmodifiable(individual),
        decisions = Map.unmodifiable(decisions),
+       originalPositions = Map.unmodifiable(originalPositions),
        reuse = Set.unmodifiable(reuse);
   final CatalogResult catalog;
   final WindowsPath destination;
@@ -135,6 +162,8 @@ final class PlanningRequest {
   final Map<int, OutputOptions> individual;
   final Map<int, PathDecision> decisions;
   final Set<int> reuse;
+  final Map<int, int> originalPositions;
+  final bool fromWorkspace;
 }
 
 bool selectable(CatalogItem item) =>

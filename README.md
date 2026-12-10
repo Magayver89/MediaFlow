@@ -18,11 +18,13 @@ Aplicativo desktop Windows x64 em Flutter/Dart para download autorizado, convers
 
 **P04-R1 READY FOR ACCEPTANCE.** A ação **Tentar converter novamente** abre uma nova tentativa com faixas verificadas localmente e mantém as origens. Uma tarefa de publicação incerta exige reconciliação. A homologação manual aguarda o proprietário. [Revisão P04-R1](docs/evidence/p04-r1-review/REPORT.md)
 
-**P04-R2 BLOCKED.** A candidata de desempenho passou na validação Windows x64. A unificação da tela inicial aguarda a especificação separada. [Relatório da P04-R2](docs/evidence/p04-r2-performance/REPORT.md)
+A P04-R2 reúne a área de trabalho unificada e a aceleração por hardware. [Relatório integrado](docs/evidence/p04-r2-unified-workspace/REPORT.md) · [Medições de desempenho](docs/evidence/p04-r2-performance/REPORT.md)
 
 Em **Configurações → Desempenho e conversão**, o diagnóstico mostra GPUs e testa cada encoder com um clipe sintético. O modo Automático prefere remux quando possível. Quando é preciso recodificar, ele prioriza encoders de hardware que passaram no teste para o perfil e resolução. O perfil padrão é Equilibrado. [Desempenho da P04-R2](docs/evidence/p04-r2-performance/REPORT.md)
 
-Informe um link em **Início** ou **Playlists**. Configure os motores em **Configurações → Diagnóstico do sistema**. Escolha os itens e as opções de saída, revise as duplicidades e confirme o plano. Em **Downloads**, confirme **Iniciar tarefa** ou **Iniciar seleção**. O aplicativo processa uma tarefa por vez e publica somente em destino NTFS local. A fila fica aguardando ao abrir o aplicativo. As preferências de legendas ficam disponíveis para a P05. [Validação da P04](docs/evidence/p04-download-and-conversion/REPORT.md)
+Em **Início**, consulte links e acumule vídeos individuais e playlists na lista restaurada pelo SQLite. Selecione os itens e ajuste as opções de saída e destinos. Use **Iniciar download** para revisar conflitos e autorizar a execução na mesma tela. A execução é sequencial e publica somente em NTFS local. Tarefas existentes aguardam autorização explícita.
+
+Em **Downloads**, pesquise arquivos publicados e consulte sua integridade, localização e tentativas. Configure motores e preferências em **Configurações**. As opções de legendas ficam registradas para a P05.
 
 ## Desenvolvimento no Windows x64
 
@@ -49,7 +51,7 @@ flutter build windows --no-pub
 
 O alvo de compilação é `build/windows/x64/runner/Release/MediaFlow.exe`. Gere o ícone após obter as dependências em um novo checkout e após qualquer alteração aprovada no SVG.
 
-O workflow Windows x64 publica o diretório Release como artefato `MediaFlow-Windows-x64-P04-R2`. O pacote inclui um manifesto com o commit do build e o SHA-256 de cada arquivo. As suítes no CI usam perfis Windows temporários. [Workflow Windows x64](.github/workflows/p01-windows.yml) · [Verificação de isolamento](scripts/test-isolated-windows.ps1)
+O workflow Windows x64 publica o diretório Release como artefato `MediaFlow-Windows-x64-P04-R2-Unified`. O pacote inclui um manifesto com o commit do build e o SHA-256 de cada arquivo. As suítes no CI usam perfis Windows temporários. [Workflow Windows x64](.github/workflows/p01-windows.yml) · [Verificação de isolamento](scripts/test-isolated-windows.ps1)
 
 [Baixar a candidata de desempenho MediaFlow-Windows-x64-P04-R2](https://github.com/Magayver89/MediaFlow/actions/runs/48457423760/artifacts/16360191736)
 

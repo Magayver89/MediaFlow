@@ -6,6 +6,7 @@ typedef GraphicsAdapter = ({
   String? driver,
   String? kind,
   String? pciModel,
+  String? hardwareId,
 });
 
 enum EncoderStatus {

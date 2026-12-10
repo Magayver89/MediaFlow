@@ -10,7 +10,7 @@ import '../../domain/catalog/planning.dart';
 import 'media_database.dart';
 import 'sqlite_library_repository.dart';
 
-final class SqliteCatalogRepository implements CatalogRepository {
+final class SqliteCatalogRepository implements BatchCatalogRepository {
   const SqliteCatalogRepository(this.path);
   final String path;
 
@@ -42,7 +42,7 @@ final class SqliteCatalogRepository implements CatalogRepository {
           );
           final existing = library.findVideo(id);
           final previous = detail.isNotEmpty
-              ? _deserialize(id, detail.single['metadata'] as String)
+              ? decodeCatalogMetadata(id, detail.single['metadata'] as String)
               : existing == null
               ? null
               : VideoMetadata(
@@ -63,7 +63,7 @@ final class SqliteCatalogRepository implements CatalogRepository {
               INSERT INTO catalog_details(youtube_id, metadata) VALUES (?, ?)
               ON CONFLICT(youtube_id) DO UPDATE SET metadata=excluded.metadata
               ''',
-            [id, _serialize(current)],
+            [id, encodeCatalogMetadata(current)],
           );
         }
         merged.add((position: item.position, video: current));
@@ -92,7 +92,7 @@ final class SqliteCatalogRepository implements CatalogRepository {
               INSERT INTO catalog_playlist_slots(playlist_id, position, youtube_id, metadata)
               VALUES (?, ?, ?, ?)
               ''',
-            [playlist, item.position, id, _serialize(item.video)],
+            [playlist, item.position, id, encodeCatalogMetadata(item.video)],
           );
           if (id != null) {
             db.execute('INSERT INTO playlist_items VALUES (?, ?, ?)', [
@@ -216,10 +216,10 @@ final class SqliteCatalogRepository implements CatalogRepository {
   Future<QueueResult> register(
     PlanningRequest request,
     List<PlannedItem> plans,
-  ) {
-    final playlist = request.catalog.playlistId;
-    final selected = request.selected;
-    final folderDecision = request.folderDecision;
+  ) async => (await registerBatch([(request: request, plans: plans)])).summary;
+
+  @override
+  Future<BatchRegistration> registerBatch(List<ReviewedGroup> groups) {
     return _read(
       (database) => database.transaction(() {
         final db = database.connection;
@@ -227,138 +227,176 @@ final class SqliteCatalogRepository implements CatalogRepository {
         var added = 0;
         var ignored = 0;
         var blocked = 0;
-        for (final plan in plans.where(
-          (plan) => selected.contains(plan.item.position),
-        )) {
-          if ({
-            PlanState.valid,
-            PlanState.queued,
-            PlanState.ignored,
-          }.contains(plan.state)) {
-            ignored++;
-            continue;
-          }
-          if (!{
-                PlanState.fresh,
-                PlanState.missing,
-                PlanState.invalid,
-                PlanState.reusable,
-              }.contains(plan.state) ||
-              !selectable(plan.item) ||
-              plan.file == null) {
-            blocked++;
-            continue;
-          }
-          final id = plan.item.video.id!;
-          final output = plan.options;
-          final path = plan.destination!;
-          final position = playlist == null ? null : plan.item.position;
-          if (playlist != null &&
-              db
-                  .select(
-                    '''
+        final jobs = <int, int>{};
+        final conversion =
+            db
+                .select(
+                  'SELECT preferences FROM conversion_settings WHERE id=1',
+                )
+                .singleOrNull?['preferences'] ??
+            '{}';
+        for (final (request: request, plans: plans) in groups) {
+          final playlist = request.catalog.playlistId;
+          final folderDecision = request.folderDecision;
+          for (final plan in plans.where(
+            (plan) => request.selected.contains(plan.item.position),
+          )) {
+            if ({
+              PlanState.valid,
+              PlanState.queued,
+              PlanState.ignored,
+            }.contains(plan.state)) {
+              ignored++;
+              continue;
+            }
+            if (!registrable(plan.state) ||
+                !selectable(plan.item) ||
+                plan.file == null) {
+              blocked++;
+              continue;
+            }
+            final id = plan.item.video.id!;
+            final output = plan.options;
+            final path = plan.destination!;
+            final rowId = plan.item.position;
+            final position = playlist == null
+                ? null
+                : request.originalPositions[rowId] ?? rowId;
+            if (request.fromWorkspace) {
+              final workspace = db.select(
+                'SELECT playlist_id,original_position,youtube_id,job_id FROM workspace_rows WHERE id=?',
+                [rowId],
+              ).singleOrNull;
+              if (workspace == null ||
+                  workspace['job_id'] != null ||
+                  workspace['youtube_id'] != id ||
+                  workspace['playlist_id'] != playlist ||
+                  (playlist != null &&
+                      workspace['original_position'] != position)) {
+                blocked++;
+                continue;
+              }
+            }
+            if (!request.fromWorkspace &&
+                playlist != null &&
+                db
+                    .select(
+                      '''
           SELECT 1 FROM playlist_items WHERE playlist_id=? AND position=? AND youtube_id=?
           ''',
-                    [playlist, position, id],
-                  )
-                  .isEmpty) {
-            blocked++;
-            continue;
-          }
-          final identity = db.select(
-            '''
+                      [playlist, position, id],
+                    )
+                    .isEmpty) {
+              blocked++;
+              continue;
+            }
+            final identity = db.select(
+              '''
           SELECT 1 FROM jobs WHERE youtube_id=? AND output_profile=?
             AND destination_key IN (?, ?) AND status IN ($_active)
           ''',
-            [id, output.identity, plan.destinationKey, path.identity],
-          );
-          if (identity.isNotEmpty) {
-            ignored++;
-            continue;
-          }
-          final fileAlreadyReserved = db
-              .select(
-                '''
+              [id, output.identity, plan.destinationKey, path.identity],
+            );
+            if (identity.isNotEmpty) {
+              ignored++;
+              continue;
+            }
+            final fileAlreadyReserved = db
+                .select(
+                  '''
           SELECT 1 FROM planned_jobs p JOIN jobs j ON p.job_id=j.id
           WHERE (p.file_key=? OR p.physical_file_key=?) AND j.status IN ($_active)
           ''',
-                [plan.fileKey, plan.physicalFileKey],
-              )
-              .isNotEmpty;
-          final folderAlreadyReserved =
-              playlist != null &&
-              folderDecision != ConflictChoice.replace &&
-              db
-                  .select(
-                    '''
+                  [plan.fileKey, plan.physicalFileKey],
+                )
+                .isNotEmpty;
+            final folderAlreadyReserved =
+                playlist != null &&
+                folderDecision != ConflictChoice.replace &&
+                db
+                    .select(
+                      '''
           SELECT 1 FROM jobs j LEFT JOIN planned_jobs p ON j.id=p.job_id
           WHERE j.playlist_id<>? AND coalesce(p.folder_key,j.destination_key) IN (?,?)
             AND (j.status IN ($_active) OR j.status='succeeded')
           ''',
-                    [playlist, plan.folderKey, path.identity],
-                  )
-                  .isNotEmpty;
-          if (fileAlreadyReserved ||
-              folderAlreadyReserved ||
-              (plan.replacementStamp != null &&
-                  !File(plan.file!.value).existsSync()) ||
-              (plan.useReuse &&
-                  (plan.reusable == null ||
-                      plan.reuseStamp == null ||
-                      !File(plan.reusable!.value).existsSync()))) {
-            blocked++;
-            continue;
-          }
-          db.execute(
-            '''
+                      [playlist, plan.folderKey, path.identity],
+                    )
+                    .isNotEmpty;
+            if (fileAlreadyReserved ||
+                folderAlreadyReserved ||
+                (plan.replacementStamp != null &&
+                    !File(plan.file!.value).existsSync()) ||
+                (plan.useReuse &&
+                    (plan.reusable == null ||
+                        plan.reuseStamp == null ||
+                        !File(plan.reusable!.value).existsSync()))) {
+              blocked++;
+              continue;
+            }
+            db.execute(
+              '''
           INSERT INTO jobs(youtube_id, playlist_id, position, output_profile,
             output_format, quality, destination, destination_key, status, created_at, updated_at)
           VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'queued', ?, ?)
           ''',
-            [
-              id,
-              playlist,
-              position,
-              output.identity,
-              output.profile.format,
-              output.profile.quality?.name ?? output.profile.bitrate,
-              path.value,
-              plan.destinationKey,
-              now,
-              now,
-            ],
-          );
-          db.execute(
-            '''
-          INSERT INTO planned_jobs(job_id,file_key,physical_file_key,folder_key,options,conflict,reuse_path,original_title)
-          VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+              [
+                id,
+                playlist,
+                position,
+                output.identity,
+                output.profile.format,
+                output.profile.quality?.name ?? output.profile.bitrate,
+                path.value,
+                plan.destinationKey,
+                now,
+                now,
+              ],
+            );
+            final jobId = db.lastInsertRowId;
+            db.execute(
+              '''
+          INSERT INTO planned_jobs(job_id,file_key,physical_file_key,folder_key,options,conflict,reuse_path,original_title,authorized_conversion)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
           ''',
-            [
-              db.lastInsertRowId,
-              plan.fileKey,
-              plan.physicalFileKey,
-              plan.folderKey,
-              jsonEncode({
-                ...output.toJson(),
-                'file': plan.file!.value,
-                'playlistFolderDecision': folderDecision.name,
-                'knownResolution': output.resolutionFor(plan.item.video),
-                if (plan.replacementStamp case final stamp?)
-                  'replacementObservation': artifactStampJson(stamp),
-                if (plan.useReuse && plan.reuseStamp != null)
-                  'reuseObservation': artifactStampJson(plan.reuseStamp!),
-              }),
-              plan.decision.choice == ConflictChoice.replace &&
-                      plan.replacementStamp == null
-                  ? ConflictChoice.none.name
-                  : plan.decision.choice.name,
-              plan.useReuse ? plan.reusable?.value : null,
-              plan.item.video.title ?? '',
-            ],
-          );
-          added++;
+              [
+                jobId,
+                plan.fileKey,
+                plan.physicalFileKey,
+                plan.folderKey,
+                jsonEncode({
+                  ...output.toJson(),
+                  'file': plan.file!.value,
+                  'playlistFolderDecision': folderDecision.name,
+                  'knownResolution': output.resolutionFor(plan.item.video),
+                  if (plan.replacementStamp case final stamp?)
+                    'replacementObservation': artifactStampJson(stamp),
+                  if (plan.useReuse && plan.reuseStamp != null)
+                    'reuseObservation': artifactStampJson(plan.reuseStamp!),
+                }),
+                plan.decision.choice == ConflictChoice.replace &&
+                        plan.replacementStamp == null
+                    ? ConflictChoice.none.name
+                    : plan.decision.choice.name,
+                plan.useReuse ? plan.reusable?.value : null,
+                plan.item.video.title ?? '',
+                request.fromWorkspace ? conversion : null,
+              ],
+            );
+            if (request.fromWorkspace) {
+              db.execute(
+                'UPDATE workspace_rows SET job_id=?,selected=0 WHERE id=?',
+                [jobId, rowId],
+              );
+            }
+            jobs[rowId] = jobId;
+            added++;
+          }
         }
-        return (added: added, ignored: ignored, blocked: blocked);
+        return (
+          summary: (added: added, ignored: ignored, blocked: blocked),
+          jobs: jobs,
+        );
       }),
     );
   }
@@ -388,7 +426,7 @@ final class SqliteCatalogRepository implements CatalogRepository {
 const _active =
     "'queued','querying','downloading','merging','converting','validating','paused','interrupted'";
 
-String _serialize(VideoMetadata data) => jsonEncode({
+String encodeCatalogMetadata(VideoMetadata data) => jsonEncode({
   'title': data.title,
   'channel': data.channel,
   'durationMs': data.durationMs,
@@ -409,7 +447,7 @@ String _serialize(VideoMetadata data) => jsonEncode({
   'automatic': data.automaticLanguages,
 });
 
-VideoMetadata _deserialize(String id, String text) {
+VideoMetadata decodeCatalogMetadata(String? id, String text) {
   final json = jsonDecode(text) as Map<String, dynamic>;
   final thumbnail = json['thumbnail'] as String?;
   return VideoMetadata(

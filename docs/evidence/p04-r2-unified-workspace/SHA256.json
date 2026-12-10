@@ -1,0 +1,36 @@
+{
+  "algorithm": "SHA-256",
+  "evidenceScope": "Git blob contents",
+  "evidence": [
+    {
+      "path": "ACCEPTANCE.md",
+      "bytes": 1498,
+      "sha256": "be71be1ab6fff66eae61a60c145f4997e3ada1c26421bd9b6f2a24e02ea480ac"
+    },
+    {
+      "path": "REPORT.md",
+      "bytes": 5035,
+      "sha256": "abd6ccd0efbf2d8552fcb9adcfe8df4608fbb5d51e8d0aee1d7ce4ab3086527c"
+    },
+    {
+      "path": "resultados.json",
+      "bytes": 4687,
+      "sha256": "44b321b95904b7e405ac73f91e680da808636604ab9906a2210ab3c665acacf2"
+    },
+    {
+      "path": "capturas/biblioteca-local.png",
+      "bytes": 41768,
+      "sha256": "9674906fe78ee3a7836d3e5cb96e403f54f1f042b62c2269f3a3230bffb00783"
+    },
+    {
+      "path": "capturas/inicio-confirmacao.png",
+      "bytes": 55423,
+      "sha256": "776abac92f9206b2a2dc7b7473640a0d59c20dbe6c452c4952627c54521452e5"
+    },
+    {
+      "path": "capturas/playlist-filtrada.png",
+      "bytes": 77837,
+      "sha256": "2b0e345db03ad195814915162733f158cb86d548d12d5bac8b7e82084ee3423e"
+    }
+  ]
+}

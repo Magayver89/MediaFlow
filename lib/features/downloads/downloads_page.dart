@@ -1,8 +1,25 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../domain/execution/execution.dart';
+import '../../core/database_startup.dart';
+import '../../data/sqlite/sqlite_download_library.dart';
+import '../../domain/persistence/download_library.dart';
+import '../../services/execution/windows_publication.dart';
 import 'execution_controller.dart';
+
+final downloadLibraryProvider = Provider<DownloadLibrary>(
+  (ref) =>
+      SqliteDownloadLibrary(ref.watch(infrastructureSettingsProvider).location),
+);
+final libraryEntriesProvider = FutureProvider.autoDispose((ref) {
+  ref.watch(executionTasksProvider);
+  return ref.watch(downloadLibraryProvider).entries();
+}, retry: (_, _) => null);
+final libraryFileStateProvider = FutureProvider.autoDispose
+    .family<LibraryFileState, LibraryFile>(
+      (ref, file) => inspectLibraryFile(file),
+      retry: (_, _) => null,
+    );
 
 class DownloadsPage extends ConsumerStatefulWidget {
   const DownloadsPage({super.key});
@@ -12,234 +29,237 @@ class DownloadsPage extends ConsumerStatefulWidget {
 }
 
 class _DownloadsPageState extends ConsumerState<DownloadsPage> {
-  final _selected = <int>{};
-  bool _keep = false;
-
-  Future<void> _start(List<int> ids, {int? retryAttempt}) async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(
-          retryAttempt == null ? 'Iniciar execução?' : 'Converter novamente?',
-        ),
-        content: Text(
-          retryAttempt != null
-              ? 'O MediaFlow verificará as origens preservadas e abrirá uma nova tentativa de conversão.'
-              : ids.length == 1
-              ? 'A tarefa selecionada será executada.'
-              : '${ids.length} tarefas serão executadas uma por vez.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Voltar'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(retryAttempt == null ? 'Iniciar' : 'Converter'),
-          ),
-        ],
-      ),
-    );
-    if (!mounted || ok != true) return;
-    setState(() => _selected.removeAll(ids));
-    await ref
-        .read(executionControllerProvider.notifier)
-        .start(ids, keepOriginal: _keep, retryAttempt: retryAttempt);
-  }
+  String _search = '';
+  String _format = '';
 
   @override
   Widget build(BuildContext context) {
-    final tasks = ref.watch(executionTasksProvider);
-    final run = ref.watch(executionControllerProvider);
-    final progress = run.progress;
-    final eligible =
-        tasks.value?.where((task) => task.runnable).map((task) => task.id) ??
-        const <int>[];
-    final selected = eligible.where(_selected.contains).toList();
+    final entries = ref.watch(libraryEntriesProvider);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          'Fila de downloads',
+          'Biblioteca de downloads',
           style: Theme.of(context).textTheme.titleLarge,
+        ),
+        const SizedBox(height: 8),
+        TextField(
+          decoration: const InputDecoration(
+            labelText: 'Pesquisar na biblioteca',
+            prefixIcon: Icon(Icons.search),
+          ),
+          onChanged: (value) =>
+              setState(() => _search = value.trim().toLowerCase()),
         ),
         const SizedBox(height: 8),
         Wrap(
           spacing: 8,
-          runSpacing: 8,
           children: [
-            FilledButton.icon(
-              onPressed: run.active || selected.isEmpty
-                  ? null
-                  : () => _start(selected),
-              icon: const Icon(Icons.play_arrow),
-              label: const Text('Iniciar seleção'),
-            ),
-            OutlinedButton(
-              onPressed:
-                  run.active && progress?.stage != ExecutionStage.publishing
-                  ? ref.read(executionControllerProvider.notifier).cancel
-                  : null,
-              child: const Text('Cancelar execução atual'),
+            for (final option in ['', 'mp4', 'mp3'])
+              ChoiceChip(
+                label: Text(
+                  option.isEmpty ? 'Todos os formatos' : option.toUpperCase(),
+                ),
+                selected: _format == option,
+                onSelected: (_) => setState(() => _format = option),
+              ),
+            IconButton(
+              tooltip: 'Atualizar biblioteca',
+              icon: const Icon(Icons.refresh),
+              onPressed: () {
+                ref.invalidate(libraryEntriesProvider);
+                ref.invalidate(libraryFileStateProvider);
+              },
             ),
           ],
         ),
-        CheckboxListTile(
-          contentPadding: EdgeInsets.zero,
-          controlAffinity: ListTileControlAffinity.leading,
-          title: const Text('Manter os arquivos de origem no staging'),
-          value: _keep,
-          onChanged: run.active
-              ? null
-              : (value) => setState(() => _keep = value == true),
-        ),
-        if (run.message != null)
-          Semantics(liveRegion: true, child: Text(run.message!)),
         const SizedBox(height: 8),
-        tasks.when(
-          skipLoadingOnRefresh: true,
-          loading: () => const LinearProgressIndicator(),
-          error: (_, _) =>
-              const Text('Não foi possível consultar as tarefas registradas.'),
-          data: (items) => items.isEmpty
-              ? const Text('Nenhuma tarefa registrada.')
-              : SizedBox(
-                  height: (items.length * 144.0).clamp(165.0, 550.0),
-                  child: ListView.builder(
-                    itemCount: items.length,
-                    itemBuilder: (context, index) {
-                      final task = items[index];
-                      final runningHere = progress?.jobId == task.id;
-                      return _tile(
-                        task,
-                        runningHere ? progress : null,
-                        run.active,
-                      );
-                    },
-                  ),
+        Expanded(
+          child: entries.when(
+            skipLoadingOnRefresh: true,
+            loading: () => const Center(child: CircularProgressIndicator()),
+            error: (_, _) =>
+                const Text('Não foi possível abrir a biblioteca local.'),
+            data: (entries) {
+              final shown = entries
+                  .where(
+                    (entry) =>
+                        (_format.isEmpty || entry.file.format == _format) &&
+                        (_search.isEmpty ||
+                            [
+                              entry.title,
+                              entry.channel,
+                              entry.playlist,
+                              entry.videoId,
+                            ].nonNulls.any(
+                              (value) => value.toLowerCase().contains(_search),
+                            )),
+                  )
+                  .toList();
+              if (shown.isEmpty) {
+                return Text(
+                  entries.isEmpty
+                      ? 'Nenhum arquivo publicado.'
+                      : 'Nenhum arquivo corresponde aos filtros.',
+                );
+              }
+              return ListView.builder(
+                itemCount: shown.length,
+                itemBuilder: (_, index) => _LibraryTile(
+                  key: ValueKey(shown[index].id),
+                  entry: shown[index],
                 ),
+              );
+            },
+          ),
         ),
       ],
     );
   }
+}
 
-  Widget _tile(ExecutionTask task, ExecutionProgress? progress, bool busy) {
-    var stage = progress?.stage ?? task.stage;
-    final orphan =
-        progress == null &&
-        {
-          ExecutionStage.querying,
-          ExecutionStage.downloading,
-          ExecutionStage.downloadingVideo,
-          ExecutionStage.downloadingAudio,
-          ExecutionStage.merging,
-          ExecutionStage.converting,
-          ExecutionStage.validating,
-          ExecutionStage.publishing,
-        }.contains(stage);
-    if (orphan) stage = ExecutionStage.blocked;
+class _LibraryTile extends ConsumerWidget {
+  const _LibraryTile({super.key, required this.entry});
+  final LibraryEntry entry;
+
+  Future<void> _open(
+    BuildContext context,
+    WidgetRef ref, {
+    bool folder = false,
+  }) async {
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final result = await inspectLibraryFile(
+        entry.file,
+        open: true,
+        folder: folder,
+      );
+      if (!context.mounted) return;
+      ref.invalidate(libraryFileStateProvider(entry.file));
+      if (result != LibraryFileState.available) {
+        messenger.showSnackBar(SnackBar(content: Text(result.label)));
+      }
+    } catch (_) {
+      if (context.mounted) {
+        messenger.showSnackBar(
+          const SnackBar(content: Text('O Windows não pôde abrir o caminho.')),
+        );
+      }
+    }
+  }
+
+  Future<void> _details(BuildContext context, WidgetRef ref) async {
+    final library = ref.read(downloadLibraryProvider);
+    await showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(entry.title),
+        content: SizedBox(
+          width: 540,
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SelectableText('ID YouTube: ${entry.videoId}'),
+                SelectableText(entry.file.path),
+                const SizedBox(height: 12),
+                const Text('Tentativas registradas'),
+                FutureBuilder(
+                  future: library.attempts(entry.jobId),
+                  builder: (context, snapshot) {
+                    if (snapshot.hasError) {
+                      return const Text('Falha ao consultar tentativas.');
+                    }
+                    final attempts = snapshot.data;
+                    if (attempts == null) {
+                      return const CircularProgressIndicator();
+                    }
+                    if (attempts.isEmpty) {
+                      return const Text('Nenhuma tentativa registrada.');
+                    }
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        for (final attempt in attempts)
+                          Text(
+                            [
+                              'Tentativa ${attempt.number}',
+                              _statusLabel(attempt.status),
+                              _date(context, attempt.startedAt),
+                              ?attempt.encoder,
+                            ].join(' · '),
+                          ),
+                      ],
+                    );
+                  },
+                ),
+              ],
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Fechar'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final status = ref.watch(libraryFileStateProvider(entry.file));
+    final state = status.value;
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(10),
+        padding: const EdgeInsets.all(12),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            CheckboxListTile(
-              contentPadding: EdgeInsets.zero,
-              controlAffinity: ListTileControlAffinity.leading,
-              value: _selected.contains(task.id),
-              onChanged: busy || !task.runnable
-                  ? null
-                  : (checked) => setState(() {
-                      if (checked == true) {
-                        _selected.add(task.id);
-                      } else {
-                        _selected.remove(task.id);
-                      }
-                    }),
-              title: Text(task.title),
-              subtitle: Text(
-                [
-                  task.profile,
-                  stage.label,
-                  if (task.height != null) '${task.height}p efetivos',
-                  if (task.bitrate != null) '${task.bitrate} kbps efetivos',
-                  if (task.subtitlesPending) 'Legendas pendentes para a P05',
-                ].join(' · '),
-              ),
+            Text(entry.title, style: Theme.of(context).textTheme.titleMedium),
+            Text(
+              [
+                ?entry.channel,
+                ?entry.playlist,
+                entry.file.format.toUpperCase(),
+                'Solicitada: ${_requested(entry.requested)}',
+                if (entry.height != null) '${entry.height}p efetivos',
+                if (entry.bitrate != null) '${entry.bitrate} kbps efetivos',
+                if (entry.durationMs != null) _duration(entry.durationMs!),
+                '${(entry.file.bytes / 1048576).toStringAsFixed(2)} MiB',
+                _date(context, entry.createdAt),
+              ].join(' · '),
             ),
-            if (task.plannedPath != null) SelectableText(task.plannedPath!),
-            if (task.publishedPath != null &&
-                task.publishedPath != task.plannedPath)
-              SelectableText(task.publishedPath!),
-            if (task.publishedPath != null) const Text('Arquivo publicado'),
-            if (progress != null) ...[
-              LinearProgressIndicator(
-                value: progress.stage == ExecutionStage.done
-                    ? 1
-                    : progress.fraction,
-              ),
-              Text(
-                [
-                  if (progress.fraction != null)
-                    '${(progress.fraction! * 100).floor()}% da etapa',
-                  if (progress.bytes != null) _bytes(progress.bytes!),
-                  if (progress.total != null) 'de ${_bytes(progress.total!)}',
-                  if (progress.speed != null)
-                    '${_bytes(progress.speed!.round())}/s',
-                  if (progress.secondsRemaining != null)
-                    'ETA ${progress.secondsRemaining}s',
-                ].join(' · '),
-              ),
-              if (progress.conversion case final conversion?)
-                Text(
-                  [
-                    conversion.encoder == 'copy'
-                        ? 'Remux de vídeo'
-                        : conversion.encoder,
-                    ?conversion.gpu,
-                    if (conversion.profile != null) conversion.profile!.label,
-                    if (conversion.fps != null)
-                      '${conversion.fps!.toStringAsFixed(1)} FPS',
-                    if (conversion.speed != null)
-                      '${conversion.speed!.toStringAsFixed(2)}×',
-                    '${conversion.elapsedSeconds}s decorridos',
-                    if (conversion.etaSeconds != null)
-                      '${conversion.etaSeconds}s restantes',
-                  ].join(' · '),
+            SelectableText(entry.file.path),
+            Text(
+              state?.label ??
+                  (status.hasError
+                      ? LibraryFileState.unknown.label
+                      : 'Verificando arquivo…'),
+            ),
+            Wrap(
+              spacing: 8,
+              children: [
+                TextButton(
+                  onPressed: () => _details(context, ref),
+                  child: const Text('Detalhes'),
                 ),
-            ],
-            if (orphan)
-              const Text(
-                'A tarefa está ativa em outra instância ou precisa de revisão.',
-              ),
-            if (progress == null && task.issue != null)
-              Text([task.issue!.label, ?task.detail].join(' · ')),
-            if (progress == null)
-              for (final warning in task.warnings) Text(warning),
-            if (progress == null &&
-                (orphan || task.issue != null) &&
-                task.stagingPath != null)
-              SelectableText('Pasta da tentativa: ${task.stagingPath}'),
-            if (task.runnable)
-              Align(
-                alignment: Alignment.centerLeft,
-                child: TextButton(
-                  onPressed: busy ? null : () => _start([task.id]),
-                  child: const Text('Iniciar tarefa'),
+                TextButton(
+                  onPressed: state == LibraryFileState.available
+                      ? () => _open(context, ref)
+                      : null,
+                  child: const Text('Abrir arquivo'),
                 ),
-              ),
-            if (task.retryAttempt case final attempt? when progress == null)
-              Align(
-                alignment: Alignment.centerLeft,
-                child: TextButton(
-                  onPressed: busy
-                      ? null
-                      : () => _start([task.id], retryAttempt: attempt),
-                  child: const Text('Tentar converter novamente'),
+                TextButton(
+                  onPressed: state == LibraryFileState.available
+                      ? () => _open(context, ref, folder: true)
+                      : null,
+                  child: const Text('Abrir pasta'),
                 ),
-              ),
+              ],
+            ),
           ],
         ),
       ),
@@ -247,4 +267,29 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
   }
 }
 
-String _bytes(int value) => '${(value / 1048576).toStringAsFixed(1)} MiB';
+String _duration(int ms) {
+  final seconds = ms ~/ 1000;
+  return '${seconds ~/ 60}:${(seconds % 60).toString().padLeft(2, '0')}';
+}
+
+String _requested(String value) => switch (value) {
+  'original' => 'Original',
+  'high' => 'Alta',
+  'medium' => 'Média',
+  'low' => 'Baixa',
+  _ => '$value kbps',
+};
+
+String _statusLabel(String value) => switch (value) {
+  'downloading' => 'Em execução',
+  'succeeded' => 'Concluída',
+  'failed' => 'Falhou',
+  'cancelled' => 'Cancelada',
+  'unavailable' => 'Indisponível',
+  'interrupted' => 'Interrompida',
+  _ => 'Estado desconhecido',
+};
+
+String _date(BuildContext context, int timestamp) => MaterialLocalizations.of(
+  context,
+).formatCompactDate(DateTime.fromMillisecondsSinceEpoch(timestamp));

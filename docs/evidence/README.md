@@ -8,5 +8,6 @@
 - [P04 — Download, conversão e publicação em NTFS](p04-download-and-conversion/REPORT.md)
 - [P04-R1 — Reprocessamento e segurança de publicação](p04-r1-review/REPORT.md)
 - [P04-R2 — Avaliação de desempenho e aceleração H.264](p04-r2-performance/REPORT.md)
+- [P04-R2 — Área de trabalho unificada](p04-r2-unified-workspace/REPORT.md)
 
 Registrar resultados sanitizados por fase, sem cookies, credenciais, mídias ou dados pessoais.

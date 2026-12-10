@@ -44,7 +44,15 @@ void main() {
     library = SqliteCatalogRepository(database);
     repository = SqliteExecutionRepository(database);
     runner = FixtureMediaRunner();
-    final settings = FixtureEngineSettings();
+    final engineDirectory = await Directory(
+      p.join(scratch.path, 'engines'),
+    ).create();
+    for (final tool in ['ffmpeg.exe', 'ffprobe.exe']) {
+      await File(
+        p.join(engineDirectory.path, tool),
+      ).writeAsString('motor simulado');
+    }
+    final settings = FixtureEngineSettings(directory: engineDirectory.path);
     final engines = EngineManager(runner, FixtureEngineFiles());
     pipeline = ExecutionPipeline(
       repository,
@@ -61,6 +69,7 @@ void main() {
             driver: 'fixture',
             kind: 'Dedicada',
             pciModel: null,
+            hardwareId: 'PCI:fixture',
           ),
         ],
       ),
@@ -71,6 +80,56 @@ void main() {
       LocalMediaValidation(settings, engines, runner),
     );
   });
+
+  test(
+    'reutiliza a sonda e invalida quando driver, perfil ou motor mudam',
+    () async {
+      var driver = 'fixture-1';
+      runner.hardwareListed = true;
+      final diagnostics = EncoderDiagnostics(
+        runner,
+        inventory: (_) async => [
+          (
+            vendor: '10de',
+            model: 'GPU de teste',
+            driver: driver,
+            kind: 'Dedicada',
+            pciModel: null,
+            hardwareId: 'PCI:fixture',
+          ),
+        ],
+      );
+      final ffmpeg = WindowsPath.parse(
+        p.join(scratch.path, 'engines', 'ffmpeg.exe'),
+      );
+      final ffprobe = WindowsPath.parse(
+        p.join(scratch.path, 'engines', 'ffprobe.exe'),
+      );
+      Future<void> probe(PerformanceProfile profile) async {
+        await diagnostics.forConversion(
+          ffmpeg,
+          ffprobe,
+          ProcessCancellation(),
+          profile: profile,
+          width: 640,
+          height: 360,
+        );
+      }
+
+      int diagnosticsCalls() => runner.requests
+          .where((r) => r.arguments.contains('-encoders'))
+          .length;
+      await probe(PerformanceProfile.balanced);
+      await probe(PerformanceProfile.balanced);
+      expect(diagnosticsCalls(), 1);
+      driver = 'fixture-2';
+      await probe(PerformanceProfile.balanced);
+      await probe(PerformanceProfile.fast);
+      await File(ffprobe.value).writeAsString('outro motor simulado');
+      await probe(PerformanceProfile.fast);
+      expect(diagnosticsCalls(), 4);
+    },
+  );
 
   Future<int> plan(
     String id,
@@ -607,7 +666,7 @@ void main() {
     expect(await repository.claim(1), isNull);
     final current = MediaDatabase.open(File(database));
     addTearDown(current.close);
-    expect(current.versions.schemaVersion, 6);
+    expect(current.versions.schemaVersion, 7);
     expect(
       current.connection.select('SELECT status FROM jobs').single['status'],
       'queued',
@@ -726,7 +785,7 @@ void main() {
 
       final opened = MediaDatabase.open(File(database));
       addTearDown(opened.close);
-      expect(opened.versions.schemaVersion, 6);
+      expect(opened.versions.schemaVersion, 7);
       expect(
         opened.connection.select(
           'SELECT * FROM schema_migrations WHERE version <= 4 ORDER BY version',
@@ -743,6 +802,15 @@ void main() {
           );
           expect(
             rows.map((row) => Map.of(row)..remove('conversion_preferences')),
+            original,
+          );
+        } else if (table == 'planned_jobs') {
+          expect(
+            rows.every((row) => row['authorized_conversion'] == null),
+            isTrue,
+          );
+          expect(
+            rows.map((row) => Map.of(row)..remove('authorized_conversion')),
             original,
           );
         } else {

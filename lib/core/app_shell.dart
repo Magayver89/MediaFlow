@@ -1,31 +1,17 @@
 import 'package:flutter/material.dart';
 
 import '../features/downloads/downloads_page.dart';
-import '../features/history/history_page.dart';
 import '../features/home/home_page.dart';
-import '../features/playlists/playlists_page.dart';
 import '../features/settings/settings_page.dart';
 import '../widgets/brand_mark.dart';
 
 enum _Section {
   home('Início', Icons.home_outlined, Icons.home_rounded, HomePage()),
-  playlists(
-    'Playlists',
-    Icons.playlist_play_outlined,
-    Icons.playlist_play_rounded,
-    PlaylistsPage(),
-  ),
   downloads(
     'Downloads',
     Icons.file_download_outlined,
     Icons.file_download_rounded,
     DownloadsPage(),
-  ),
-  history(
-    'Histórico',
-    Icons.history_outlined,
-    Icons.history_rounded,
-    HistoryPage(),
   ),
   settings(
     'Configurações',
@@ -61,9 +47,19 @@ class _AppShellState extends State<AppShell> {
         final width = constraints.maxWidth;
         final expanded =
             width >= 960 && MediaQuery.textScalerOf(context).scale(16) < 24;
-        final page = _SectionContent(
-          key: ValueKey(_section),
-          section: _section,
+        final page = Stack(
+          fit: StackFit.expand,
+          children: [
+            Offstage(
+              offstage: _section != _Section.home,
+              child: TickerMode(
+                enabled: _section == _Section.home,
+                child: const _SectionContent(section: _Section.home),
+              ),
+            ),
+            if (_section != _Section.home)
+              _SectionContent(key: ValueKey(_section), section: _section),
+          ],
         );
 
         if (width < 600) {
@@ -106,7 +102,7 @@ class _AppShellState extends State<AppShell> {
               NavigationRail(
                 extended: expanded,
                 minWidth: 80,
-                minExtendedWidth: 240,
+                minExtendedWidth: 190,
                 scrollable: true,
                 labelType: NavigationRailLabelType.none,
                 selectedIndex: _section.index,
@@ -202,7 +198,28 @@ class _SectionContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final margin = MediaQuery.sizeOf(context).width < 600 ? 20.0 : 40.0;
+    final size = MediaQuery.sizeOf(context);
+    final margin = size.width < 600 || size.height < 620 ? 12.0 : 24.0;
+    final title = Semantics(
+      headingLevel: 1,
+      child: Text(
+        section.label,
+        style: Theme.of(context).textTheme.headlineMedium,
+      ),
+    );
+    if (section != _Section.settings) {
+      return Padding(
+        padding: EdgeInsets.all(margin),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            title,
+            const SizedBox(height: 8),
+            Expanded(child: section.page),
+          ],
+        ),
+      );
+    }
     return SingleChildScrollView(
       padding: EdgeInsets.fromLTRB(margin, margin, margin, 32),
       child: Center(
@@ -210,17 +227,7 @@ class _SectionContent extends StatelessWidget {
           constraints: const BoxConstraints(maxWidth: 1040),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Semantics(
-                headingLevel: 1,
-                child: Text(
-                  section.label,
-                  style: Theme.of(context).textTheme.headlineMedium,
-                ),
-              ),
-              const SizedBox(height: 24),
-              section.page,
-            ],
+            children: [title, const SizedBox(height: 24), section.page],
           ),
         ),
       ),

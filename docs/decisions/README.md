@@ -6,3 +6,4 @@ Registrar ADRs conforme escolhas de dependências, schema, cancelamento de proce
 - [0007 — Execução sequencial e publicação em NTFS](0007-p04-execution-and-publication.md)
 - [0008 — Origens preservadas e interrupções de publicação](0008-p04-r1-source-provenance.md)
 - [0009 — Seleção e validação de encoder H.264](0009-p04-r2-encoder-selection.md)
+- [0010 — Lista de trabalho e biblioteca da P04-R2](0010-p04-r2-unified-workspace.md)

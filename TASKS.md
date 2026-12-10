@@ -51,16 +51,18 @@ Consulte o [aceite da P01-R1](docs/evidence/p01-r1-native-validation/ACCEPTANCE.
 - [x] P04-R2 — Seleção de encoder, perfis, configurações SQLite, progresso e fallback auditável.
 - [x] P04-R2 — Medir conversões e o pipeline com mídia sintética. [Resultados](docs/evidence/p04-r2-performance/REPORT.md)
 - [x] P04-R2 — Validar a candidata de desempenho no CI Windows x64 e conferir o pacote publicado. [Manifesto](docs/evidence/p04-r2-performance/SHA256.json)
-- [ ] P04-R2 — Integrar a especificação separada de unificação da tela inicial.
+- [x] P04-R2 — Reunir consultas, opções, conflitos, autorização e progresso no Início.
+- [x] P04-R2 — Persistir a lista de trabalho, integrar tarefas legadas e apresentar biblioteca com integridade verificada.
+- [ ] P04-R2 — Homologar manualmente a candidata unificada com o proprietário.
 
-**P04-R2 BLOCKED.** A candidata de desempenho foi validada no Windows x64. A unificação da tela inicial aguarda a especificação separada.
+A especificação de unificação foi recebida com autorização do proprietário. [Evidências da área de trabalho unificada](docs/evidence/p04-r2-unified-workspace/REPORT.md)
 
 - [ ] P05-T01 Legendas oficiais/automáticas, idioma, SRT/VTT, faixa MP4, download posterior.
   - Persistir legendas independentemente da existência de MP4 ou MP3.
 - [ ] P05-T02 Fila, limites configuráveis, progresso, pausa/cancelamento/retomada/retry.
   - Assumir propriedade exclusiva da fila antes da recuperação e reconciliar os registros do banco com os arquivos físicos.
   - Aplicar alterações de esquema por migrações adicionais versionadas, preservando os dados e a migração inicial.
-- [ ] P05-T03 Histórico, abrir arquivo/pasta, recuperação após fechamento.
+- [ ] P05-T03 Histórico avançado e recuperação após fechamento. A biblioteca básica e a abertura verificada de arquivos e pastas fazem parte da P04-R2.
 - [ ] P06-T01 Modos de autenticação exclusivos e teste explícito; nenhum segredo em logs/DB.
 - [ ] P06-T02 Classificar falhas e pausas globais, retry transitório, logs exportáveis.
 - [ ] P06-T03 Atualizador de motores e app com integridade, teste e rollback.

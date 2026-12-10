@@ -7,6 +7,7 @@ import '../../domain/execution/execution.dart';
 import '../../services/engines/engine_manager.dart';
 import '../../services/engines/windows_engine_files.dart';
 import '../../services/execution/execution_pipeline.dart';
+import '../../services/execution/encoder_diagnostics.dart';
 import '../../services/process/process_runner.dart';
 import '../../services/process/windows_process_runner.dart';
 import '../catalog/catalog_providers.dart';
@@ -31,6 +32,8 @@ final executionServiceProvider = Provider<ExecutionService>((ref) {
     EngineManager(runner, const WindowsEngineFiles()),
     runner,
     p.windows.join(p.windows.dirname(settings.location), 'execution.lock'),
+    encoderDiagnostics: EncoderDiagnostics(runner),
+    loadConversion: settings.loadConversion,
   );
 });
 
@@ -38,6 +41,7 @@ typedef ExecutionView = ({
   bool active,
   ExecutionProgress? progress,
   String? message,
+  Set<int> authorized,
 });
 
 final executionControllerProvider =
@@ -51,7 +55,7 @@ class ExecutionController extends Notifier<ExecutionView> {
   @override
   ExecutionView build() {
     ref.onDispose(() => _cancellation?.cancel());
-    return (active: false, progress: null, message: null);
+    return (active: false, progress: null, message: null, authorized: const {});
   }
 
   Future<void> start(
@@ -60,21 +64,32 @@ class ExecutionController extends Notifier<ExecutionView> {
     int? retryAttempt,
   }) async {
     if (state.active || selected.isEmpty) return;
+    final authorized = Set<int>.unmodifiable(selected);
     final cancellation = ProcessCancellation();
     _cancellation = cancellation;
-    state = (active: true, progress: null, message: null);
+    state = (
+      active: true,
+      progress: null,
+      message: null,
+      authorized: authorized,
+    );
     String message;
     try {
       final tasks = await ref
           .read(executionServiceProvider)
           .run(
-            selected,
+            authorized.toList(growable: false),
             cancellation,
             keepOriginal: keepOriginal,
             retryAttempt: retryAttempt,
             onProgress: (progress) {
               if (ref.mounted) {
-                state = (active: true, progress: progress, message: null);
+                state = (
+                  active: true,
+                  progress: progress,
+                  message: null,
+                  authorized: authorized,
+                );
               }
             },
             onChange: () {
@@ -108,7 +123,12 @@ class ExecutionController extends Notifier<ExecutionView> {
     }
     if (!ref.mounted) return;
     _cancellation = null;
-    state = (active: false, progress: null, message: message);
+    state = (
+      active: false,
+      progress: null,
+      message: message,
+      authorized: const {},
+    );
     _refresh();
   }
 

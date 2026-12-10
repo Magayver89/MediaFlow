@@ -2,12 +2,19 @@
 Status: escopo aprovado; detalhes técnicos sujeitos à validação. Data: 06/12/2026 (Brasil).
 
 ## R01 — Plataforma e UX
-Windows x64, Flutter Desktop/Dart, pt-BR, Material 3, tema claro/escuro/sistema. Navegação: Início, Playlists, Downloads, Histórico, Configurações. Identidade aprovada em docs/identity/IDENTITY.md. Aplicativo gratuito sem anúncios/assinatura; distribuição portátil e instalador. Sem servidor obrigatório.
+Windows x64, Flutter Desktop/Dart, pt-BR, Material 3, tema claro/escuro/sistema. A navegação principal tem três seções. Início reúne consultas, seleção e execução. Downloads reúne biblioteca local e histórico básico. Configurações mantém aparência, caminhos e diagnóstico. Identidade aprovada em docs/identity/IDENTITY.md. Aplicativo gratuito sem anúncios/assinatura; distribuição portátil e instalador. Sem servidor obrigatório.
 
 ## R02 — Entrada e consulta
 Colar um ou vários links YouTube, detectar links copiados mediante configuração de monitoramento da área de transferência, sem enviar conteúdo não relacionado. Consultar título, canal, miniatura, duração e formatos quando disponíveis. Distinguir vídeo individual, playlist e link com vídeo + playlist (oferecer escolha). Nenhum download antes de confirmação. Mostrar metadados ausentes explicitamente.
 
-## R03 — Playlists
+## R03 — Lista de trabalho, vídeos e playlists
+
+A área Início acumula vídeos individuais e itens de várias playlists, com identificadores próprios. Cada item conserva origem, posição, seleção e preferências. A pasta de cada playlist e o destino individual podem ser editados. Repetir uma consulta atualiza os metadados sem duplicar a mesma origem e posição. Outra saída pode ser criada para o mesmo vídeo quando o perfil ou destino é distinto. A lista é restaurada pelo SQLite e continua disponível para novas consultas durante a execução.
+
+O botão **Iniciar download** abre uma prévia única para confirmar a execução sequencial. Conflitos de pasta e de arquivo são avaliados no conjunto selecionado. A execução recebe somente os IDs criados ou selecionados e autorizados na confirmação. As tarefas registradas anteriormente ficam disponíveis para autorização explícita. Publicações incertas ficam pendentes de reconciliação.
+
+Itens concluídos permanecem visíveis e desmarcados. A limpeza remove itens de trabalho elegíveis e mantém arquivos, histórico, evidência de integridade e tentativas. Itens ativos, autorizados ou pendentes de reconciliação ficam visíveis.
+
 Consultar itens antes do download; exibir título, posição original, duração/miniatura quando disponível e estado. Seleção individual, marcar/desmarcar todos, inverter, pesquisar e selecionar somente novos. Manter seleção ao filtrar. Permitir qualidade e legendas por item além da configuração global. Criar pasta com título original da playlist ao iniciar os selecionados; nome editável quando necessário. Preservar posição internamente, nunca no nome. Itens privados/excluídos/indisponíveis não impedem os demais, salvo bloqueio global de acesso.
 
 ## R04 — Vídeo
@@ -31,6 +38,8 @@ Guardar youtube_id (não no nome do arquivo), playlist_id, título, posição, f
 
 ## R09 — Fila e execução
 Fila persistente com progresso individual e geral, velocidade, ETA quando conhecido, fases de consulta, download, unificação, conversão, validação, sucesso, erro, cancelamento, indisponível e pausa. Downloads simultâneos configuráveis 1–5 (padrão 1); conversões simultâneas configuráveis (padrão 1). Pausar fila, cancelar item ou lote, repetir item com erro, retomar quando suportado. Se aplicativo encerrar, persistir fila e reconciliar tarefas interrompidas no próximo início. Erro isolado não impede demais; bloqueios globais pausam fila. Notificar término e permitir minimizar na bandeja. Abrir arquivo/pasta, histórico, pesquisar e filtrar.
+
+**Biblioteca Downloads na P04-R2.** Pesquisa, filtro de formato, detalhes de YouTube e tentativas usam exclusivamente registros locais. Para apresentar um arquivo como disponível, o aplicativo confere presença, identidade física, tamanho e SHA-256. Arquivos ausentes, alterados, substituídos ou com identidade desconhecida recebem estados distintos. A abertura de arquivo ou pasta é entregue ao Windows após nova verificação.
 
 ## R10 — Autenticação e acesso
 Padrão sem autenticação. Modos mutuamente exclusivos: sem autenticação, navegador/perfil explicitamente autorizado, arquivo cookies.txt fornecido pelo usuário. Não pedir senha Google; não misturar parâmetros nem armazenar conteúdo de cookies no SQLite/logs. Configurar/testar acesso de forma explícita; mostrar limitações dos navegadores. Erros de sessão expirada ou verificação de robô pausam fila sem retry automático; orientar acesso oficial e só retomar por ação do usuário se permitido. Não contornar CAPTCHA, restrições ou proteções de navegador. HTTP 429 pausa solicitações; respeitar limites. Informar riscos de uso de conta. Uso somente para conteúdo autorizado.

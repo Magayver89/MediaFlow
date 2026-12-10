@@ -1,0 +1,46 @@
+enum LibraryFileState {
+  available('Disponível'),
+  missing('Ausente'),
+  changed('Alterado'),
+  replaced('Substituído'),
+  unknown('Identidade desconhecida');
+
+  const LibraryFileState(this.label);
+  final String label;
+}
+
+typedef LibraryFile = ({
+  String path,
+  String format,
+  int bytes,
+  String? physicalKey,
+  String? sha256,
+  bool superseded,
+});
+
+typedef LibraryEntry = ({
+  int id,
+  int jobId,
+  String videoId,
+  String title,
+  String? channel,
+  String? playlist,
+  String requested,
+  int? durationMs,
+  int? height,
+  int? bitrate,
+  int createdAt,
+  LibraryFile file,
+});
+
+typedef LibraryAttempt = ({
+  int number,
+  String status,
+  int startedAt,
+  String? encoder,
+});
+
+abstract interface class DownloadLibrary {
+  Future<List<LibraryEntry>> entries();
+  Future<List<LibraryAttempt>> attempts(int jobId);
+}

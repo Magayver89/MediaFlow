@@ -8,6 +8,7 @@ import '../../domain/catalog/artifact_validation.dart';
 import '../../domain/execution/conversion_preferences.dart';
 import '../../domain/execution/execution.dart';
 import '../catalog/local_media_validation.dart';
+import '../catalog/windows_planning_paths.dart';
 import '../process/process_runner.dart';
 import 'encoder_selection.dart';
 import 'external_media.dart';
@@ -21,7 +22,7 @@ final class EncoderDiagnostics {
   final GraphicsInventory? _inventory;
   final _tested =
       <
-        (String, String, PerformanceProfile, int, int),
+        (String, String, String, PerformanceProfile, int, int),
         ({List<EncoderProbe> encoders, DateTime expires})
       >{};
 
@@ -38,34 +39,51 @@ final class EncoderDiagnostics {
     }
     Future<String> fingerprint(WindowsPath engine) async {
       final data = await File(engine.value).stat();
-      return '${engine.identity}:${data.size}:${data.modified.microsecondsSinceEpoch}';
+      final identity = await physicalFileIdentity(engine);
+      return '${engine.identity}:$identity:${data.size}:${data.modified.microsecondsSinceEpoch}';
     }
 
+    final inventory = await (_inventory ?? _windowsInventory)(signal);
+    final adapters =
+        inventory == null ||
+            inventory.any((gpu) => gpu.driver == null || gpu.hardwareId == null)
+        ? null
+        : jsonEncode([
+            for (final gpu in inventory)
+              [gpu.vendor, gpu.model, gpu.driver, gpu.hardwareId],
+          ]);
     final key = (
       await fingerprint(ffmpeg),
       await fingerprint(ffprobe),
+      adapters ?? '',
       profile,
       width,
       height,
     );
     final cached = _tested[key];
-    if (cached != null && cached.expires.isAfter(DateTime.now())) {
+    if (adapters != null &&
+        cached != null &&
+        cached.expires.isAfter(DateTime.now())) {
       return cached.encoders;
     }
-    final report = await inspect(
+    final report = await _inspect(
       ffmpeg,
       ffprobe,
       signal,
+      inventory,
       profile: profile,
       width: width,
       height: height,
       includeCpu: false,
     );
-    if (_tested.length >= 12) _tested.remove(_tested.keys.first);
-    _tested[key] = (
-      encoders: report.encoders,
-      expires: DateTime.now().add(const Duration(minutes: 10)),
-    );
+    if (adapters != null &&
+        !report.encoders.any((probe) => probe.status == EncoderStatus.failed)) {
+      if (_tested.length >= 12) _tested.remove(_tested.keys.first);
+      _tested[key] = (
+        encoders: report.encoders,
+        expires: DateTime.now().add(const Duration(minutes: 10)),
+      );
+    }
     return report.encoders;
   }
 
@@ -116,9 +134,28 @@ final class EncoderDiagnostics {
     int width = 1280,
     int height = 720,
     bool includeCpu = true,
+  }) async => _inspect(
+    ffmpeg,
+    ffprobe,
+    signal,
+    await (_inventory ?? _windowsInventory)(signal),
+    profile: profile,
+    width: width,
+    height: height,
+    includeCpu: includeCpu,
+  );
+
+  Future<EncoderReport> _inspect(
+    WindowsPath ffmpeg,
+    WindowsPath ffprobe,
+    ProcessCancellation signal,
+    List<GraphicsAdapter>? inventory, {
+    required PerformanceProfile profile,
+    required int width,
+    required int height,
+    required bool includeCpu,
   }) async {
     final listed = await _run(ffmpeg, ['-hide_banner', '-encoders'], signal);
-    final inventory = await (_inventory ?? _windowsInventory)(signal);
     final adapters = inventory ?? const <GraphicsAdapter>[];
     final folder = await Directory.systemTemp.createTemp('mediaflow-encoders-');
     try {
@@ -436,5 +473,6 @@ GraphicsAdapter _adapter(String model, String? driver, String? hardwareId) {
     vendor: vendor,
     kind: kind,
     pciModel: id?[2]?.toLowerCase(),
+    hardwareId: hardwareId,
   );
 }

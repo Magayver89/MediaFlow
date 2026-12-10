@@ -1,0 +1,464 @@
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mediaflow/core/windows_path.dart';
+import 'package:mediaflow/data/sqlite/media_database.dart';
+import 'package:mediaflow/data/sqlite/schema.dart';
+import 'package:mediaflow/data/sqlite/sqlite_catalog_repository.dart';
+import 'package:mediaflow/data/sqlite/sqlite_download_library.dart';
+import 'package:mediaflow/data/sqlite/sqlite_execution_repository.dart';
+import 'package:mediaflow/data/sqlite/sqlite_workspace_repository.dart';
+import 'package:mediaflow/domain/catalog/catalog_repository.dart';
+import 'package:mediaflow/domain/catalog/metadata.dart';
+import 'package:mediaflow/domain/catalog/planning.dart';
+import 'package:mediaflow/domain/execution/conversion_preferences.dart';
+import 'package:mediaflow/domain/persistence/download_library.dart';
+import 'package:mediaflow/domain/persistence/job_repository.dart';
+import 'package:mediaflow/services/catalog/artifact_observation.dart';
+import 'package:mediaflow/services/catalog/download_planner.dart';
+import 'package:mediaflow/services/catalog/local_media_validation.dart';
+import 'package:mediaflow/services/catalog/windows_planning_paths.dart';
+import 'package:mediaflow/services/execution/windows_publication.dart';
+import 'package:path/path.dart' as p;
+
+const standalone = CatalogResult([
+  (
+    position: 1,
+    video: VideoMetadata(
+      id: 'aBcDeFg1234',
+      title: 'Vídeo individual',
+      channel: 'Canal A',
+    ),
+  ),
+]);
+
+CatalogResult playlist(
+  String id,
+  String title, {
+  String video = 'aBcDeFg1234',
+  String name = 'Vídeo individual',
+}) => CatalogResult(
+  [(position: 1, video: VideoMetadata(id: video, title: name))],
+  playlistId: id,
+  title: title,
+);
+
+void main() {
+  late Directory root;
+  late File file;
+  late SqliteCatalogRepository catalog;
+  late SqliteWorkspaceRepository workspace;
+  late DownloadPlanner planner;
+
+  setUp(() async {
+    root = await Directory.systemTemp.createTemp('mediaflow-workspace-');
+    file = File(p.join(root.path, 'workspace.db'));
+    catalog = SqliteCatalogRepository(file.path);
+    workspace = SqliteWorkspaceRepository(file.path);
+    planner = DownloadPlanner(catalog, const _Paths(), const _Validator());
+  });
+  tearDown(() async => root.delete(recursive: true));
+
+  Future<int> append(CatalogResult result) async =>
+      workspace.append(await catalog.saveMetadata(result));
+
+  test(
+    'acumula vídeo e duas playlists com posição 1 e restaura escolhas independentes',
+    () async {
+      expect(await append(standalone), 1);
+      expect(await append(playlist('PL-one', 'Pasta A')), 1);
+      var snapshot = await workspace.load();
+      final first = snapshot.rows[0];
+      final second = snapshot.rows[1];
+      final audio = OutputOptions(
+        profile: OutputProfile.audio(192),
+        subtitles: true,
+        language: 'pt-BR',
+      );
+      await workspace.saveSettings((
+        destination: r'C:\Global',
+        output: OutputOptions(
+          profile: const OutputProfile.video(VideoQuality.medium),
+        ),
+        keepOriginal: true,
+      ));
+      await workspace.edit(
+        first.id,
+        output: audio,
+        destination: r'C:\Individual',
+        decision: (choice: ConflictChoice.rename, name: 'Edição autorizada'),
+        reuse: true,
+      );
+      await workspace.saveFolder('PL-one', (
+        destination: r'D:\Raiz A',
+        name: 'Nome A',
+        decision: ConflictChoice.replace,
+      ));
+      await workspace.select({first.id, second.id});
+
+      expect(await append(playlist('PL-two', 'Pasta B')), 1);
+      expect(await append(playlist('PL-one', 'Pasta A')), 0);
+      expect(await append(standalone), 0);
+      snapshot = await SqliteWorkspaceRepository(file.path).load();
+      expect(snapshot.rows.map((row) => row.position), [1, 1, 1]);
+      expect(snapshot.rows.map((row) => row.id).toSet(), hasLength(3));
+      expect(snapshot.rows.where((row) => row.selected).map((row) => row.id), [
+        first.id,
+        second.id,
+      ]);
+      expect(snapshot.rows.first.output!.toJson(), audio.toJson());
+      expect(snapshot.rows.first.decision?.name, 'Edição autorizada');
+      expect(snapshot.rows.first.reuse, isTrue);
+      expect(snapshot.settings.output.profile.quality, VideoQuality.medium);
+      expect(snapshot.settings.keepOriginal, isTrue);
+
+      final requests = snapshot.requests(defaultDestination: '', all: true);
+      expect(requests.map((request) => request.destination.value), [
+        r'C:\Individual',
+        r'D:\Raiz A',
+        r'C:\Global',
+      ]);
+      expect(requests.map((request) => request.folderName), [
+        null,
+        'Nome A',
+        null,
+      ]);
+      expect(requests.map((request) => request.catalog.title), [
+        null,
+        'Pasta A',
+        'Pasta B',
+      ]);
+      expect(await catalog.queued(), isEmpty);
+      await workspace.duplicate(first.id);
+      expect((await workspace.load()).rows, hasLength(4));
+      expect(await append(standalone), 0);
+      expect((await workspace.load()).rows.last.selected, isFalse);
+    },
+  );
+
+  test(
+    'confere colisões globais e só retorna os IDs revisados e autorizados',
+    () async {
+      await append(playlist('PL-one', 'Pasta A', name: 'Título compartilhado'));
+      await append(
+        playlist(
+          'PL-two',
+          'Pasta B',
+          video: 'aBcDeFg1235',
+          name: 'Título compartilhado',
+        ),
+      );
+      final rows = (await workspace.load()).rows;
+      await workspace.select(rows.map((row) => row.id).toSet());
+      await workspace.saveFolder('PL-one', (
+        destination: null,
+        name: 'Mesmo nome',
+        decision: ConflictChoice.none,
+      ));
+      await workspace.saveFolder('PL-two', (
+        destination: null,
+        name: 'Mesmo nome',
+        decision: ConflictChoice.none,
+      ));
+      Future<List<ReviewedGroup>> preview() async => planner.previewBatch(
+        (await workspace.load()).requests(defaultDestination: r'C:\Raiz'),
+      );
+
+      var previewed = await preview();
+      expect(
+        previewed.expand((group) => group.plans).map((plan) => plan.state),
+        [PlanState.conflict, PlanState.conflict],
+      );
+      expect((await planner.confirmBatch(previewed)).jobs, isEmpty);
+      expect(await catalog.queued(), isEmpty);
+
+      await workspace.edit(
+        rows[1].id,
+        output: null,
+        destination: r'C:\Novo',
+        decision: null,
+        reuse: false,
+      );
+      previewed = await preview();
+      expect(
+        previewed.expand((group) => group.plans).map((plan) => plan.state),
+        [PlanState.fresh, PlanState.fresh],
+      );
+      final first = await planner.confirmBatch([previewed.first]);
+      expect(first.jobs.keys.single, rows.first.id);
+      expect(first.summary.added, 1);
+      expect((await catalog.queued()).map((job) => job.id), first.jobs.values);
+      final remaining = await workspace.load();
+      expect(remaining.rows.first.jobId, first.jobs.values.single);
+      expect(remaining.rows.first.selected, isFalse);
+      expect(remaining.rows.last.jobId, isNull);
+      expect(remaining.rows.last.selected, isTrue);
+      expect((await planner.confirmBatch([previewed.first])).jobs, isEmpty);
+    },
+  );
+
+  test(
+    'detecta pasta compartilhada entre playlists mesmo com arquivos diferentes',
+    () async {
+      await append(playlist('PL-one', 'Pasta', name: 'Vídeo alfa'));
+      await append(
+        playlist('PL-two', 'Pasta', video: 'aBcDeFg1235', name: 'Vídeo beta'),
+      );
+      await workspace.select(
+        (await workspace.load()).rows.map((row) => row.id).toSet(),
+      );
+      final groups = await planner.previewBatch(
+        (await workspace.load()).requests(defaultDestination: r'C:\Raiz'),
+      );
+      expect(
+        groups
+            .expand((group) => group.plans)
+            .every(
+              (plan) =>
+                  plan.state == PlanState.conflict &&
+                  plan.notice!.contains('outra playlist'),
+            ),
+        isTrue,
+      );
+      expect((await planner.confirmBatch(groups)).summary.blocked, 2);
+    },
+  );
+
+  test(
+    'migra um banco v6 preenchido e mantém tarefas, atestações, origens e preferências',
+    () async {
+      final before = MediaDatabase.open(
+        file,
+        migrations: mediaMigrations.take(6).toList(),
+      );
+      final db = before.connection;
+      const preferred = ConversionPreferences(
+        encoder: VideoEncoder.qsv,
+        profile: PerformanceProfile.fast,
+      );
+      db.execute('INSERT INTO conversion_settings VALUES (?,?)', [
+        1,
+        preferred.encode(),
+      ]);
+      for (var index = 0; index < 50; index++) {
+        final video = 'fixture${index.toString().padLeft(4, "0")}';
+        db.execute('INSERT INTO videos(youtube_id,title) VALUES (?,?)', [
+          video,
+          'Registrado $index',
+        ]);
+        db.execute(
+          '''
+        INSERT INTO jobs(youtube_id, output_profile, output_format, quality, destination,
+          destination_key, status, created_at, updated_at)
+        VALUES (?,?,'mp4','original',?,?,'queued',1,1)
+      ''',
+          [
+            video,
+            const OutputProfile.video(VideoQuality.original).identity,
+            r'C:\Legado',
+            r'c:\legado',
+          ],
+        );
+      }
+      db.execute("UPDATE jobs SET status='succeeded' WHERE id=1");
+      db.execute("INSERT INTO job_attempts VALUES (1,1,1,'succeeded',1,2)");
+      db.execute(
+        "INSERT INTO execution_runs(attempt_id,stage,updated_at) VALUES (1,'done',2)",
+      );
+      db.execute(
+        "INSERT INTO execution_sources VALUES (1,'fixture0000','p','c:target','{}')",
+      );
+      db.execute(
+        "INSERT INTO execution_encoders VALUES (1,1,'h264_qsv','intel','encoded',2)",
+      );
+      db.execute('INSERT INTO artifacts VALUES (1,1,?,12,480,NULL,2)', [
+        r'C:\Legado\Registrado.mp4',
+      ]);
+      db.execute(
+        'INSERT INTO artifact_attestations VALUES (1,?,?,3000,?,?,1)',
+        ['file-id:fixture', 'a' * 64, 'h264', 'aac'],
+      );
+      db.execute("INSERT INTO artifact_path_owners VALUES ('c:target',1)");
+      before.close();
+
+      expect((await workspace.load()).rows, isEmpty);
+      expect(
+        (await SqliteExecutionRepository(file.path).tasks()),
+        hasLength(50),
+      );
+      expect(await append(standalone), 1);
+      final draft = (await workspace.load()).rows.single;
+      final added = await planner.confirmBatch(
+        await planner.previewBatch(
+          (await workspace.load()).requests(defaultDestination: r'C:\Novo'),
+        ),
+      );
+      final newJob = added.jobs[draft.id]!;
+      await workspace.remove(authorized: {newJob});
+      expect((await workspace.load()).rows.single.jobId, newJob);
+      expect((await workspace.load()).hiddenJobs, {1});
+      final applied = MediaDatabase.open(file);
+      expect(applied.versions.schemaVersion, 7);
+      expect(
+        applied.connection
+            .select('SELECT status FROM jobs WHERE id<=50 ORDER BY id')
+            .map((row) => row['status']),
+        ['succeeded', ...List.filled(49, 'queued')],
+      );
+      expect(
+        applied.connection
+            .select('SELECT physical_key,sha256 FROM artifact_attestations')
+            .single['sha256'],
+        'a' * 64,
+      );
+      expect(
+        applied.connection
+            .select('SELECT tracks FROM execution_sources')
+            .single['tracks'],
+        '{}',
+      );
+      expect(
+        applied.connection
+            .select('SELECT count(*) AS n FROM artifact_path_owners')
+            .single['n'],
+        1,
+      );
+      expect(
+        applied.connection
+            .select('SELECT preferences FROM conversion_settings')
+            .single['preferences'],
+        preferred.encode(),
+      );
+      expect(
+        applied.connection
+            .select(
+              'SELECT authorized_conversion FROM planned_jobs WHERE job_id=?',
+              [newJob],
+            )
+            .single
+            .values
+            .single,
+        preferred.encode(),
+      );
+      applied.connection.execute(
+        'UPDATE conversion_settings SET preferences=?',
+        [const ConversionPreferences(encoder: VideoEncoder.cpu).encode()],
+      );
+      applied.close();
+
+      final claim = await SqliteExecutionRepository(file.path).claim(newJob);
+      expect(claim?.conversion.encoder, VideoEncoder.qsv);
+      final library = SqliteDownloadLibrary(file.path);
+      expect((await library.entries()).single.title, 'Registrado 0');
+      expect((await library.attempts(1)).single.encoder, 'h264_qsv');
+    },
+  );
+
+  test('limpar e reconsultar conserva duplicidade histórica', () async {
+    await append(standalone);
+    final groups = await planner.previewBatch(
+      (await workspace.load()).requests(defaultDestination: r'C:\Raiz'),
+    );
+    final first = await planner.confirmBatch(groups);
+    final db = MediaDatabase.open(file);
+    final job = first.jobs.values.single;
+    db.connection.execute("UPDATE jobs SET status='succeeded' WHERE id=?", [
+      job,
+    ]);
+    db.connection.execute(
+      'INSERT INTO artifacts(job_id,path,bytes,height,created_at) VALUES (?,?,12,480,2)',
+      [job, r'C:\Raiz\Vídeo individual.mp4'],
+    );
+    db.close();
+    await workspace.remove();
+    expect((await workspace.load()).rows, isEmpty);
+    expect((await workspace.load()).hiddenJobs, {job});
+    expect(await append(standalone), 1);
+    final review = await planner.previewBatch(
+      (await workspace.load()).requests(defaultDestination: r'C:\Raiz'),
+    );
+    expect(review.single.plans.single.state, PlanState.valid);
+    expect((await planner.confirmBatch(review)).jobs, isEmpty);
+    expect((await SqliteDownloadLibrary(file.path).entries()), hasLength(1));
+  });
+
+  test(
+    'biblioteca confere presença, alteração e substituição física',
+    () async {
+      final path = File(p.join(root.path, 'Validação.mp4'));
+      await path.writeAsString('amostra local verificada');
+      final stamp = (await observeArtifact(WindowsPath.parse(path.path)))!;
+      final LibraryFile registered = (
+        path: path.path,
+        format: 'mp4',
+        bytes: stamp.bytes,
+        physicalKey: stamp.physicalKey,
+        sha256: stamp.sha256,
+        superseded: false,
+      );
+      expect(await inspectLibraryFile(registered), LibraryFileState.available);
+      await path.writeAsString('amostra local alterada');
+      expect(await inspectLibraryFile(registered), LibraryFileState.changed);
+      await path.rename(p.join(root.path, 'Arquivo anterior.mp4'));
+      expect(await inspectLibraryFile(registered), LibraryFileState.missing);
+      await path.writeAsString('amostra local verificada');
+      expect(await inspectLibraryFile(registered), LibraryFileState.replaced);
+      expect(
+        await inspectLibraryFile((
+          path: path.path,
+          format: 'mp4',
+          bytes: stamp.bytes,
+          physicalKey: null,
+          sha256: null,
+          superseded: false,
+        )),
+        LibraryFileState.unknown,
+      );
+    },
+    skip: !Platform.isWindows,
+  );
+}
+
+final class _Validator implements MediaValidation {
+  const _Validator();
+  @override
+  Future<ArtifactValidity> verify(PlannedHistory history) async =>
+      ArtifactValidity.valid;
+}
+
+final class _Paths implements PlanningPaths {
+  const _Paths();
+  @override
+  Future<(WindowsPath, String)> directory(
+    WindowsPath root,
+    String? folder,
+  ) async {
+    final target = folder == null
+        ? root
+        : WindowsPath.parse(p.windows.join(root.value, folder));
+    return (target, target.identity);
+  }
+
+  @override
+  Future<PlannedPath> file(
+    WindowsPath root,
+    String? folder,
+    String stem,
+    String extension, {
+    bool explicit = false,
+  }) async {
+    final (directory, key) = await this.directory(root, folder);
+    final file = WindowsPath.parse(
+      p.windows.join(directory.value, '$stem.$extension'),
+    );
+    return (
+      directory: directory,
+      file: file,
+      directoryKey: key,
+      fileKey: file.identity,
+      physicalFileKey: null,
+      fileExists: false,
+      adjusted: false,
+    );
+  }
+}

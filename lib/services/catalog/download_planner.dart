@@ -19,13 +19,115 @@ final class DownloadPlanner {
     PlanningRequest request, {
     bool all = false,
   }) async {
+    final groups = await previewBatch([request], all: all);
+    return groups.single.plans;
+  }
+
+  Future<List<ReviewedGroup>> previewBatch(
+    List<PlanningRequest> requests, {
+    bool all = false,
+  }) async {
+    if (requests.isEmpty) return const [];
+    final videoIds = {
+      for (final request in requests)
+        for (final item in request.catalog.items)
+          if ((all || request.selected.contains(item.position)) &&
+              item.video.id != null)
+            item.video.id!,
+    };
+    if (videoIds.isEmpty) {
+      return [
+        for (final request in requests)
+          (request: request, plans: <PlannedItem>[]),
+      ];
+    }
+    final records = await _repository.planningRecords(videoIds);
+    final groups = [
+      for (final request in requests)
+        (
+          request: request,
+          plans: await _previewGroup(request, records, all: all),
+        ),
+    ];
+    if (all) return groups;
+    final fileKeys = <String, Set<(int, int)>>{};
+    final identities = <(String?, String, String), Set<(int, int)>>{};
+    final folders = <String, List<(int, PlannedItem)>>{};
+    for (var i = 0; i < groups.length; i++) {
+      final group = groups[i];
+      for (final plan in group.plans.where((plan) => registrable(plan.state))) {
+        final key = (i, plan.item.position);
+        for (final file in {plan.fileKey, plan.physicalFileKey}.nonNulls) {
+          (fileKeys[file] ??= {}).add(key);
+        }
+        for (final directory in {
+          plan.destinationKey,
+          plan.destination?.identity,
+        }.nonNulls) {
+          (identities[(
+                    plan.item.video.id,
+                    plan.options.identity,
+                    directory,
+                  )] ??=
+                  {})
+              .add(key);
+          if (group.request.catalog.playlistId != null) {
+            (folders[directory] ??= []).add((i, plan));
+          }
+        }
+      }
+    }
+    final collisions = {
+      for (final peers in [...fileKeys.values, ...identities.values])
+        if (peers.length > 1) ...peers,
+    };
+    final folderCollisions = <(int, int)>{};
+    for (final peers in folders.values) {
+      if (peers
+              .map((entry) => groups[entry.$1].request.catalog.playlistId)
+              .toSet()
+              .length <
+          2) {
+        continue;
+      }
+      for (final (index, plan) in peers) {
+        if (groups[index].request.folderDecision != ConflictChoice.replace) {
+          folderCollisions.add((index, plan.item.position));
+        }
+      }
+    }
+    return [
+      for (var i = 0; i < groups.length; i++)
+        (
+          request: groups[i].request,
+          plans: [
+            for (final plan in groups[i].plans)
+              if (collisions.contains((i, plan.item.position)))
+                _conflict(
+                  plan,
+                  'Itens selecionados de consultas diferentes usam o mesmo arquivo ou perfil e destino. Ajuste a saída ou ignore um deles.',
+                )
+              else if (folderCollisions.contains((i, plan.item.position)))
+                _conflict(
+                  plan,
+                  'A pasta também está associada a outra playlist nesta seleção. Resolva o conflito da pasta.',
+                )
+              else
+                plan,
+          ],
+        ),
+    ];
+  }
+
+  Future<List<PlannedItem>> _previewGroup(
+    PlanningRequest request,
+    PlanningRecords records, {
+    required bool all,
+  }) async {
     final items = request.catalog.items
         .where((item) => all || request.selected.contains(item.position))
         .toList();
     if (items.isEmpty) return [];
-    final records = await _repository.planningRecords(
-      items.map((item) => item.video.id).nonNulls.toSet(),
-    );
     final byVideo = <String, List<PlannedHistory>>{};
     for (final history in records.history) {
       (byVideo[history.videoId] ??= []).add(history);
@@ -263,12 +365,9 @@ final class DownloadPlanner {
     return [
       for (final plan in results)
         if (collisions.contains(plan.item.position))
-          _result(
-            request,
-            plan.item,
-            PlanState.conflict,
-            notice:
-                'Dois itens selecionados usam o mesmo arquivo. Renomeie ou ignore um deles.',
+          _conflict(
+            plan,
+            'Dois itens selecionados usam o mesmo arquivo. Renomeie ou ignore um deles.',
           )
         else
           plan,
@@ -279,15 +378,39 @@ final class DownloadPlanner {
     PlanningRequest request,
     List<PlannedItem> reviewed,
   ) async {
-    const registrable = {
-      PlanState.fresh,
-      PlanState.invalid,
-      PlanState.missing,
-      PlanState.reusable,
-    };
+    final current = await preview(request);
+    return _repository.register(
+      request,
+      _revalidate(request, reviewed, current),
+    );
+  }
+
+  Future<BatchRegistration> confirmBatch(List<ReviewedGroup> reviewed) async {
+    final repository = _repository as BatchCatalogRepository;
+    final current = await previewBatch([
+      for (final group in reviewed) group.request,
+    ]);
+    return repository.registerBatch([
+      for (var i = 0; i < current.length; i++)
+        (
+          request: current[i].request,
+          plans: _revalidate(
+            current[i].request,
+            reviewed[i].plans,
+            current[i].plans,
+          ),
+        ),
+    ]);
+  }
+
+  List<PlannedItem> _revalidate(
+    PlanningRequest request,
+    List<PlannedItem> reviewed,
+    List<PlannedItem> current,
+  ) {
     final old = {
       for (final plan in reviewed)
-        if (registrable.contains(plan.state))
+        if (registrable(plan.state))
           plan.item.position: (
             plan.file?.identity,
             plan.fileKey,
@@ -297,10 +420,9 @@ final class DownloadPlanner {
             plan.reuseStamp,
           ),
     };
-    final current = await preview(request);
-    final verified = [
+    return [
       for (final plan in current)
-        if (!registrable.contains(plan.state) ||
+        if (!registrable(plan.state) ||
             (old.containsKey(plan.item.position) &&
                 old[plan.item.position] ==
                     (
@@ -320,8 +442,25 @@ final class DownloadPlanner {
             notice: 'O destino ou a origem mudou depois da prévia.',
           ),
     ];
-    return _repository.register(request, verified);
   }
+
+  PlannedItem _conflict(PlannedItem plan, String notice) => (
+    item: plan.item,
+    options: plan.options,
+    state: PlanState.conflict,
+    destination: plan.destination,
+    file: plan.file,
+    destinationKey: plan.destinationKey,
+    fileKey: plan.fileKey,
+    physicalFileKey: plan.physicalFileKey,
+    replacementStamp: null,
+    reuseStamp: null,
+    folderKey: plan.folderKey,
+    decision: plan.decision,
+    reusable: null,
+    useReuse: false,
+    notice: notice,
+  );
 
   PlannedItem _result(
     PlanningRequest request,

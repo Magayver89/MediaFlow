@@ -40,6 +40,8 @@ final class SqliteExecutionRepository implements ExecutionRepository {
       $_select, CASE WHEN superseded.artifact_id IS NULL THEN a.path END AS published,
         superseded.artifact_id AS superseded, a.height, a.bitrate,
         r.stage, r.issue, r.detail, r.staging, r.warnings,
+        r.intent IS NOT NULL AND r.stage<>'done' AS needs_review,
+        enc.encoder, enc.device,
         r.attempt_id AS latest_attempt, es.attempt_id AS source_attempt,
         j.status IN ('failed','cancelled') AND
           r.intent IS NULL AND es.attempt_id IS NOT NULL
@@ -49,6 +51,8 @@ final class SqliteExecutionRepository implements ExecutionRepository {
       LEFT JOIN artifacts a ON j.id=a.job_id
       LEFT JOIN artifact_supersessions superseded ON superseded.artifact_id=a.id
       LEFT JOIN execution_runs r ON r.attempt_id=(SELECT max(id) FROM job_attempts WHERE job_id=j.id)
+      LEFT JOIN execution_encoders enc ON enc.attempt_id=r.attempt_id AND
+        enc.sequence=(SELECT max(sequence) FROM execution_encoders WHERE attempt_id=r.attempt_id AND outcome='encoded')
       LEFT JOIN execution_retries er ON er.attempt_id=r.attempt_id
       LEFT JOIN execution_sources es ON es.attempt_id=coalesce(er.source_attempt_id,r.attempt_id)
       ORDER BY j.id
@@ -58,7 +62,11 @@ final class SqliteExecutionRepository implements ExecutionRepository {
   );
 
   @override
-  Future<ExecutionClaim?> claim(int jobId, {int? retryAttempt}) => _use((db) {
+  Future<ExecutionClaim?> claim(
+    int jobId, {
+    int? retryAttempt,
+    ConversionPreferences? batchConversion,
+  }) => _use((db) {
     final source = db.connection.select('$_select $_from WHERE j.id=?', [
       jobId,
     ]);
@@ -81,11 +89,15 @@ final class SqliteExecutionRepository implements ExecutionRepository {
         retryFrom: retryAttempt,
         afterStart: (attempt) {
           conversion = ConversionPreferences.decode(
-            db.connection
-                .select(
-                  'SELECT preferences FROM conversion_settings WHERE id=1',
-                )
-                .singleOrNull?['preferences'],
+            (retryAttempt == null
+                    ? source.single['authorized_conversion']
+                    : null) ??
+                batchConversion?.encode() ??
+                db.connection
+                    .select(
+                      'SELECT preferences FROM conversion_settings WHERE id=1',
+                    )
+                    .singleOrNull?['preferences'],
           );
           db.connection.execute(
             'INSERT INTO execution_runs(attempt_id,stage,updated_at,conversion_preferences) VALUES (?,?,?,?)',
@@ -403,7 +415,7 @@ final class SqliteExecutionRepository implements ExecutionRepository {
 const _select = '''
 SELECT j.id,j.youtube_id,j.playlist_id,j.destination,j.destination_key,j.status,
  j.output_format,j.quality,j.output_profile,p.file_key,p.folder_key,p.options,p.conflict,
- p.reuse_path,coalesce(p.original_title,v.title) AS title
+ p.reuse_path,p.authorized_conversion,coalesce(p.original_title,v.title) AS title
 ''';
 const _from = '''
 FROM jobs j JOIN videos v ON j.youtube_id=v.youtube_id
@@ -501,7 +513,9 @@ ExecutionTask _task(Row row) {
   final options = _options(row);
   final runnable = row['status'] == 'queued' && _plan(row) != null;
   final saved = row['stage'] as String?;
-  final stage = saved == null
+  final stage = row['status'] == 'interrupted' && row['needs_review'] != 1
+      ? ExecutionStage.interrupted
+      : saved == null
       ? switch (row['status']) {
           'queued' when runnable => ExecutionStage.waiting,
           'succeeded' => ExecutionStage.done,
@@ -542,6 +556,9 @@ ExecutionTask _task(Row row) {
     retryAttempt: row['retry_available'] == 1 && _plan(row) != null
         ? row['latest_attempt'] as int?
         : null,
+    encoder: row['encoder'] as String?,
+    device: row['device'] as String?,
+    requiresReconciliation: row['needs_review'] == 1,
   );
 }
 

@@ -44,3 +44,7 @@ abstract interface class CatalogRepository {
   );
   Future<List<QueuedPlan>> queued();
 }
+
+abstract interface class BatchCatalogRepository implements CatalogRepository {
+  Future<BatchRegistration> registerBatch(List<ReviewedGroup> groups);
+}

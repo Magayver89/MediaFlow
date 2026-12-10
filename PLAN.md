@@ -3,7 +3,7 @@
 ## Arquitetura
 Flutter Material 3; Riverpod para estado (decisão técnica inicial); domínio puro Dart; SQLite local com migrações e transações; adapters para yt-dlp, FFmpeg/FFprobe e Deno. Inno Setup proposto para Windows. Bibliotecas e versões deverão ser confirmadas antes de fixar dependências; não usar versões inventadas.
 
-Estrutura planejada: lib/core, lib/domain, lib/data, lib/services, lib/features/{home,playlists,downloads,history,settings}, lib/widgets; test, integration_test, assets, docs, scripts, windows. Separar interface de subprocessos e filesystem. Usar diretórios de dados por usuário e opção portátil explícita; staging no volume de destino quando necessário para publicação atômica.
+Estrutura planejada: lib/core, lib/domain, lib/data, lib/services, lib/features/{home,catalog,downloads,settings}, lib/widgets; test, integration_test, assets, docs, scripts, windows. Separar interface de subprocessos e filesystem. Usar diretórios de dados por usuário e opção portátil explícita; staging no volume de destino quando necessário para publicação atômica.
 
 ## Persistência
 Entidades: videos (youtube_id), playlists (playlist_id), playlist_items (playlist, posição, vídeo), jobs, artifacts, subtitles, settings, schema_migrations. Permitir repetição de um vídeo em posições diferentes. Índice de job ativo por identidade/perfil/destino; histórico de tentativas separado. Caminhos Windows normalizados sem perder caminho de exibição; detectar colisões inclusive case-insensitive. Transação para estado e artefato final, reconciliação no reinício para falhas entre filesystem e SQLite. Guardar apenas referência/configuração de autenticação, nunca conteúdo de cookies.
@@ -20,6 +20,10 @@ Entidades: videos (youtube_id), playlists (playlist_id), playlist_items (playlis
 ### Desempenho na P04-R2
 
 Descobrir adaptadores no Windows e listar encoders do FFmpeg. Exigir codificação sintética e inspeção FFprobe antes de selecionar aceleração. Escolher pelo perfil, dimensão e tempo da sonda. Preservar o remux de streams compatíveis conforme preferência e manter conversão sequencial. Registrar a configuração congelada e as tentativas de encoder no SQLite. Reaplicar verificações de integridade e publicação segura em cada resultado candidato. [ADR 0009](docs/decisions/0009-p04-r2-encoder-selection.md)
+
+### Interface unificada na P04-R2
+
+A migração 7 separa a lista de trabalho, suas preferências e as tarefas. O planejamento usa chaves de itens de trabalho e valida o conjunto inteiro antes de registrar os itens autorizados. A ligação entre linha de trabalho e tarefa é criada na mesma transação SQLite. O controlador de execução é mantido durante a navegação. A biblioteca local verifica o artefato quando seu cartão entra na área de exibição e novamente antes de abrir o caminho. [ADR 0010](docs/decisions/0010-p04-r2-unified-workspace.md)
 
 ## Fases
 - P00: documentação/identidade, baseline Git.

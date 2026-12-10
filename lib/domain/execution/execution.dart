@@ -37,10 +37,22 @@ enum ExecutionStage {
   done('Concluído'),
   failed('Falhou'),
   cancelled('Cancelado'),
+  interrupted('Interrompido'),
   blocked('Bloqueado');
 
   const ExecutionStage(this.label);
   final String label;
+  bool get running => switch (this) {
+    querying ||
+    downloading ||
+    downloadingVideo ||
+    downloadingAudio ||
+    merging ||
+    converting ||
+    validating ||
+    publishing => true,
+    _ => false,
+  };
 }
 
 enum ExecutionIssue {
@@ -184,6 +196,9 @@ typedef ExecutionTask = ({
   bool runnable,
   bool subtitlesPending,
   int? retryAttempt,
+  String? encoder,
+  String? device,
+  bool requiresReconciliation,
 });
 
 typedef ExecutionProgress = ({
@@ -234,7 +249,11 @@ typedef ExecutionClaim = ({
 
 abstract interface class ExecutionRepository {
   Future<List<ExecutionTask>> tasks();
-  Future<ExecutionClaim?> claim(int jobId, {int? retryAttempt});
+  Future<ExecutionClaim?> claim(
+    int jobId, {
+    int? retryAttempt,
+    ConversionPreferences? batchConversion,
+  });
   Future<void> recordEncoder(
     int jobId,
     int attempt,

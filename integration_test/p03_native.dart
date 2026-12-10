@@ -14,6 +14,9 @@ import 'package:mediaflow/data/sqlite/sqlite_infrastructure_settings.dart';
 import 'package:mediaflow/domain/catalog/metadata.dart';
 import 'package:mediaflow/domain/catalog/youtube_link.dart';
 import 'package:mediaflow/domain/persistence/job_repository.dart';
+import 'package:mediaflow/domain/execution/execution.dart';
+import 'package:mediaflow/features/downloads/execution_controller.dart';
+import 'package:mediaflow/services/execution/execution_pipeline.dart';
 import 'package:mediaflow/features/catalog/catalog_providers.dart';
 import 'package:mediaflow/features/settings/appearance_controller.dart';
 import 'package:mediaflow/services/catalog/youtube_metadata_service.dart';
@@ -65,7 +68,7 @@ final class _FixtureMetadata implements MetadataService {
 
 void registerP03NativeTests() {
   testWidgets(
-    'consulta, seleciona, resolve conflito e reabre tarefas sem executar mídia',
+    'consulta, resolve conflito, autoriza IDs e reabre a lista sem executar mídia',
     (tester) async {
       final root = await Directory.systemTemp.createTemp(
         'mediaflow-p03-native-',
@@ -82,6 +85,7 @@ void registerP03NativeTests() {
       const original = 'fixture de conflito';
       await existing.writeAsString(original);
       final fixture = _FixtureMetadata();
+      final execution = _RecordingExecution();
       final boundary = GlobalKey();
       tester.view.devicePixelRatio = 1;
       tester.view.physicalSize = const Size(1200, 920);
@@ -99,6 +103,7 @@ void registerP03NativeTests() {
                 FileAppearanceRepository(root),
               ),
               metadataServiceProvider.overrideWithValue(fixture),
+              executionServiceProvider.overrideWithValue(execution),
               defaultCatalogDestinationProvider.overrideWith(
                 (ref) async => null,
               ),
@@ -130,7 +135,7 @@ void registerP03NativeTests() {
       }
 
       Future<void> openPreview() async {
-        final review = find.text('Revisar seleção');
+        final review = find.text('Iniciar download');
         await tester.ensureVisible(review);
         await tester.tap(review);
         final title = find.text('Prévia dos arquivos');
@@ -146,7 +151,9 @@ void registerP03NativeTests() {
       }
 
       Future<void> capture(String file) async {
-        final path = Platform.environment['MEDIAFLOW_P03_SCREENSHOTS'];
+        final path =
+            Platform.environment['MEDIAFLOW_P04R2_SCREENSHOTS'] ??
+            Platform.environment['MEDIAFLOW_P03_SCREENSHOTS'];
         if (path == null) return;
         await tester.runAsync(() async {
           final render =
@@ -168,7 +175,6 @@ void registerP03NativeTests() {
       }
 
       await mount();
-      await tap(find.text('Playlists').first);
       await enter(
         'Link do YouTube',
         'https://youtu.be/aBcDeFg1234?list=PL-fixture',
@@ -180,6 +186,7 @@ void registerP03NativeTests() {
       await tap(find.text('Playlist completa'));
       expect(fixture.requests, [QueryKind.playlist]);
 
+      await tap(find.byTooltip('Controles de seleção'));
       await tap(find.text('Marcar todos'));
       expect(find.textContaining('2 selecionados'), findsOneWidget);
       await enter('Pesquisar por título ou canal', 'Canal Beta');
@@ -212,7 +219,9 @@ void registerP03NativeTests() {
       );
       await tap(find.text('MP3').last);
       await tap(find.text('Aplicar opções'));
+      await tap(find.text('Destino'));
       await enter('Pasta de destino', destination.path);
+      await tap(find.text('Salvar destino'));
 
       await openPreview();
       Finder previewText(String value) => find.descendant(
@@ -237,28 +246,33 @@ void registerP03NativeTests() {
       expect(previewText('A alternativo.mp4'), findsOneWidget);
       expect(previewText('Vídeo de teste B.mp3'), findsOneWidget);
       expect(previewText(destination.path), findsWidgets);
-      await tap(find.text('Registrar tarefas'));
+      expect(execution.runs, isEmpty);
+      await tap(find.text('Confirmar e iniciar'));
       expect(find.textContaining('2 adicionados'), findsOneWidget);
+      expect(execution.runs, hasLength(1));
 
-      Future<void> checkDownloads() async {
-        await tap(find.text('Downloads').first);
-        expect(find.text('Fila de downloads'), findsOneWidget);
-        expect(find.text('Vídeo de teste A'), findsOneWidget);
-        expect(find.text('Vídeo de teste B'), findsOneWidget);
+      Future<void> checkWorkspace() async {
+        expect(find.text('1. Vídeo de teste A'), findsOneWidget);
+        expect(find.text('2. Vídeo de teste B'), findsOneWidget);
         expect(find.text('Iniciar tarefa'), findsNWidgets(2));
       }
 
-      await checkDownloads();
+      await checkWorkspace();
+      await tap(find.text('Downloads').first);
+      expect(find.text('Biblioteca de downloads'), findsOneWidget);
+      expect(find.text('Nenhum arquivo publicado.'), findsOneWidget);
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pumpAndSettle();
       await mount();
-      await checkDownloads();
+      await checkWorkspace();
+      expect(execution.runs, hasLength(1));
       final db = MediaDatabase.open(database);
       try {
         final rows = db.connection.select(
-          'SELECT j.status, j.output_format, p.conflict, p.options '
+          'SELECT j.id, j.status, j.output_format, p.conflict, p.options '
           'FROM jobs j JOIN planned_jobs p ON p.job_id=j.id ORDER BY j.id',
         );
+        expect(execution.runs.single, rows.map((row) => row['id']));
         expect(rows.map((row) => row['status']), ['queued', 'queued']);
         expect(rows.map((row) => row['output_format']), ['mp4', 'mp3']);
         expect(rows.map((row) => row['conflict']), ['rename', 'none']);
@@ -283,4 +297,21 @@ void registerP03NativeTests() {
       expect(fixture.requests, [QueryKind.playlist]);
     },
   );
+}
+
+final class _RecordingExecution implements ExecutionService {
+  final runs = <List<int>>[];
+
+  @override
+  Future<List<ExecutionResult>> run(
+    List<int> jobs,
+    ProcessCancellation cancellation, {
+    required bool keepOriginal,
+    required void Function(ExecutionProgress) onProgress,
+    required void Function() onChange,
+    int? retryAttempt,
+  }) async {
+    runs.add(jobs.toList());
+    return const [];
+  }
 }
