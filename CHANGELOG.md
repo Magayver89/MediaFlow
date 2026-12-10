@@ -4,6 +4,7 @@
 - Seleção de encoder H.264 por teste de capacidade, remux preferencial, três perfis de desempenho e fallback auditável.
 - Configurações de desempenho no SQLite, congeladas por tentativa, com encoder efetivo e medidas de progresso do FFmpeg na interface.
 - Migração 6 aditiva para preferências e histórico de encoders. [Desempenho da P04-R2](docs/evidence/p04-r2-performance/REPORT.md)
+- Candidata Windows x64 do complemento de desempenho publicada com manifesto SHA-256 e verificada após o download. [MediaFlow-Windows-x64-P04-R2](https://github.com/Magayver89/MediaFlow/actions/runs/48457423760/artifacts/16360191736)
 - Reprocessamento explícito de origens verificadas, com registro de proveniência e nova tentativa na migração SQLite 5.
 - Verificação criptográfica da cópia independente e proteção do arquivo durante a inspeção pelo FFprobe.
 - Progresso de vídeo, áudio e conversão em etapas distintas.

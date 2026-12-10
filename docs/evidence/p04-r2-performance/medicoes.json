@@ -278,6 +278,21 @@
     "positive": 0,
     "highestPercent": null
   },
+  "gpuEnginePdhCounter": {
+    "sourceSeconds": 120,
+    "counter": "PDH GPU Engine Utilization Percentage filtered by FFmpeg PID",
+    "counterPolls": 3,
+    "pollsWithWarnings": 1,
+    "engines": [
+      { "engine": "3d", "observations": 2, "positive": 2, "peak": 47.76 },
+      { "engine": "copy", "observations": 2, "positive": 0, "peak": 0.0 },
+      { "engine": "gdi render", "observations": 2, "positive": 0, "peak": 0.0 },
+      { "engine": "legacyoverlay", "observations": 2, "positive": 0, "peak": 0.0 },
+      { "engine": "videodecode", "observations": 4, "positive": 2, "peak": 31.25 },
+      { "engine": "videoprocessing", "observations": 4, "positive": 0, "peak": 0.0 }
+    ],
+    "ffmpegExitCode": 0
+  },
   "decodingD3d11va": {
     "vp9": "pass",
     "av1": "unsupported"

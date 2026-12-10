@@ -191,4 +191,6 @@ O proprietário confirmou 17/17 cenários manuais da P03-R1. As validações a s
 | Política e persistência simuladas | Sem GPU dedicada, GPUs integrada e dedicada e múltiplos dispositivos. Driver incompatível, fallback sem download, cancelamento, configuração congelada e auditoria no SQLite. |
 | Hardware real | Intel Quick Sync aprovado para as fontes e perfis efetivamente executados. NVENC falhou no runtime testado. AMF sem adaptador disponível. |
 
+O GitHub Actions concluiu dependências fixadas, formatação, análise, testes Flutter, ICO, publicação NTFS, build Release e integração nativa. A conferência independente do ZIP baixado verificou o SHA-256 integral do arquivo, os 15 arquivos cobertos pelo manifesto e a arquitetura PE x64. A homologação da P04-R2 completa depende da especificação de unificação da tela inicial. [CI Windows x64](https://github.com/Magayver89/MediaFlow/actions/runs/48457423760) · [Manifesto](docs/evidence/p04-r2-performance/SHA256.json)
+
 [Desempenho e limites](docs/evidence/p04-r2-performance/REPORT.md) · [Isolamento](docs/evidence/p04-r2-performance/isolamento.json)

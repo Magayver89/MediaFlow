@@ -50,9 +50,10 @@ Consulte o [aceite da P01-R1](docs/evidence/p01-r1-native-validation/ACCEPTANCE.
 - [x] P04-R2 — Diagnosticar GPUs e validar codificadores com FFmpeg e FFprobe.
 - [x] P04-R2 — Seleção de encoder, perfis, configurações SQLite, progresso e fallback auditável.
 - [x] P04-R2 — Medir conversões e o pipeline com mídia sintética. [Resultados](docs/evidence/p04-r2-performance/REPORT.md)
+- [x] P04-R2 — Validar a candidata de desempenho no CI Windows x64 e conferir o pacote publicado. [Manifesto](docs/evidence/p04-r2-performance/SHA256.json)
 - [ ] P04-R2 — Integrar a especificação separada de unificação da tela inicial.
 
-**P04-R2 BLOCKED.** O complemento de desempenho está em validação independente. A unificação da tela inicial aguarda a especificação separada.
+**P04-R2 BLOCKED.** A candidata de desempenho foi validada no Windows x64. A unificação da tela inicial aguarda a especificação separada.
 
 - [ ] P05-T01 Legendas oficiais/automáticas, idioma, SRT/VTT, faixa MP4, download posterior.
   - Persistir legendas independentemente da existência de MP4 ou MP3.

@@ -1,6 +1,6 @@
 # P04-R2 — Desempenho e aceleração de vídeo
 
-Medições de 09/12/2026. Candidata de referência `d0d72e36c39e4d88034fa04d4284c2d81496e42b`.
+Implementação de desempenho `d5c14a9b45b9305d7c2f810910984111ff66a3bc`, a partir da P04-R1 `d0d72e36c39e4d88034fa04d4284c2d81496e42b`. Medições locais de 09/12/2026.
 
 ## Hardware e capacidade verificada
 
@@ -13,7 +13,7 @@ Intel Core i7-1065G7 com 4 núcleos e 8 threads, Intel Iris Plus Graphics com dr
 | AMD AMF | Encoder listado. O inventário do Windows não identificou GPU AMD neste ambiente. |
 | libx264 | MP4 aprovado na inspeção com os três perfis de software. |
 
-O contador Windows filtrado pelo PID de uma codificação QSV de 12 segundos não devolveu amostras VideoEncode. O log da sessão comprova seleção do dispositivo Intel, mas a porcentagem de uso do bloco de vídeo e a temperatura não foram medidas. Os dados não homologam NVENC nem AMF.
+O contador Windows filtrado pelo PID de uma codificação QSV de 12 segundos não devolveu amostras VideoEncode. Uma segunda coleta via PDH com a fonte de 120 s registrou atividade em 3D e VideoDecode para o PID do FFmpeg, sem expor um contador VideoEncode para esse processo. A sessão oneVPL e o arquivo gerado confirmam o funcionamento do encoder QSV em hardware. A porcentagem de uso do bloco de codificação e a temperatura ficaram sem medição. [Medições estruturadas](medicoes.json)
 
 ## Medição fornecida pelo proprietário
 
@@ -41,7 +41,7 @@ Cada codificação usou o mesmo arquivo FFV1 sem perdas, derivado de `testsrc2` 
 
 A comparação visual de um quadro sintético em 2 s mostrou composição e cores preservadas, com diferenças pontuais de textura e borda. Os índices e a inspeção pontual descrevem este padrão sintético.
 
-Quick Sync processou também 120 s de fonte H.264 repetida em 24,67 s (4,99× na saída do FFmpeg). Isso mede comportamento sustentado durante a amostra e não mede temperatura ou estabilidade em outros computadores. Os testes com VP9 + AAC e AV1 + Opus geraram MP4 com H.264 e AAC, preservaram 854 × 480 e passaram na decodificação integral. O Windows MediaPlayer avançou a reprodução em todos os três arquivos QSV ensaiados. A decodificação D3D11VA explícita passou para VP9 e falhou para AV1 na Iris Plus. A recodificação continua com decodificação em CPU para manter a compatibilidade com ambas as fontes.
+Quick Sync processou também 120 s de fonte H.264 repetida em 24,67 s (4,99× na saída do FFmpeg). A medição sustentada vale para essa amostra. A consulta de temperatura ACPI ficou indisponível no ambiente. Os testes com VP9 + AAC e AV1 + Opus geraram MP4 com H.264 e AAC, preservaram 854 × 480 e passaram na decodificação integral. O Windows MediaPlayer avançou a reprodução em todos os três arquivos QSV ensaiados. A decodificação D3D11VA explícita passou para VP9 e falhou para AV1 na Iris Plus. A recodificação continua com decodificação em CPU para manter a compatibilidade com ambas as fontes.
 
 ## Pipeline completo
 
@@ -65,5 +65,11 @@ O ganho medido depende de quanto tempo a tarefa passa codificando. Rede e capa r
 ## Escopo de aceite
 
 Dependências fixadas, formatação, análise e build Release Windows x64 passaram. As suítes locais passaram com 110 testes Flutter, 14 testes nativos, nove ensaios de publicação em processos Windows independentes e uma validação do ICO. Todas as suítes também conferiram quatro sentinelas e o perfil real. A regressão sintética adicional verificou dez conversões ou resultados esperados. [Isolamento](isolamento.json) · [Conversões sintéticas de regressão](regressao-sintetica.json)
+
+## GitHub Actions e pacote
+
+O CI Windows x64 concluiu todas as etapas com sucesso. O ZIP da candidata de desempenho pesa 14.427.152 bytes. O SHA-256 informado pelo GitHub correspondeu ao arquivo baixado. Os 15 arquivos conferiram com o manifesto interno, que identifica o commit compilado. O cabeçalho do executável confirmou PE x64. O manifesto de evidências registra separadamente o build local e o pacote hospedado. [CI Windows x64](https://github.com/Magayver89/MediaFlow/actions/runs/48457423760) · [MediaFlow-Windows-x64-P04-R2](https://github.com/Magayver89/MediaFlow/actions/runs/48457423760/artifacts/16360191736) · [Manifesto](SHA256.json)
+
+SHA-256 do ZIP `6fd5e33e5d93559ca52b9229c2969cb68bc06a2c24f8529aab5edf7459a43159`.
 
 **P04-R2 BLOCKED.** O complemento de desempenho está disponível para avaliação. A especificação separada para unificação da tela inicial ainda precisa ser recebida e integrada antes do aceite da P04-R2. A P05 aguarda homologação formal.
