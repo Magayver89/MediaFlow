@@ -17,6 +17,10 @@ Entidades: videos (youtube_id), playlists (playlist_id), playlist_items (playlis
 6. Publicar destino sem substituir não autorizado; concluir registro; limpar temporários só após validação. Em falha manter origem recuperável.
 7. Reconciliar tarefas interrompidas; não repetir automaticamente falha de autenticação ou bloqueio de acesso.
 
+### Desempenho na P04-R2
+
+Descobrir adaptadores no Windows e listar encoders do FFmpeg. Exigir codificação sintética e inspeção FFprobe antes de selecionar aceleração. Escolher pelo perfil, dimensão e tempo da sonda. Preservar o remux de streams compatíveis conforme preferência e manter conversão sequencial. Registrar a configuração congelada e as tentativas de encoder no SQLite. Reaplicar verificações de integridade e publicação segura em cada resultado candidato. [ADR 0009](docs/decisions/0009-p04-r2-encoder-selection.md)
+
 ## Fases
 - P00: documentação/identidade, baseline Git.
 - P01: bootstrap Flutter Windows, tema, navegação, configuração, CI.

@@ -3,6 +3,7 @@ import 'dart:isolate';
 import 'package:path/path.dart' as p;
 import '../../core/windows_path.dart';
 import '../../domain/infrastructure/infrastructure_settings.dart';
+import '../../domain/execution/conversion_preferences.dart';
 import 'media_database.dart';
 
 typedef DatabaseStatus = ({
@@ -80,6 +81,25 @@ final class SqliteInfrastructureSettings
         ),
     });
   });
+
+  Future<ConversionPreferences> loadConversion() => _withDatabase(
+    (db) => ConversionPreferences.decode(
+      db.connection
+          .select('SELECT preferences FROM conversion_settings WHERE id=1')
+          .singleOrNull?['preferences'],
+    ),
+  );
+
+  Future<void> saveConversion(ConversionPreferences preferences) =>
+      _withDatabase((db) {
+        db.connection.execute(
+          '''
+      INSERT INTO conversion_settings(id,preferences) VALUES (1,?)
+      ON CONFLICT(id) DO UPDATE SET preferences=excluded.preferences
+    ''',
+          [preferences.encode()],
+        );
+      });
 
   @override
   Future<void> setPath(InfrastructurePath key, WindowsPath? path) =>

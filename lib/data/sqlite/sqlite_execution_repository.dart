@@ -8,6 +8,7 @@ import 'package:sqlite3/sqlite3.dart';
 import '../../core/windows_path.dart';
 import '../../domain/catalog/artifact_validation.dart';
 import '../../domain/execution/execution.dart';
+import '../../domain/execution/conversion_preferences.dart';
 import '../../domain/persistence/job_repository.dart';
 import '../../services/catalog/windows_planning_paths.dart';
 import '../../domain/catalog/youtube_link.dart';
@@ -72,15 +73,23 @@ final class SqliteExecutionRepository implements ExecutionRepository {
         : _retrySources(db.connection, plan, retryAttempt);
     if (retryAttempt != null && proof == null) return null;
     final int attempt;
+    late ConversionPreferences conversion;
     try {
       attempt = SqliteJobRepository(db).startAttempt(
         jobId,
         queuedOnly: true,
         retryFrom: retryAttempt,
         afterStart: (attempt) {
+          conversion = ConversionPreferences.decode(
+            db.connection
+                .select(
+                  'SELECT preferences FROM conversion_settings WHERE id=1',
+                )
+                .singleOrNull?['preferences'],
+          );
           db.connection.execute(
-            'INSERT INTO execution_runs(attempt_id,stage,updated_at) VALUES (?,?,?)',
-            [attempt, ExecutionStage.querying.name, _now],
+            'INSERT INTO execution_runs(attempt_id,stage,updated_at,conversion_preferences) VALUES (?,?,?,?)',
+            [attempt, ExecutionStage.querying.name, _now, conversion.encode()],
           );
           if (proof != null) {
             _reservation(
@@ -104,8 +113,33 @@ final class SqliteExecutionRepository implements ExecutionRepository {
       }
       rethrow;
     }
-    return (plan: plan, attempt: attempt, sources: proof?.sources);
+    return (
+      plan: plan,
+      attempt: attempt,
+      sources: proof?.sources,
+      conversion: conversion,
+    );
   });
+
+  @override
+  Future<void> recordEncoder(
+    int jobId,
+    int attempt,
+    String encoder,
+    String? device,
+    String outcome,
+  ) => _use(
+    (db) => db.transaction(() {
+      _active(db.connection, jobId, attempt);
+      db.connection.execute(
+        '''
+          INSERT INTO execution_encoders(attempt_id,sequence,encoder,device,outcome,recorded_at)
+          SELECT ?,coalesce(max(sequence),0)+1,?,?,?,? FROM execution_encoders WHERE attempt_id=?
+        ''',
+        [attempt, encoder, device, outcome, _now, attempt],
+      );
+    }),
+  );
 
   @override
   Future<void> recordSources(

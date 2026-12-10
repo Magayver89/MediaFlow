@@ -1,6 +1,7 @@
 import '../catalog/artifact_validation.dart';
 import '../persistence/job_repository.dart';
 import '../../core/windows_path.dart';
+import 'conversion_preferences.dart';
 
 const supportedMp3Bitrates = {
   8,
@@ -70,6 +71,12 @@ enum ExecutionIssue {
   ),
   conversion(
     'Falha ao converter a mídia. Os arquivos de origem disponíveis foram preservados.',
+  ),
+  encoderUnavailable(
+    'O encoder escolhido não passou na verificação. Confira Desempenho e conversão.',
+  ),
+  hardwareEncoding(
+    'A codificação por hardware falhou. As faixas originais foram preservadas.',
   ),
   validation('A estrutura da mídia não pôde ser validada.'),
   diskFull('Espaço insuficiente no destino.'),
@@ -187,6 +194,7 @@ typedef ExecutionProgress = ({
   double? speed,
   int? secondsRemaining,
   double? fraction,
+  ConversionProgress? conversion,
 });
 
 typedef PublicationIntent = ({
@@ -221,11 +229,19 @@ typedef ExecutionClaim = ({
   ExecutionPlan plan,
   int attempt,
   PreservedSources? sources,
+  ConversionPreferences conversion,
 });
 
 abstract interface class ExecutionRepository {
   Future<List<ExecutionTask>> tasks();
   Future<ExecutionClaim?> claim(int jobId, {int? retryAttempt});
+  Future<void> recordEncoder(
+    int jobId,
+    int attempt,
+    String encoder,
+    String? device,
+    String outcome,
+  );
   Future<void> recordSources(
     ExecutionPlan plan,
     int attempt,

@@ -6,12 +6,15 @@ import 'package:path/path.dart' as p;
 import '../../core/windows_path.dart';
 import '../../domain/catalog/artifact_validation.dart';
 import '../../domain/execution/execution.dart';
+import '../../domain/execution/conversion_preferences.dart';
 import '../../domain/infrastructure/infrastructure_settings.dart';
 import '../../domain/persistence/job_repository.dart';
 import '../catalog/local_media_validation.dart';
 import '../engines/engine_manager.dart';
 import '../process/process_runner.dart';
 import 'external_media.dart';
+import 'encoder_diagnostics.dart';
+import 'encoder_selection.dart';
 import 'source_selection.dart';
 import 'windows_publication.dart';
 
@@ -34,6 +37,7 @@ final class ExecutionPipeline implements ExecutionService {
     this._runner,
     this._lockPath, {
     this.publication = const WindowsPublication(),
+    this.encoderDiagnostics,
   });
   final ExecutionRepository _jobs;
   final InfrastructureSettingsRepository _settings;
@@ -41,6 +45,7 @@ final class ExecutionPipeline implements ExecutionService {
   final ProcessRunner _runner;
   final String _lockPath;
   final WindowsPublication publication;
+  final EncoderDiagnostics? encoderDiagnostics;
 
   @override
   Future<List<ExecutionResult>> run(
@@ -62,6 +67,7 @@ final class ExecutionPipeline implements ExecutionService {
         throw const ExecutionFailure(ExecutionIssue.busy);
       }
       final results = <ExecutionResult>[];
+      final diagnostics = encoderDiagnostics ?? EncoderDiagnostics(_runner);
       for (final jobId in jobs.toSet()) {
         if (cancellation.isCancelled) break;
         final result = await _execute(
@@ -70,6 +76,7 @@ final class ExecutionPipeline implements ExecutionService {
           keepOriginal,
           onProgress,
           onChange,
+          diagnostics,
           retryAttempt: retryAttempt,
         );
         results.add(result);
@@ -87,7 +94,8 @@ final class ExecutionPipeline implements ExecutionService {
     ProcessCancellation signal,
     bool keepOriginal,
     void Function(ExecutionProgress) publish,
-    void Function() onChange, {
+    void Function() onChange,
+    EncoderDiagnostics diagnostics, {
     int? retryAttempt,
   }) async {
     final claimed = await _database(
@@ -111,6 +119,7 @@ final class ExecutionPipeline implements ExecutionService {
     var active = ExecutionStage.querying;
     final clock = Stopwatch()..start();
     var lastTick = -250;
+    ConversionProgress? converting;
     void ticks([MediaCounters? counts, bool force = false]) {
       final now = clock.elapsedMilliseconds;
       if (!force && now - lastTick < 250) return;
@@ -124,6 +133,17 @@ final class ExecutionPipeline implements ExecutionService {
         speed: counts?.speed,
         secondsRemaining: counts?.eta,
         fraction: fraction?.isFinite == true ? fraction!.clamp(0.0, .99) : null,
+        conversion: converting == null || active != ExecutionStage.converting
+            ? null
+            : (
+                encoder: converting!.encoder,
+                gpu: converting!.gpu,
+                profile: converting!.profile,
+                fps: counts?.fps,
+                speed: counts?.realtime,
+                elapsedSeconds: counts?.elapsedSeconds ?? 0,
+                etaSeconds: counts?.eta,
+              ),
       ));
     }
 
@@ -176,16 +196,16 @@ final class ExecutionPipeline implements ExecutionService {
           plan.replacement?.physicalKey,
         ),
       );
-      final WindowsPath staged;
+      late final (ProbedMedia, ArtifactStamp) finalMedia;
       final MediaExpectation expected;
-      ArtifactStamp? copyStamp;
+      late final WindowsPath staged;
       if (plan.reuseSource case final origin?) {
         staged = path('copia.${plan.profile.format}');
         await workspace.checkCapacity(
           plan.reuseObservation!.bytes + (16 << 20),
         );
         _cancelled(signal);
-        copyStamp = await stage.copyVerified(
+        final copyStamp = await stage.copyVerified(
           origin,
           plan.reuseObservation!,
           staged,
@@ -216,6 +236,15 @@ final class ExecutionPipeline implements ExecutionService {
           audio: read.audio == null
               ? AudioExpectation.absent
               : AudioExpectation.required,
+        );
+        finalMedia = await _validate(
+          stage,
+          media,
+          engines.ffprobe,
+          staged,
+          expected,
+          signal,
+          requiredStamp: copyStamp,
         );
       } else {
         final preserved = claimed.sources;
@@ -313,7 +342,7 @@ final class ExecutionPipeline implements ExecutionService {
             companionCopy = await restore(companionFile, additional!);
           }
         }
-        final converted = path('midia.${plan.profile.format}');
+        late WindowsPath converted;
         expected = await stage.withVerifiedFile(primaryFile, (
           primaryStamp,
         ) async {
@@ -393,17 +422,131 @@ final class ExecutionPipeline implements ExecutionService {
             }
             if (companionFile != null) await phase(ExecutionStage.merging);
             await phase(ExecutionStage.converting);
-            await media.convert(
-              engines.ffmpeg!,
-              plan,
-              primaryFile,
-              original,
-              companionFile,
-              companion,
-              converted,
-              signal,
-              ticks,
-            );
+            final options = claimed.conversion;
+            final remux = !onlyAudio && media.canCopyVideo(original, options);
+            final candidates = onlyAudio || remux
+                ? const [EncoderCandidate(VideoEncoder.cpu)]
+                : conversionOrder(
+                    options,
+                    options.encoder == VideoEncoder.cpu
+                        ? []
+                        : await diagnostics.forConversion(
+                            engines.ffmpeg!,
+                            engines.ffprobe,
+                            signal,
+                            profile: options.profile,
+                            width: original.video?.width ?? 1280,
+                            height: height!,
+                          ),
+                  );
+            if (candidates.isEmpty) {
+              await _database(
+                () => _jobs.recordEncoder(
+                  id,
+                  attempt,
+                  options.encoder.codec ?? 'automatic',
+                  options.device,
+                  'unavailable',
+                ),
+              );
+              throw const ExecutionFailure(ExecutionIssue.encoderUnavailable);
+            }
+            if (!onlyAudio &&
+                !remux &&
+                options.encoder.vendor != null &&
+                !candidates.first.hardware) {
+              await _database(
+                () => _jobs.recordEncoder(
+                  id,
+                  attempt,
+                  options.encoder.codec!,
+                  options.device,
+                  'unavailable',
+                ),
+              );
+              warnings.add(
+                '${options.encoder.label} não passou no teste. Conversão pela CPU.',
+              );
+            }
+            for (final (number, candidate) in candidates.indexed) {
+              converted = path(
+                number == 0
+                    ? 'midia.${plan.profile.format}'
+                    : 'midia-$number.${plan.profile.format}',
+              );
+              final encoder = onlyAudio
+                  ? 'libmp3lame'
+                  : remux
+                  ? 'copy'
+                  : candidate.codec;
+              converting = (
+                encoder: encoder,
+                gpu: candidate.label,
+                profile: onlyAudio || remux ? null : options.profile,
+                fps: null,
+                speed: null,
+                elapsedSeconds: 0,
+                etaSeconds: null,
+              );
+              _cancelled(signal);
+              await _database(
+                () => _jobs.recordEncoder(
+                  id,
+                  attempt,
+                  encoder,
+                  candidate.device,
+                  'started',
+                ),
+              );
+              ticks(null, true);
+              try {
+                await media.convert(
+                  engines.ffmpeg!,
+                  plan,
+                  primaryFile,
+                  original,
+                  companionFile,
+                  companion,
+                  converted,
+                  signal,
+                  ticks,
+                  preferences: options,
+                  videoEncoder: candidate,
+                );
+              } on ExecutionFailure catch (error) {
+                await _database(
+                  () => _jobs.recordEncoder(
+                    id,
+                    attempt,
+                    encoder,
+                    candidate.device,
+                    error.detail == null
+                        ? error.issue.name
+                        : '${error.issue.name}: ${error.detail}',
+                  ),
+                );
+                if (error.issue != ExecutionIssue.hardwareEncoding ||
+                    number + 1 >= candidates.length ||
+                    signal.isCancelled) {
+                  rethrow;
+                }
+                warnings.add(
+                  '${candidate.encoder.label}: ${error.detail ?? error.issue.label} '
+                  'A conversão foi reiniciada com ${candidates[number + 1].encoder.label}.',
+                );
+                continue;
+              }
+              await _database(
+                () => _jobs.recordEncoder(
+                  id,
+                  attempt,
+                  encoder,
+                  candidate.device,
+                  'encoded',
+                ),
+              );
+              break;
+            }
             return MediaExpectation(
               format: plan.profile.format,
               height: onlyAudio ? null : height,
@@ -441,9 +584,10 @@ final class ExecutionPipeline implements ExecutionService {
           signal,
         );
         if (!keepOriginal) owned[converted] = base.$2;
-        staged = await _decorate(
+        final decorated = await _decorate(
           stage,
           converted,
+          base,
           plan,
           metadata,
           media,
@@ -454,16 +598,9 @@ final class ExecutionPipeline implements ExecutionService {
           signal,
           warnings,
         );
+        staged = decorated.$1;
+        finalMedia = decorated.$2;
       }
-      final finalMedia = await _validate(
-        stage,
-        media,
-        engines.ffprobe,
-        staged,
-        expected,
-        signal,
-        requiredStamp: copyStamp,
-      );
       final finalExpectation = MediaExpectation(
         format: expected.format,
         bytes: finalMedia.$2.bytes,
@@ -565,9 +702,10 @@ final class ExecutionPipeline implements ExecutionService {
   }
 }
 
-Future<WindowsPath> _decorate(
+Future<(WindowsPath, (ProbedMedia, ArtifactStamp))> _decorate(
   WindowsStage stage,
   WindowsPath input,
+  (ProbedMedia, ArtifactStamp) base,
   ExecutionPlan plan,
   MediaMetadata metadata,
   FfMedia media,
@@ -601,14 +739,23 @@ Future<WindowsPath> _decorate(
       signal,
       expected.durationMs!,
     );
-    await _validate(stage, media, engines.ffprobe, decorated, expected, signal);
-    return decorated;
+    return (
+      decorated,
+      await _validate(
+        stage,
+        media,
+        engines.ffprobe,
+        decorated,
+        expected,
+        signal,
+      ),
+    );
   } on ExecutionFailure catch (error) {
     if (error.issue == ExecutionIssue.cancelled) rethrow;
     warnings.add(
       'Os metadados ou a capa não puderam ser gravados. A mídia validada foi preservada.',
     );
-    return input;
+    return (input, base);
   }
 }
 

@@ -8,12 +8,14 @@ import '../../core/windows_path.dart';
 import '../../domain/catalog/artifact_validation.dart';
 import '../../domain/catalog/youtube_link.dart';
 import '../../domain/execution/execution.dart';
+import '../../domain/execution/conversion_preferences.dart';
 import '../../domain/infrastructure/infrastructure_settings.dart';
 import '../catalog/local_media_validation.dart';
 import '../catalog/youtube_metadata_service.dart';
 import '../engines/engine_manager.dart';
 import '../process/process_runner.dart';
 import 'source_selection.dart';
+import 'encoder_selection.dart';
 
 typedef MediaCounters = ({
   int? bytes,
@@ -21,6 +23,9 @@ typedef MediaCounters = ({
   double? speed,
   int? eta,
   double? fraction,
+  double? fps,
+  double? realtime,
+  int? elapsedSeconds,
 });
 typedef MediaMetadata = ({
   String title,
@@ -197,6 +202,9 @@ final class YtDlpTransfer {
         fraction: done != null && total != null && total > 0
             ? done / total
             : null,
+        fps: null,
+        realtime: null,
+        elapsedSeconds: null,
       ));
     });
     final report = await _runner.run(
@@ -240,6 +248,7 @@ typedef ProbedStream = ({
   int index,
   String codec,
   int? height,
+  int? width,
   int? bitrate,
   String? pixelFormat,
 });
@@ -304,6 +313,7 @@ final class FfMedia {
           index: s['index'] as int,
           codec: s['codec_name'] as String,
           height: s['height'] is int ? s['height'] as int : null,
+          width: s['width'] is int ? s['width'] as int : null,
           bitrate: rate == null ? null : (rate / 1000).round(),
           pixelFormat: s['pix_fmt'] is String ? s['pix_fmt'] as String : null,
         );
@@ -325,6 +335,11 @@ final class FfMedia {
     }
   }
 
+  bool canCopyVideo(ProbedMedia source, ConversionPreferences preferences) =>
+      preferences.preferRemux &&
+      source.video?.codec == 'h264' &&
+      {'yuv420p', 'yuvj420p'}.contains(source.video?.pixelFormat);
+
   Future<void> convert(
     WindowsPath ffmpeg,
     ExecutionPlan plan,
@@ -334,14 +349,15 @@ final class FfMedia {
     ProbedMedia? audio,
     WindowsPath output,
     ProcessCancellation signal,
-    void Function(MediaCounters) progress,
-  ) async {
+    void Function(MediaCounters) progress, {
+    ConversionPreferences preferences = const ConversionPreferences(),
+    EncoderCandidate videoEncoder = const EncoderCandidate(VideoEncoder.cpu),
+  }) async {
     final primaryAudio = companion == null ? primary.audio : audio?.audio;
     final onlyAudio = plan.profile.format == 'mp3';
     final rate = plan.profile.bitrate;
-    final canRemux =
-        primary.video?.codec == 'h264' &&
-        {'yuv420p', 'yuvj420p'}.contains(primary.video?.pixelFormat);
+    final canRemux = canCopyVideo(primary, preferences);
+    final accelerated = !onlyAudio && !canRemux && videoEncoder.hardware;
     if (onlyAudio) {
       if (!supportedMp3Bitrates.contains(rate)) {
         throw const ExecutionFailure(ExecutionIssue.unsupportedBitrate);
@@ -370,6 +386,7 @@ final class FfMedia {
       ffmpeg,
       output,
       [
+        if (accelerated) ...videoEncoder.inputOptions,
         ..._input(input),
         if (companion != null) ..._input(companion),
         if (onlyAudio) ...[
@@ -396,16 +413,11 @@ final class FfMedia {
             '-map',
             '${companion == null ? 0 : 1}:${primaryAudio.index}',
           ],
-          '-c:v',
-          canRemux ? 'copy' : 'libx264',
-          if (!canRemux) ...[
-            '-preset',
-            'medium',
-            '-crf',
-            '18',
-            '-pix_fmt',
-            'yuv420p',
-          ],
+          if (canRemux) ...[
+            '-c:v',
+            'copy',
+          ] else
+            ...videoEncoder.options(preferences.profile),
           if (primaryAudio != null) ...[
             '-c:a',
             primaryAudio.codec == 'aac' ? 'copy' : 'aac',
@@ -419,6 +431,7 @@ final class FfMedia {
       signal,
       primary.durationMs,
       progress,
+      hardware: accelerated ? videoEncoder : null,
     );
   }
 
@@ -470,43 +483,91 @@ final class FfMedia {
     List<String> params,
     ProcessCancellation signal,
     int durationMs,
-    void Function(MediaCounters) progress,
-  ) async {
-    final lines = _Lines((line) {
-      if (!line.startsWith('out_time_us=')) return;
-      final elapsed = int.tryParse(line.substring('out_time_us='.length));
-      progress((
-        bytes: null,
-        total: null,
-        speed: null,
-        eta: null,
-        fraction: elapsed == null ? null : elapsed / (durationMs * 1000),
-      ));
+    void Function(MediaCounters) progress, {
+    EncoderCandidate? hardware,
+  }) async {
+    final clock = Stopwatch()..start();
+    final cancellation = ProcessCancellation();
+    final unsubscribe = signal.listen(cancellation.cancel);
+    var stalled = false;
+    var seen = -1.0;
+    var lastAdvance = Duration.zero;
+    final watchdog = Timer.periodic(const Duration(seconds: 10), (_) {
+      if (!signal.isCancelled &&
+          clock.elapsed - lastAdvance > const Duration(minutes: 5)) {
+        stalled = true;
+        cancellation.cancel();
+      }
     });
-    final report = await _runner.run(
-      ProcessRequest(
-        executable: exe,
-        workingDirectory: _parent(output),
-        arguments: [
-          '-nostdin',
-          '-n',
-          '-v',
-          'error',
-          '-nostats',
-          '-progress',
-          'pipe:1',
-          ...params,
-          '-map_metadata',
-          '-1',
-          '-map_chapters',
-          '-1',
-          output.value,
-        ],
-        timeout: const Duration(minutes: 45),
-      ),
-      cancellation: signal,
-      onOutput: lines.consume,
+    final lines = _Lines(
+      FfmpegProgress(durationMs, () => clock.elapsed, (event) {
+        if ((event.fraction ?? -1) > seen) {
+          seen = event.fraction!;
+          lastAdvance = clock.elapsed;
+        }
+        progress(event);
+      }).line,
     );
+    final ProcessReport report;
+    try {
+      report = await _runner.run(
+        ProcessRequest(
+          executable: exe,
+          workingDirectory: _parent(output),
+          arguments: [
+            '-nostdin',
+            '-n',
+            '-v',
+            'error',
+            '-nostats',
+            '-progress',
+            'pipe:1',
+            ...params,
+            '-map_metadata',
+            '-1',
+            '-map_chapters',
+            '-1',
+            output.value,
+          ],
+          timeout: const Duration(hours: 24),
+        ),
+        cancellation: cancellation,
+        onOutput: lines.consume,
+      );
+    } finally {
+      watchdog.cancel();
+      unsubscribe();
+    }
+    if (signal.isCancelled) {
+      throw const ExecutionFailure(ExecutionIssue.cancelled);
+    }
+    if (stalled) {
+      throw const ExecutionFailure(
+        ExecutionIssue.timeout,
+        'O FFmpeg parou de avançar.',
+      );
+    }
+    final diagnostic = report.stderr.toLowerCase();
+    if (hardware != null &&
+        !signal.isCancelled &&
+        report.outcome == ProcessOutcome.exited &&
+        report.exitCode != 0 &&
+        !report.truncated &&
+        !RegExp(
+          r'no space|disk full|permission denied|access is denied|sharing violation|i/o error|input/output error|invalid data found|corrupt|error submitting a packet',
+        ).hasMatch(diagnostic) &&
+        (hardwareDriverError(diagnostic) ||
+            (diagnostic.contains(hardware.codec) &&
+                RegExp(
+                  r'error while opening encoder|could not open encoder|failed to (?:create|initializ|encode)|encodepicture|mfxvideoencode',
+                ).hasMatch(diagnostic)))) {
+      throw ExecutionFailure(
+        ExecutionIssue.hardwareEncoding,
+        hardwareDriverError(diagnostic)
+            ? 'Falha no driver ou runtime.'
+            : 'Falha ao inicializar ou executar o encoder.',
+      );
+    }
     _requireSuccess(report, ExecutionIssue.conversion);
   }
 
@@ -516,6 +577,54 @@ final class FfMedia {
     '-i',
     path.value,
   ];
+}
+
+final class FfmpegProgress {
+  FfmpegProgress(this.durationMs, this.elapsed, this.emit);
+  final int durationMs;
+  final Duration Function() elapsed;
+  final void Function(MediaCounters) emit;
+  int? _time;
+  double? _fps;
+  double? _speed;
+
+  void line(String value) {
+    final separator = value.indexOf('=');
+    if (separator < 0) return;
+    final data = value.substring(separator + 1).trim();
+    switch (value.substring(0, separator)) {
+      case 'out_time_us':
+        _time = int.tryParse(data);
+      case 'fps':
+        _fps = _scalar(data);
+      case 'speed':
+        _speed = data.endsWith('x')
+            ? _scalar(data.substring(0, data.length - 1))
+            : null;
+      case 'progress':
+        final time = _time;
+        final speed = _speed;
+        final remaining = time == null ? null : durationMs * 1000 - time;
+        emit((
+          bytes: null,
+          total: null,
+          speed: null,
+          eta: remaining == null || speed == null || speed <= 0
+              ? null
+              : (remaining.clamp(0, durationMs * 1000) / (speed * 1000000))
+                    .ceil(),
+          fraction: time == null || durationMs <= 0
+              ? null
+              : time / (durationMs * 1000),
+          fps: _fps,
+          realtime: speed,
+          elapsedSeconds: elapsed().inSeconds,
+        ));
+        _time = null;
+        _fps = null;
+        _speed = null;
+    }
+  }
 }
 
 final class CoverSource {

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../domain/settings/appearance_preference.dart';
 import 'appearance_controller.dart';
 import 'diagnostics_panel.dart';
+import 'conversion_panel.dart';
 
 class SettingsPage extends ConsumerWidget {
   const SettingsPage({super.key});
@@ -95,6 +96,8 @@ class SettingsPage extends ConsumerWidget {
             ),
             const SizedBox(height: 28),
             const DiagnosticsPanel(),
+            const SizedBox(height: 28),
+            const ConversionPanel(),
           ],
         ),
       ),

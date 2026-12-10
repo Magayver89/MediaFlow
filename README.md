@@ -18,6 +18,8 @@ Aplicativo desktop Windows x64 em Flutter/Dart para download autorizado, convers
 
 **P04-R1 READY FOR ACCEPTANCE.** A ação **Tentar converter novamente** abre uma nova tentativa com faixas verificadas localmente e mantém as origens. Uma tarefa de publicação incerta exige reconciliação. A homologação manual aguarda o proprietário. [Revisão P04-R1](docs/evidence/p04-r1-review/REPORT.md)
 
+Em **Configurações → Desempenho e conversão**, o diagnóstico mostra GPUs e testa cada encoder com um clipe sintético. O modo Automático prefere remux quando possível. Quando é preciso recodificar, ele prioriza encoders de hardware que passaram no teste para o perfil e resolução. O perfil padrão é Equilibrado. [Desempenho da P04-R2](docs/evidence/p04-r2-performance/REPORT.md)
+
 Informe um link em **Início** ou **Playlists**. Configure os motores em **Configurações → Diagnóstico do sistema**. Escolha os itens e as opções de saída, revise as duplicidades e confirme o plano. Em **Downloads**, confirme **Iniciar tarefa** ou **Iniciar seleção**. O aplicativo processa uma tarefa por vez e publica somente em destino NTFS local. A fila fica aguardando ao abrir o aplicativo. As preferências de legendas ficam disponíveis para a P05. [Validação da P04](docs/evidence/p04-download-and-conversion/REPORT.md)
 
 ## Desenvolvimento no Windows x64

@@ -1,6 +1,9 @@
 # Changelog
 
 ## [Unreleased]
+- Seleção de encoder H.264 por teste de capacidade, remux preferencial, três perfis de desempenho e fallback auditável.
+- Configurações de desempenho no SQLite, congeladas por tentativa, com encoder efetivo e medidas de progresso do FFmpeg na interface.
+- Migração 6 aditiva para preferências e histórico de encoders. [Desempenho da P04-R2](docs/evidence/p04-r2-performance/REPORT.md)
 - Reprocessamento explícito de origens verificadas, com registro de proveniência e nova tentativa na migração SQLite 5.
 - Verificação criptográfica da cópia independente e proteção do arquivo durante a inspeção pelo FFprobe.
 - Progresso de vídeo, áudio e conversão em etapas distintas.

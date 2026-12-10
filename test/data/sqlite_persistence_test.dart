@@ -293,7 +293,7 @@ void main() {
     final configuration = SqliteInfrastructureSettings(file.path);
     final status = await configuration.initialize();
     expect(status.problem, isNull);
-    expect(status.schemaVersion, 5);
+    expect(status.schemaVersion, 6);
     await configuration.setPath(InfrastructurePath.destination, _destination);
     final restored = await SqliteInfrastructureSettings(file.path).load();
     expect(restored.destination?.value, _destination.value);

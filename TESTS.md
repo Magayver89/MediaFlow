@@ -178,3 +178,17 @@ O proprietário confirmou 17/17 cenários manuais da P03-R1. As validações a s
 | GitHub Actions | SUCCESS. ZIP baixado com SHA-256 verificado e 15 arquivos internos conferidos. [Execução nº 16](https://github.com/Magayver89/MediaFlow/actions/runs/48124399612) |
 
 [Evidências, limites e cenários de homologação](docs/evidence/p04-r1-review/REPORT.md)
+
+## Execução de desempenho P04-R2 — 09/12/2026
+
+| Verificação | Resultado local |
+| --- | --- |
+| Dependências fixadas, formatação e análise | PASS |
+| Flutter isolado | 110/110 PASS |
+| ICO, integração nativa e publicação | 1/1, 14/14 e 9/9 PASS |
+| Release Windows | PE x64. As quatro suítes preservaram as sentinelas e o perfil real. |
+| Conversões sintéticas P04 | 10/10 PASS, incluindo remux, fontes separadas, vídeo mudo, MP3, capa e metadados |
+| Política e persistência simuladas | Sem GPU dedicada, GPUs integrada e dedicada e múltiplos dispositivos. Driver incompatível, fallback sem download, cancelamento, configuração congelada e auditoria no SQLite. |
+| Hardware real | Intel Quick Sync aprovado para as fontes e perfis efetivamente executados. NVENC falhou no runtime testado. AMF sem adaptador disponível. |
+
+[Desempenho e limites](docs/evidence/p04-r2-performance/REPORT.md) · [Isolamento](docs/evidence/p04-r2-performance/isolamento.json)

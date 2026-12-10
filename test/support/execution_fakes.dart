@@ -35,6 +35,8 @@ final class FixtureMediaRunner implements ProcessRunner {
   bool partial = false;
   bool separate = false;
   bool emitProgress = false;
+  bool hardwareListed = false;
+  String? hardwareFailure;
 
   @override
   Future<ProcessReport> run(
@@ -113,6 +115,23 @@ final class FixtureMediaRunner implements ProcessRunner {
       return output('');
     }
     if (tool == 'ffmpeg.exe') {
+      if (args.contains('-encoders')) {
+        return output(
+          hardwareListed
+              ? ' V..... h264_nvenc fixture\n V..... libx264 fixture\n'
+              : '',
+        );
+      }
+      if (hardwareFailure != null &&
+          args.contains('h264_nvenc') &&
+          !args.contains('lavfi')) {
+        await File(args.last).writeAsString('saída parcial');
+        return ProcessReport(
+          ProcessOutcome.exited,
+          exitCode: 1,
+          stderr: hardwareFailure!,
+        );
+      }
       if (conversionError != null) {
         return ProcessReport(
           ProcessOutcome.exited,
@@ -124,7 +143,9 @@ final class FixtureMediaRunner implements ProcessRunner {
       if (emitProgress) {
         await Future<void>.delayed(const Duration(milliseconds: 300));
       }
-      return output('out_time_us=2000000\nprogress=continue\n');
+      return output(
+        'fps=90.1\nspeed=3.00x\nout_time_us=2000000\nprogress=continue\n',
+      );
     }
     if (badProbe && args.last.endsWith('midia.mp4')) return output('{}');
     final inputVideo = separate && args.last.endsWith('origem.input');
@@ -148,7 +169,7 @@ final class FixtureMediaRunner implements ProcessRunner {
               'pix_fmt': 'yuv420p',
               'disposition': {'attached_pic': 0},
             },
-          if (!inputVideo)
+          if (!inputVideo && !p.basename(args.last).startsWith('probe-'))
             {
               'index': 1,
               'codec_type': 'audio',

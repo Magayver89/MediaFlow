@@ -1,0 +1,286 @@
+{
+  "adapterReport": {
+    "adapterInventory": true,
+    "adapters": [
+      {
+        "vendor": "10de",
+        "model": "NVIDIA GeForce MX250",
+        "driver": "32.0.15.8183",
+        "kind": "Dedicada"
+      },
+      {
+        "vendor": "8086",
+        "model": "Intel(R) Iris(R) Plus Graphics",
+        "driver": "26.20.100.7926",
+        "kind": "Integrada"
+      }
+    ],
+    "diagnostics": [
+      {
+        "encoder": "h264_nvenc",
+        "adapter": "NVIDIA GeForce MX250",
+        "state": "driver",
+        "reason": "O runtime ou driver exigido pelo encoder não está disponível.",
+        "probeMs": null
+      },
+      {
+        "encoder": "h264_qsv",
+        "adapter": "Intel(R) Iris(R) Plus Graphics · adaptador 0",
+        "state": "available",
+        "reason": null,
+        "probeMs": 473
+      },
+      {
+        "encoder": "h264_amf",
+        "adapter": null,
+        "state": "unsupported",
+        "reason": "Nenhuma GPU desse fabricante foi identificada.",
+        "probeMs": null
+      },
+      {
+        "encoder": "libx264",
+        "adapter": null,
+        "state": "available",
+        "reason": null,
+        "probeMs": 539
+      }
+    ]
+  },
+  "encodeSamples": [
+    {
+      "case": "cpu-medium",
+      "input": "FFV1 1080p",
+      "width": 1920,
+      "height": 1080,
+      "audio": [],
+      "duration": "10.000000",
+      "bytes": 12079897,
+      "wallMs": 12016,
+      "fps": 25.92,
+      "speed": "0.858x",
+      "userSeconds": 44.484,
+      "systemSeconds": 3.312,
+      "maxRssKiB": 833780,
+      "fullDecodeMs": 1021,
+      "ssim": 0.981494,
+      "psnr": 28.693377
+    },
+    {
+      "case": "cpu-fast",
+      "input": "FFV1 1080p",
+      "width": 1920,
+      "height": 1080,
+      "audio": [],
+      "duration": "10.000000",
+      "bytes": 10118777,
+      "wallMs": 8595,
+      "fps": 36.11,
+      "speed": "1.2x",
+      "userSeconds": 37.625,
+      "systemSeconds": 2.578,
+      "maxRssKiB": 722640,
+      "fullDecodeMs": 1741,
+      "ssim": 0.980979,
+      "psnr": 28.683841
+    },
+    {
+      "case": "cpu-veryfast",
+      "input": "FFV1 1080p",
+      "width": 1920,
+      "height": 1080,
+      "audio": [],
+      "duration": "10.000000",
+      "bytes": 8231622,
+      "wallMs": 5279,
+      "fps": 60.78,
+      "speed": "2.01x",
+      "userSeconds": 20.484,
+      "systemSeconds": 1.516,
+      "maxRssKiB": 576176,
+      "fullDecodeMs": 1951,
+      "ssim": 0.980324,
+      "psnr": 28.696884
+    },
+    {
+      "case": "remux",
+      "input": "cpu-medium.mp4",
+      "width": 1920,
+      "height": 1080,
+      "audio": [],
+      "duration": "10.000000",
+      "bytes": 12079897,
+      "wallMs": 418,
+      "fps": 0.0,
+      "speed": "184x",
+      "userSeconds": 0.062,
+      "systemSeconds": 0.031,
+      "maxRssKiB": 21264,
+      "fullDecodeMs": 1270,
+      "ssim": null,
+      "psnr": null
+    },
+    {
+      "case": "qsv-0",
+      "input": "FFV1 1080p",
+      "width": 1920,
+      "height": 1080,
+      "audio": [],
+      "duration": "10.000000",
+      "bytes": 9345410,
+      "wallMs": 3211,
+      "fps": 155.4,
+      "speed": "5.15x",
+      "userSeconds": 7.25,
+      "systemSeconds": 0.859,
+      "maxRssKiB": 243488,
+      "fullDecodeMs": 1168,
+      "ssim": 0.980662,
+      "psnr": 28.706689
+    },
+    {
+      "case": "sustentado-qsv-0",
+      "input": "sustentado.mp4",
+      "width": 1920,
+      "height": 1080,
+      "audio": [],
+      "duration": "120.000000",
+      "bytes": 111239999,
+      "wallMs": 24666,
+      "fps": 149.87,
+      "speed": "4.99x",
+      "userSeconds": 82.672,
+      "systemSeconds": 9.672,
+      "maxRssKiB": 263788,
+      "fullDecodeMs": 11622,
+      "ssim": null,
+      "psnr": null
+    },
+    {
+      "case": "vp9-aac-qsv-0",
+      "input": "vp9.mkv",
+      "width": 854,
+      "height": 480,
+      "audio": [
+        "aac"
+      ],
+      "duration": "4.000000",
+      "bytes": 859614,
+      "wallMs": 1456,
+      "fps": 0.0,
+      "speed": "11.3x",
+      "userSeconds": 0.438,
+      "systemSeconds": 0.328,
+      "maxRssKiB": 104304,
+      "fullDecodeMs": 262,
+      "ssim": null,
+      "psnr": null
+    },
+    {
+      "case": "av1-opus-qsv-0",
+      "input": "av1.mkv",
+      "width": 854,
+      "height": 480,
+      "audio": [
+        "aac"
+      ],
+      "duration": "4.000000",
+      "bytes": 789719,
+      "wallMs": 974,
+      "fps": 0.0,
+      "speed": "6.82x",
+      "userSeconds": 1.062,
+      "systemSeconds": 0.375,
+      "maxRssKiB": 150084,
+      "fullDecodeMs": 314,
+      "ssim": null,
+      "psnr": null
+    }
+  ],
+  "pipeline": [
+    {
+      "case": "cpu-medium",
+      "totalMs": 14820,
+      "stageStartMs": {
+        "querying": 131,
+        "downloadingVideo": 405,
+        "converting": 1283,
+        "validating": 11889,
+        "publishing": 14608,
+        "done": 14819
+      },
+      "toolElapsedMs": {
+        "metadataFixture": 0,
+        "diskCopyInsteadOfDownload": 18,
+        "ffprobe": 778,
+        "decodeAndEncode": 10208,
+        "metadataRemux": 419
+      },
+      "encoders": [
+        "libx264"
+      ],
+      "bytes": 12079945,
+      "isolatedSha256ReadMs": 459,
+      "networkTransfer": false,
+      "remoteCover": false
+    },
+    {
+      "case": "automatic-balanced",
+      "totalMs": 12471,
+      "stageStartMs": {
+        "querying": 125,
+        "downloadingVideo": 377,
+        "converting": 1872,
+        "validating": 10604,
+        "publishing": 12360,
+        "done": 12470
+      },
+      "toolElapsedMs": {
+        "metadataFixture": 0,
+        "diskCopyInsteadOfDownload": 372,
+        "ffprobe": 712,
+        "encoderDiagnosis": 5514,
+        "decodeAndEncode": 2510,
+        "metadataRemux": 223
+      },
+      "encoders": [
+        "h264_qsv"
+      ],
+      "bytes": 9345458,
+      "isolatedSha256ReadMs": 154,
+      "networkTransfer": false,
+      "remoteCover": false
+    }
+  ],
+  "playbackWindows": [
+    {
+      "file": "qsv-0.mp4",
+      "state": "Playing",
+      "positionMs": 1305,
+      "played": true
+    },
+    {
+      "file": "vp9-aac-qsv-0.mp4",
+      "state": "Playing",
+      "positionMs": 1255,
+      "played": true
+    },
+    {
+      "file": "av1-opus-qsv-0.mp4",
+      "state": "Playing",
+      "positionMs": 1254,
+      "played": true
+    }
+  ],
+  "gpuEngineCounter": {
+    "source": "1080p H.264 sintético, 12 s, QSV",
+    "counter": "Win32 GPU Engine VideoEncode filtrado pelo PID do FFmpeg",
+    "observations": 0,
+    "positive": 0,
+    "highestPercent": null
+  },
+  "decodingD3d11va": {
+    "vp9": "pass",
+    "av1": "unsupported"
+  },
+  "visualSyntheticFrameReviewed": true
+}

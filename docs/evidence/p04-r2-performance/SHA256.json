@@ -1,0 +1,26 @@
+{
+  "algorithm": "SHA-256",
+  "evidenceScope": "Git blob contents",
+  "evidence": [
+    {
+      "path": "isolamento.json",
+      "bytes": 632,
+      "sha256": "6074e1cccbe9f8b7bda42983e25b9bc979b716d3d63a0a077c3308cc68efdf71"
+    },
+    {
+      "path": "medicoes.json",
+      "bytes": 6547,
+      "sha256": "d6a46b8a1a5ff643cb70e49a2a7a61b2653fd4b0b6de8e0fdf75da718aa066f2"
+    },
+    {
+      "path": "regressao-sintetica.json",
+      "bytes": 1467,
+      "sha256": "82e8152b72c43da115a607684e604bb32b7d97e7d1889f4aa610ed37c1af2e90"
+    },
+    {
+      "path": "REPORT.md",
+      "bytes": 6437,
+      "sha256": "aeba26ec1ed9f544abfdba8560edac206efa7dd126bd53982ab1a663410a494b"
+    }
+  ]
+}

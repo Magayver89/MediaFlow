@@ -203,6 +203,7 @@ final class _ExecutionFixture implements ExecutionService {
       speed: retry ? null : 2097152,
       secondsRemaining: retry ? null : 4,
       fraction: .5,
+      conversion: null,
     ));
     await _done.future;
     onChange();

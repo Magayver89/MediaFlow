@@ -8,15 +8,18 @@ import 'package:mediaflow/data/sqlite/schema.dart';
 import 'package:mediaflow/data/sqlite/sqlite_catalog_repository.dart';
 import 'package:mediaflow/data/sqlite/sqlite_execution_repository.dart';
 import 'package:mediaflow/data/sqlite/sqlite_job_repository.dart';
+import 'package:mediaflow/data/sqlite/sqlite_infrastructure_settings.dart';
 import 'package:mediaflow/domain/catalog/metadata.dart';
 import 'package:mediaflow/domain/catalog/planning.dart';
 import 'package:mediaflow/domain/execution/execution.dart';
+import 'package:mediaflow/domain/execution/conversion_preferences.dart';
 import 'package:mediaflow/domain/persistence/job_repository.dart';
 import 'package:mediaflow/services/catalog/download_planner.dart';
 import 'package:mediaflow/services/catalog/local_media_validation.dart';
 import 'package:mediaflow/services/catalog/windows_planning_paths.dart';
 import 'package:mediaflow/services/engines/engine_manager.dart';
 import 'package:mediaflow/services/execution/execution_pipeline.dart';
+import 'package:mediaflow/services/execution/encoder_diagnostics.dart';
 import 'package:mediaflow/services/process/process_runner.dart';
 import 'package:path/path.dart' as p;
 
@@ -49,6 +52,18 @@ void main() {
       engines,
       runner,
       p.join(scratch.path, 'execution.lock'),
+      encoderDiagnostics: EncoderDiagnostics(
+        runner,
+        inventory: (_) async => const [
+          (
+            vendor: '10de',
+            model: 'GPU de teste',
+            driver: 'fixture',
+            kind: 'Dedicada',
+            pciModel: null,
+          ),
+        ],
+      ),
     );
     planner = DownloadPlanner(
       library,
@@ -108,6 +123,147 @@ void main() {
     onChange: () {},
     retryAttempt: retryAttempt,
   );
+
+  test(
+    'congela preferências no SQLite e registra fallback sem novo download',
+    () async {
+      final settings = SqliteInfrastructureSettings(database);
+      await settings.saveConversion(
+        const ConversionPreferences(
+          encoder: VideoEncoder.nvenc,
+          profile: PerformanceProfile.fast,
+          preferRemux: false,
+        ),
+      );
+      expect((await settings.loadConversion()).encoder, VideoEncoder.nvenc);
+      expect((await settings.load()).paths, isEmpty);
+      final id = await plan('aBcDeFg1234', 'Conversão com fallback');
+      runner.hardwareListed = true;
+      runner.hardwareFailure = '[h264_nvenc] Cannot load nvEncodeAPI64.dll';
+      runner.emitProgress = true;
+      Future<void>? changed;
+      final events = <ExecutionProgress>[];
+      final outcome = await run(
+        [id],
+        progress: (event) {
+          events.add(event);
+          if (event.stage == ExecutionStage.downloadingVideo) {
+            changed ??= settings.saveConversion(
+              const ConversionPreferences(
+                encoder: VideoEncoder.cpu,
+                profile: PerformanceProfile.quality,
+              ),
+            );
+          }
+        },
+      );
+      await changed;
+      expect(outcome.single.stage, ExecutionStage.done);
+      final source = runner.requests.where(
+        (r) => r.arguments.contains('--format'),
+      );
+      expect(source, hasLength(1));
+      expect(events.any((p) => p.conversion?.encoder == 'h264_nvenc'), isTrue);
+      expect(
+        events.any(
+          (p) =>
+              p.conversion?.encoder == 'libx264' && p.conversion?.fps == 90.1,
+        ),
+        isTrue,
+      );
+      final stored = MediaDatabase.open(File(database));
+      try {
+        final audit = stored.connection.select(
+          'SELECT encoder,outcome FROM execution_encoders ORDER BY sequence',
+        );
+        expect(audit.map((r) => r['encoder']), [
+          'h264_nvenc',
+          'h264_nvenc',
+          'libx264',
+          'libx264',
+        ]);
+        expect(audit[1]['outcome'], contains('hardwareEncoding'));
+        final json = stored.connection
+            .select('SELECT conversion_preferences FROM execution_runs')
+            .single['conversion_preferences'];
+        expect(
+          ConversionPreferences.decode(json).profile,
+          PerformanceProfile.fast,
+        );
+        expect(
+          (await repository.tasks()).single.warnings,
+          contains(contains('CPU')),
+        );
+      } finally {
+        stored.close();
+      }
+    },
+    skip: !Platform.isWindows,
+  );
+
+  for (final (diagnostic, issue) in [
+    (
+      '[h264_nvenc] Error while opening encoder: No space left on device',
+      ExecutionIssue.diskFull,
+    ),
+    (
+      '[h264_nvenc] Error while opening encoder: Permission denied',
+      ExecutionIssue.permission,
+    ),
+    (
+      '[h264_nvenc] error while opening encoder: corrupt input',
+      ExecutionIssue.conversion,
+    ),
+  ]) {
+    test('não recorre à CPU diante de ${issue.name}', () async {
+      await SqliteInfrastructureSettings(database).saveConversion(
+        const ConversionPreferences(
+          encoder: VideoEncoder.nvenc,
+          preferRemux: false,
+        ),
+      );
+      final id = await plan('aBcDeFg1234', 'Falha protegida');
+      runner.hardwareListed = true;
+      runner.hardwareFailure = diagnostic;
+      expect((await run([id])).single.issue, issue);
+      expect(
+        runner.requests.where((r) => r.arguments.contains('libx264')),
+        isEmpty,
+      );
+      final task = (await repository.tasks()).single;
+      expect(task.publishedPath, isNull);
+      expect(
+        await File(p.join(task.stagingPath!, 'origem.input')).exists(),
+        isTrue,
+      );
+    }, skip: !Platform.isWindows);
+  }
+
+  test('cancelamento de aceleração não aciona fallback', () async {
+    await SqliteInfrastructureSettings(database).saveConversion(
+      const ConversionPreferences(
+        encoder: VideoEncoder.nvenc,
+        preferRemux: false,
+      ),
+    );
+    final id = await plan('aBcDeFg1234', 'Cancelar');
+    runner.hardwareListed = true;
+    final signal = ProcessCancellation();
+    expect(
+      (await run(
+        [id],
+        stop: signal,
+        progress: (event) {
+          if (event.conversion?.encoder == 'h264_nvenc') signal.cancel();
+        },
+      )).single.issue,
+      ExecutionIssue.cancelled,
+    );
+    expect(
+      runner.requests.where((r) => r.arguments.contains('libx264')),
+      isEmpty,
+    );
+  }, skip: !Platform.isWindows);
 
   test(
     'reprocessa duas origens com nova tentativa e zero chamadas ao yt-dlp',
@@ -451,7 +607,7 @@ void main() {
     expect(await repository.claim(1), isNull);
     final current = MediaDatabase.open(File(database));
     addTearDown(current.close);
-    expect(current.versions.schemaVersion, 5);
+    expect(current.versions.schemaVersion, 6);
     expect(
       current.connection.select('SELECT status FROM jobs').single['status'],
       'queued',
@@ -570,7 +726,7 @@ void main() {
 
       final opened = MediaDatabase.open(File(database));
       addTearDown(opened.close);
-      expect(opened.versions.schemaVersion, 5);
+      expect(opened.versions.schemaVersion, 6);
       expect(
         opened.connection.select(
           'SELECT * FROM schema_migrations WHERE version <= 4 ORDER BY version',
@@ -578,11 +734,20 @@ void main() {
         ledger,
       );
       for (final table in tables) {
-        expect(
-          opened.connection.select('SELECT * FROM $table'),
-          before[table],
-          reason: table,
-        );
+        final rows = opened.connection.select('SELECT * FROM $table');
+        final original = before[table]!;
+        if (table == 'execution_runs') {
+          expect(
+            rows.every((row) => row['conversion_preferences'] == null),
+            isTrue,
+          );
+          expect(
+            rows.map((row) => Map.of(row)..remove('conversion_preferences')),
+            original,
+          );
+        } else {
+          expect(rows, original, reason: table);
+        }
       }
       expect(
         opened.connection.select('SELECT * FROM execution_sources'),

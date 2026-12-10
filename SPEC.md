@@ -13,8 +13,12 @@ Consultar itens antes do download; exibir título, posição original, duração
 ## R04 — Vídeo
 MP4 final. Original = maior resolução disponível; alta até 1080p, média até 720p, baixa até 480p; não ampliar artificialmente. Preferir H.264/AAC para compatibilidade, remux sem perda quando compatível; recodificar quando necessário. Original significa resolução máxima, não necessariamente bytes/codec originais. Exibir resolução real e avisar sobre fallback. Baixar primeiro, depois unificar/converter localmente; validar com FFprobe antes de concluir.
 
+Para recodificação H.264, usar seleção automática por capacidade validada como padrão. Oferecer NVIDIA NVENC, Intel Quick Sync, AMD AMF ou CPU, seleção de adaptador quando o motor a permite, e os perfis Rápido, Equilibrado e Qualidade máxima. O padrão é Equilibrado com preferência por remux e fallback para CPU. Revalidar a disponibilidade com mídia sintética e mostrar o encoder efetivo e as medidas disponíveis do FFmpeg. Congelar a configuração de cada tentativa. Uma falha de hardware pode levar a outra codificação a partir das mesmas origens verificadas. Cancelamento e falhas de disco, permissão ou integridade interrompem a tentativa.
+
 ## R05 — Áudio
 Baixar apenas faixa de áudio quando disponível; MP3 final em 320/192/128 kbps ou taxa personalizada válida. Não prometer melhora de qualidade pela conversão. Adicionar título, artista quando identificável, capa quando disponível; metadados MP4 disponíveis preservados quando viável. Falhas em metadados opcionais devem ser reportadas sem corromper mídia.
+
+A conversão MP3 usa a CPU.
 
 ## R06 — Legendas opcionais
 Desativadas por padrão. Consultar idiomas e disponibilidade; português preferencial, inglês/espanhol e outros idiomas disponíveis. Preferir oficiais; permitir automáticas como alternativa. SRT padrão, VTT opcional. Arquivo separado, incorporado ao MP4 como faixa selecionável ou ambos; jamais gravar na imagem por padrão. Permitir baixar somente legendas, inclusive depois de concluir mídia ou no modo MP3 (separadas). Para MP4, converter faixa de legenda a codec compatível quando necessário. Ausência/falha de legenda não bloqueia mídia; mostrar aviso e permitir tentar novamente somente a legenda. Registrar por vídeo, idioma, origem, formato, destino e modo.

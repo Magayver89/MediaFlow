@@ -167,4 +167,20 @@ CREATE TABLE execution_retries (
   CHECK (attempt_id > previous_attempt_id AND previous_attempt_id >= source_attempt_id)
 ) STRICT;
 '''),
+  Migration(6, 'conversion_performance', '''
+ALTER TABLE execution_runs ADD COLUMN conversion_preferences TEXT;
+CREATE TABLE conversion_settings (
+  id INTEGER PRIMARY KEY CHECK (id=1),
+  preferences TEXT NOT NULL
+) STRICT;
+CREATE TABLE execution_encoders (
+  attempt_id INTEGER NOT NULL REFERENCES execution_runs(attempt_id) ON DELETE CASCADE,
+  sequence INTEGER NOT NULL CHECK (sequence > 0),
+  encoder TEXT NOT NULL,
+  device TEXT,
+  outcome TEXT NOT NULL,
+  recorded_at INTEGER NOT NULL,
+  PRIMARY KEY(attempt_id, sequence)
+) STRICT;
+'''),
 ];

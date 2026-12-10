@@ -192,6 +192,23 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
                     'ETA ${progress.secondsRemaining}s',
                 ].join(' · '),
               ),
+              if (progress.conversion case final conversion?)
+                Text(
+                  [
+                    conversion.encoder == 'copy'
+                        ? 'Remux de vídeo'
+                        : conversion.encoder,
+                    ?conversion.gpu,
+                    if (conversion.profile != null) conversion.profile!.label,
+                    if (conversion.fps != null)
+                      '${conversion.fps!.toStringAsFixed(1)} FPS',
+                    if (conversion.speed != null)
+                      '${conversion.speed!.toStringAsFixed(2)}×',
+                    '${conversion.elapsedSeconds}s decorridos',
+                    if (conversion.etaSeconds != null)
+                      '${conversion.etaSeconds}s restantes',
+                  ].join(' · '),
+                ),
             ],
             if (orphan)
               const Text(
