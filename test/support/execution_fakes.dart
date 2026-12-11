@@ -32,7 +32,10 @@ final class FixtureMediaRunner implements ProcessRunner {
   final requests = <ProcessRequest>[];
   String? conversionError;
   String convertedContent = 'mídia convertida';
-  bool limit = false;
+  final throttledVideos = <String>{};
+  final throttledDownloads = <String>{};
+  final authenticatedVideos = <String>{};
+  final unavailableVideos = <String>{};
   bool badProbe = false;
   bool partial = false;
   bool separate = false;
@@ -42,6 +45,8 @@ final class FixtureMediaRunner implements ProcessRunner {
   String nativeExtension = 'mp4';
   bool silent = false;
   bool missingProbedAudio = false;
+  bool audioOnlyInput = false;
+  String inputVideoCodec = 'h264';
 
   List<Map<String, Object>> get formats => [
     if (separate)
@@ -82,16 +87,31 @@ final class FixtureMediaRunner implements ProcessRunner {
     }
 
     if (tool == 'yt-dlp.exe' && args.contains('--dump-single-json')) {
-      if (limit) {
+      final id = Uri.parse(args.last).queryParameters['v'];
+      if (authenticatedVideos.contains(id)) {
+        return const ProcessReport(
+          ProcessOutcome.exited,
+          exitCode: 1,
+          stderr: 'ERROR: Sign in to access this content',
+        );
+      }
+      if (throttledVideos.contains(id)) {
         return const ProcessReport(
           ProcessOutcome.exited,
           exitCode: 1,
           stderr: 'ERROR: HTTP Error 429',
         );
       }
+      if (unavailableVideos.contains(id)) {
+        return const ProcessReport(
+          ProcessOutcome.exited,
+          exitCode: 1,
+          stderr: 'ERROR: unable to download: HTTP Error 404',
+        );
+      }
       return output(
         jsonEncode({
-          'id': Uri.parse(args.last).queryParameters['v'],
+          'id': id,
           'duration': 4,
           'formats': formats,
           'artist': 'Cláudia',
@@ -102,6 +122,16 @@ final class FixtureMediaRunner implements ProcessRunner {
     }
     if (tool == 'yt-dlp.exe') {
       final file = File(args[args.indexOf('-o') + 1]);
+      if (throttledDownloads.contains(
+        Uri.parse(args.last).queryParameters['v'],
+      )) {
+        await File('${file.path}.part').writeAsString('parte de origem');
+        return const ProcessReport(
+          ProcessOutcome.exited,
+          exitCode: 1,
+          stderr: 'ERROR: HTTP Error 429',
+        );
+      }
       if (partial) {
         await File('${file.path}.part').writeAsString('parte de origem');
         return const ProcessReport(ProcessOutcome.exited, exitCode: 1);
@@ -129,8 +159,8 @@ final class FixtureMediaRunner implements ProcessRunner {
       if (args.contains('-encoders')) {
         return output(
           hardwareListed
-              ? ' V..... h264_nvenc fixture\n V..... libx264 fixture\n'
-              : '',
+              ? ' V..... h264_nvenc fixture\n V..... libx264 fixture\n A..... libmp3lame fixture\n'
+              : ' A..... libmp3lame fixture\n',
         );
       }
       if (hardwareFailure != null &&
@@ -159,22 +189,26 @@ final class FixtureMediaRunner implements ProcessRunner {
       );
     }
     if (badProbe && args.last.endsWith('midia.mp4')) return output('{}');
-    final inputVideo = separate && args.last.endsWith('origem.input');
-    final inputAudio = separate && args.last.endsWith('faixa.input');
+    final source = args.last.endsWith('origem.input');
+    final inputVideo = separate && source && !audioOnlyInput;
+    final inputAudio =
+        (separate && args.last.endsWith('faixa.input')) ||
+        (audioOnlyInput && source);
+    final mp3 = args.last.endsWith('.mp3');
     return output(
       jsonEncode({
         'format': {
-          'format_name': 'mov,mp4',
+          'format_name': mp3 ? 'mp3' : 'mov,mp4',
           'tags': {'major_brand': 'isom'},
           'size': await File(args.last).length(),
           'duration': '4.0',
         },
         'streams': [
-          if (!inputAudio)
+          if (!inputAudio && !mp3)
             {
               'index': 0,
               'codec_type': 'video',
-              'codec_name': 'h264',
+              'codec_name': source ? inputVideoCodec : 'h264',
               'width': 640,
               'height': 360,
               'pix_fmt': 'yuv420p',
@@ -187,7 +221,7 @@ final class FixtureMediaRunner implements ProcessRunner {
             {
               'index': 1,
               'codec_type': 'audio',
-              'codec_name': 'aac',
+              'codec_name': mp3 ? 'mp3' : 'aac',
               'bit_rate': '128000',
             },
         ],

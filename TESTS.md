@@ -17,7 +17,7 @@ A tabela define os critérios de aceite do produto. Os resultados por fase estã
 | T12 | Legenda ausente/falha não impede mídia; baixar posteriormente sem baixar mídia novamente; MP3 só separada. |
 | T13 | Conversão/FFprobe falha, disco cheio ou acesso negado: não concluir, não apagar origem, não publicar corrompido. |
 | T14 | Fila 1–5 downloads e conversão independente; cancelar, pausar, repetir, fechar/reabrir, retomar quando possível. |
-| T15 | Erro de sessão, verificação de robô e HTTP 429 pausam fila; não há loop de retry nem evasão. |
+| T15 | Erro de sessão e verificação humana pausam a fila. HTTP 429 pula o vídeo afetado e segue com o próximo autorizado, sem repetir a tentativa. |
 | T16 | Autenticação sem cookies por padrão; modos exclusivos; autorização explícita; dados de sessão ausentes de DB e logs. |
 | T17 | Falha transitória respeita limite de tentativas; erro isolado não bloqueia outros. |
 | T18 | Processo com saída UTF-8, stderr intenso, espaços, caracteres de shell e cancelamento de filhos; sem execução arbitrária. |
@@ -217,3 +217,10 @@ Passaram 126/126 testes Flutter, 14/14 nativos Windows, 9/9 de publicação NTFS
 - Na revisão visual final, o proprietário confirmou os fluxos interativos do protótipo HTML. A regressão complementar verifica a flexão dos contadores, o espaçamento em três resoluções, as origens do reprocessamento e as guardas de abertura WebM e MKV. [Revisão final](docs/evidence/p04-r4-modern-workspace-native-download/REPORT.md#revisão-visual-final)
 - A revisão passou com 139 testes Flutter, 15 nativos, 9 ensaios NTFS, 10 conversões sintéticas e validação do ICO. WebM e MKV sintéticos foram decodificados e as guardas de abertura foram exercitadas. O ZIP da candidata atualizada conferiu com o digest do GitHub e seu manifesto interno. [CI da candidata](https://github.com/Magayver89/MediaFlow/actions/runs/48699460305)
 - Resultado registrado em Windows x64. Passaram 136 testes Flutter, 15 testes nativos, 9 ensaios NTFS, 10 cenários sintéticos e 1 teste de ICO. O GitHub Actions passou e os 15 arquivos do artefato conferiram com o manifesto interno. [CI Windows](https://github.com/Magayver89/MediaFlow/actions/runs/48695647821)
+## Consolidação final P04-R4
+
+- Validar a seleção recolhida de 50 e 63 itens e o lote sequencial de 50. Com HTTP 429 no quinto, verificar que os outros 49 concluem e que só uma consulta é feita para o vídeo afetado. Na transferência, preservar o parcial e iniciar o próximo item. Com bloqueio de autenticação no quinto, verificar que os 45 pendentes permanecem protegidos e só retomam por ação explícita.
+- Validar exclusão de staging vazio por handle, preservação sem identidade comprovada e cancelamento com lote identificável.
+- Validar inativação de mídia ausente em MP4, MP3, WebM e MKV, preservação de conteúdo alterado e nova publicação com o mesmo nome.
+- Validar migração 9 sobre SQLite v8 com rollback e checagens de integridade. [Evidências](docs/evidence/p04-r4-final-corrections/REPORT.md)
+- Regressão local aprovada com 160 testes Flutter, 15 nativos, 9 de publicação NTFS, 10 conversões sintéticas e 1 ICO. Build Release local PE x64. As quatro sentinelas foram conferidas nas suítes isoladas. [Resultados](docs/evidence/p04-r4-final-corrections/resultados.json)

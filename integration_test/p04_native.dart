@@ -13,6 +13,7 @@ import 'package:mediaflow/data/sqlite/sqlite_catalog_repository.dart';
 import 'package:mediaflow/data/sqlite/sqlite_infrastructure_settings.dart';
 import 'package:mediaflow/data/sqlite/sqlite_workspace_repository.dart';
 import 'package:mediaflow/domain/execution/execution.dart';
+import 'package:mediaflow/domain/execution/authorized_queue.dart';
 import 'package:mediaflow/domain/execution/conversion_preferences.dart';
 import 'package:mediaflow/features/catalog/catalog_panel.dart';
 import 'package:mediaflow/features/catalog/catalog_providers.dart';
@@ -41,6 +42,7 @@ void registerP04NativeTests() {
     await appearance.save(AppearancePreference.dark);
     final boundary = GlobalKey();
     final directory = Platform.environment['MEDIAFLOW_P04R4_SCREENSHOTS'];
+    final queue = _QueueFixture();
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
     tester.view.devicePixelRatio = 1;
@@ -83,7 +85,10 @@ void registerP04NativeTests() {
             SqliteInfrastructureSettings(database),
           ),
           appearanceRepositoryProvider.overrideWithValue(appearance),
-          executionTasksProvider.overrideWith((ref) async => []),
+          executionTasksProvider.overrideWith(
+            (ref) async => queue.visible ? queue.tasks : [],
+          ),
+          executionServiceProvider.overrideWithValue(queue),
           defaultCatalogDestinationProvider.overrideWith((ref) async => null),
         ],
         child: RepaintBoundary(key: boundary, child: const MediaFlowApp()),
@@ -211,6 +216,40 @@ void registerP04NativeTests() {
       await tap(firstTitle);
       await tap(find.text('Desmarcar todos'));
     }
+    queue.visible = true;
+    scope.invalidate(executionTasksProvider);
+    scope.invalidate(pendingBatchesProvider);
+    await tester.pumpAndSettle();
+    expect(queue.calls, isEmpty);
+    for (final size in sizes) {
+      tester.view.physicalSize = size;
+      await tester.pumpAndSettle();
+      expect(find.text('Continuar fila'), findsOneWidget);
+      expect(find.textContaining('50 na fila'), findsWidgets);
+      expect(find.text(ExecutionIssue.authentication.label), findsOneWidget);
+      await capture(size, 'fila-interrompida');
+    }
+    await tap(find.text('Continuar fila'));
+    expect(queue.calls.single, List.generate(50, (index) => index + 1));
+    for (final size in sizes) {
+      tester.view.physicalSize = size;
+      await tester.pumpAndSettle();
+      expect(find.textContaining('49 na fila'), findsWidgets);
+      expect(find.text('Continuar fila'), findsNothing);
+      final progress = tester
+          .widgetList<LinearProgressIndicator>(
+            find.byType(LinearProgressIndicator),
+          )
+          .where((bar) => (bar.semanticsLabel ?? '').startsWith('Progresso '));
+      expect(progress, hasLength(2));
+      expect(
+        progress.map((bar) => bar.value),
+        everyElement(closeTo(0.01, 0.0001)),
+      );
+      await capture(size, 'fila-sequencial');
+    }
+    queue.release.complete();
+    await tester.pumpAndSettle();
   });
 
   for (final retry in [false, true]) {
@@ -475,12 +514,14 @@ final class _ExecutionFixture implements ExecutionService {
   final _done = Completer<void>();
   ProcessCancellation? signal;
 
-  ExecutionTask get task => (
-    id: 1,
-    title: 'Clipe de teste',
-    playlistId: null,
-    playlistTitle: null,
-    position: null,
+  ExecutionTask get task => taskFor(1);
+
+  ExecutionTask taskFor(int id, {String? playlist}) => (
+    id: id,
+    title: playlist == null ? 'Clipe de teste' : 'Vídeo sintético $id',
+    playlistId: playlist,
+    playlistTitle: playlist,
+    position: playlist == null ? null : id,
     channel: null,
     durationMs: null,
     profile: 'MP4 · Baixa',
@@ -547,6 +588,67 @@ final class _ExecutionFixture implements ExecutionService {
     onChange();
     return [(stage: ExecutionStage.done, issue: null)];
   }
+}
+
+final class _QueueFixture implements ResumableExecutionService {
+  bool visible = false;
+  final release = Completer<void>();
+  final calls = <List<int>>[];
+  final tasks = List.generate(
+    50,
+    (index) => _ExecutionFixture(
+      false,
+    ).taskFor(index + 1, playlist: 'Playlist com 50 vídeos'),
+  );
+
+  @override
+  Future<List<AuthorizedBatch>> pendingBatches() async => visible
+      ? [
+          (
+            id: 1,
+            pending: List.generate(50, (index) => index + 1),
+            keepOriginal: false,
+            conversion: const ConversionPreferences(),
+            issue: ExecutionIssue.authentication,
+          ),
+        ]
+      : [];
+
+  @override
+  Future<List<ExecutionResult>> resume(
+    int batchId,
+    ProcessCancellation cancellation, {
+    required void Function(ExecutionProgress) onProgress,
+    required void Function() onChange,
+  }) async {
+    expect(batchId, 1);
+    calls.add(List.generate(50, (index) => index + 1));
+    visible = false;
+    onProgress((
+      jobId: 1,
+      stage: ExecutionStage.downloadingVideo,
+      bytes: 50,
+      total: 100,
+      speed: 10,
+      secondsRemaining: 5,
+      fraction: .5,
+      conversion: null,
+    ));
+    await release.future;
+    onChange();
+    return const [(stage: ExecutionStage.done, issue: null)];
+  }
+
+  @override
+  Future<List<ExecutionResult>> run(
+    List<int> jobs,
+    ProcessCancellation cancellation, {
+    required bool keepOriginal,
+    required void Function(ExecutionProgress) onProgress,
+    required void Function() onChange,
+    int? retryAttempt,
+  }) =>
+      throw StateError('A fila sintética exige a ação explícita de continuar.');
 }
 
 final class _DuringRunMetadata implements MetadataService {

@@ -102,3 +102,8 @@
 - Na revisão final, o proprietário confirmou os fluxos do protótipo no navegador normal do Windows. Essa confirmação encerra o impedimento da referência interativa. A homologação manual da candidata permanece pendente.
 - **P04-R4 READY FOR ACCEPTANCE.** A candidata com os ajustes visuais passou no CI no commit `ee5bb85b9eadd9b309058d8cd3330a0009ae932e`. O ZIP e os 15 arquivos do pacote foram conferidos. A homologação manual continua com o proprietário. [Manifesto](docs/evidence/p04-r4-modern-workspace-native-download/SHA256.json)
 - O commit de código `bcd65d1aabd256a8ccee4f63f251ba2323d48b29` passou no CI. O ZIP e os 15 arquivos foram verificados. A candidata inicial aguardava a conferência interativa do protótipo. [Manifesto](docs/evidence/p04-r4-modern-workspace-native-download/SHA256.json)
+## Consolidação final P04-R4
+
+- Nenhum limite de cinco foi encontrado. O executor anterior podia parar no primeiro bloqueio global e perder os IDs autorizados que só existiam em memória. O motivo do episódio no perfil do proprietário segue sem evidência direta.
+- A orientação final do proprietário classifica HTTP 429 por vídeo. A tentativa afetada é registrada, sem repetição automática, e o executor segue com o próximo vídeo autorizado. Autenticação e verificação humana continuam pausando o lote.
+- A migração 9 registra autorizações, invalidação por ausência confirmada e identidade de staging. A manutenção conserva pastas antigas sem identidade registrada. [ADR 0012](docs/decisions/0012-p04-r4-queue-and-media-maintenance.md)

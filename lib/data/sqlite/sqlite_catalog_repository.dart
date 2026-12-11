@@ -11,6 +11,7 @@ import '../../domain/catalog/metadata.dart';
 import '../../domain/catalog/native_output.dart';
 import '../../domain/catalog/planning.dart';
 import 'media_database.dart';
+import 'sqlite_media_maintenance.dart';
 import 'sqlite_library_repository.dart';
 
 final class SqliteCatalogRepository implements BatchCatalogRepository {
@@ -30,102 +31,108 @@ final class SqliteCatalogRepository implements BatchCatalogRepository {
   }
 
   @override
-  Future<CatalogResult> saveMetadata(CatalogResult result) => _read(
-    (database) => database.transaction(() {
-      final db = database.connection;
-      final library = SqliteLibraryRepository(database);
-      final merged = <CatalogItem>[];
-      for (final item in result.items) {
-        var current = item.video;
-        final id = current.id;
-        if (id != null) {
-          final detail = db.select(
-            'SELECT metadata FROM catalog_details WHERE youtube_id=?',
-            [id],
-          );
-          final existing = library.findVideo(id);
-          final previous = detail.isNotEmpty
-              ? decodeCatalogMetadata(id, detail.single['metadata'] as String)
-              : existing == null
-              ? null
-              : VideoMetadata(
-                  id: id,
-                  title: existing.title,
-                  channel: existing.channel,
-                  durationMs: existing.durationMs,
-                );
-          current = current.withPrevious(previous);
-          library.saveVideo((
-            id: id,
-            title: current.title,
-            channel: current.channel,
-            durationMs: current.durationMs,
-          ));
-          db.execute(
-            '''
+  Future<CatalogResult> saveMetadata(CatalogResult result) async {
+    await SqliteMediaMaintenance(path).synchronize(
+      videoIds: result.items.map((item) => item.video.id).nonNulls.toSet(),
+    );
+    return _read(
+      (database) => database.transaction(() {
+        final db = database.connection;
+        final library = SqliteLibraryRepository(database);
+        final merged = <CatalogItem>[];
+        for (final item in result.items) {
+          var current = item.video;
+          final id = current.id;
+          if (id != null) {
+            final detail = db.select(
+              'SELECT metadata FROM catalog_details WHERE youtube_id=?',
+              [id],
+            );
+            final existing = library.findVideo(id);
+            final previous = detail.isNotEmpty
+                ? decodeCatalogMetadata(id, detail.single['metadata'] as String)
+                : existing == null
+                ? null
+                : VideoMetadata(
+                    id: id,
+                    title: existing.title,
+                    channel: existing.channel,
+                    durationMs: existing.durationMs,
+                  );
+            current = current.withPrevious(previous);
+            library.saveVideo((
+              id: id,
+              title: current.title,
+              channel: current.channel,
+              durationMs: current.durationMs,
+            ));
+            db.execute(
+              '''
               INSERT INTO catalog_details(youtube_id, metadata) VALUES (?, ?)
               ON CONFLICT(youtube_id) DO UPDATE SET metadata=excluded.metadata
               ''',
-            [id, encodeCatalogMetadata(current)],
-          );
+              [id, encodeCatalogMetadata(current)],
+            );
+          }
+          merged.add((position: item.position, video: current));
         }
-        merged.add((position: item.position, video: current));
-      }
-      final playlist = result.playlistId;
-      var title = result.title;
-      if (playlist != null) {
-        title ??= library.findPlaylist(playlist)?.title;
-        db.execute(
-          '''
+        final playlist = result.playlistId;
+        var title = result.title;
+        if (playlist != null) {
+          title ??= library.findPlaylist(playlist)?.title;
+          db.execute(
+            '''
             INSERT INTO playlists(playlist_id, title) VALUES (?, ?)
             ON CONFLICT(playlist_id) DO UPDATE SET title=excluded.title
             ''',
-          [playlist, title],
-        );
-        db.execute('DELETE FROM playlist_items WHERE playlist_id=?', [
-          playlist,
-        ]);
-        db.execute('DELETE FROM catalog_playlist_slots WHERE playlist_id=?', [
-          playlist,
-        ]);
-        for (final item in merged) {
-          final id = item.video.id;
-          db.execute(
-            '''
+            [playlist, title],
+          );
+          db.execute('DELETE FROM playlist_items WHERE playlist_id=?', [
+            playlist,
+          ]);
+          db.execute('DELETE FROM catalog_playlist_slots WHERE playlist_id=?', [
+            playlist,
+          ]);
+          for (final item in merged) {
+            final id = item.video.id;
+            db.execute(
+              '''
               INSERT INTO catalog_playlist_slots(playlist_id, position, youtube_id, metadata)
               VALUES (?, ?, ?, ?)
               ''',
-            [playlist, item.position, id, encodeCatalogMetadata(item.video)],
-          );
-          if (id != null) {
-            db.execute('INSERT INTO playlist_items VALUES (?, ?, ?)', [
-              playlist,
-              item.position,
-              id,
-            ]);
+              [playlist, item.position, id, encodeCatalogMetadata(item.video)],
+            );
+            if (id != null) {
+              db.execute('INSERT INTO playlist_items VALUES (?, ?, ?)', [
+                playlist,
+                item.position,
+                id,
+              ]);
+            }
           }
         }
-      }
-      return CatalogResult(
-        List.unmodifiable(merged),
-        playlistId: playlist,
-        title: title,
-        knownCount: result.knownCount,
-        omittedPositions: result.omittedPositions,
-      );
-    }),
-  );
+        return CatalogResult(
+          List.unmodifiable(merged),
+          playlistId: playlist,
+          title: title,
+          knownCount: result.knownCount,
+          omittedPositions: result.omittedPositions,
+        );
+      }),
+    );
+  }
 
   @override
-  Future<PlanningRecords> planningRecords(Set<String> videoIds) =>
-      _read((database) {
-        final db = database.connection;
-        final history = <PlannedHistory>[];
-        final ids = videoIds.toList();
-        for (var start = 0; start < ids.length; start += 400) {
-          final group = ids.skip(start).take(400).toList();
-          final placeholders = List.filled(group.length, '?').join(',');
-          final rows = db.select('''
+  Future<PlanningRecords> planningRecords(Set<String> videoIds) async {
+    await SqliteMediaMaintenance(path).synchronize(videoIds: videoIds);
+    return _read((database) {
+      final db = database.connection;
+      final history = <PlannedHistory>[];
+      final ids = videoIds.toList();
+      for (var start = 0; start < ids.length; start += 400) {
+        final group = ids.skip(start).take(400).toList();
+        final placeholders = List.filled(group.length, '?').join(',');
+        final rows = db.select('''
         SELECT j.youtube_id, j.output_profile, j.output_format, j.destination,
           j.destination_key, a.path, a.bytes, a.height, a.bitrate,
           t.physical_key, t.sha256, t.duration_ms, t.video_codec, t.audio_codec,
@@ -136,6 +143,7 @@ final class SqliteCatalogRepository implements BatchCatalogRepository {
             LEFT JOIN artifact_attestations proof ON proof.artifact_id=other.id
             WHERE other.id<>a.id AND owner.status='succeeded'
               AND NOT EXISTS (SELECT 1 FROM artifact_supersessions r WHERE r.artifact_id=other.id)
+              AND NOT EXISTS (SELECT 1 FROM inactive_artifacts i WHERE i.artifact_id=other.id)
               AND (owner.youtube_id<>j.youtube_id OR owner.output_profile<>j.output_profile
                 OR owner.output_format<>j.output_format)
               AND (other.path=a.path COLLATE NOCASE OR proof.physical_key=t.physical_key)
@@ -145,83 +153,85 @@ final class SqliteCatalogRepository implements BatchCatalogRepository {
         LEFT JOIN artifact_attestations t ON t.artifact_id=a.id
         WHERE j.status='succeeded' AND j.youtube_id IN ($placeholders)
           AND NOT EXISTS (SELECT 1 FROM artifact_supersessions r WHERE r.artifact_id=a.id)
+          AND NOT EXISTS (SELECT 1 FROM inactive_artifacts i WHERE i.artifact_id=a.id)
         ORDER BY j.id DESC
         ''', group);
-          history.addAll(
-            rows.map(
-              (row) => (
-                videoId: row['youtube_id'] as String,
-                outputIdentity: row['output_profile'] as String,
+        history.addAll(
+          rows.map(
+            (row) => (
+              videoId: row['youtube_id'] as String,
+              outputIdentity: row['output_profile'] as String,
+              format: _publishedFormat(
+                row['output_format'] as String,
+                row['path'] as String?,
+              ),
+              destination: WindowsPath.parse(row['destination'] as String),
+              destinationKey: row['destination_key'] as String,
+              artifact: row['path'] == null
+                  ? null
+                  : WindowsPath.parse(row['path'] as String),
+              bytes: row['bytes'] as int?,
+              height: row['height'] as int?,
+              bitrate: row['bitrate'] as int?,
+              physicalKey: row['physical_key'] as String?,
+              sha256: row['sha256'] as String?,
+              ambiguous: row['ambiguous'] == 1,
+              expectation: MediaExpectation(
                 format: _publishedFormat(
                   row['output_format'] as String,
                   row['path'] as String?,
                 ),
-                destination: WindowsPath.parse(row['destination'] as String),
-                destinationKey: row['destination_key'] as String,
-                artifact: row['path'] == null
-                    ? null
-                    : WindowsPath.parse(row['path'] as String),
                 bytes: row['bytes'] as int?,
                 height: row['height'] as int?,
-                bitrate: row['bitrate'] as int?,
-                physicalKey: row['physical_key'] as String?,
-                sha256: row['sha256'] as String?,
-                ambiguous: row['ambiguous'] == 1,
-                expectation: MediaExpectation(
-                  format: _publishedFormat(
-                    row['output_format'] as String,
-                    row['path'] as String?,
-                  ),
-                  bytes: row['bytes'] as int?,
-                  height: row['height'] as int?,
-                  bitrateKbps: row['output_format'] == 'original'
-                      ? null
-                      : row['bitrate'] as int?,
-                  durationMs: row['duration_ms'] as int?,
-                  videoCodec: row['video_codec'] as String?,
-                  audioCodec: row['audio_codec'] as String?,
-                  audio: switch (row['audio_expected']) {
-                    0 => AudioExpectation.absent,
-                    1 => AudioExpectation.required,
-                    _ => AudioExpectation.optional,
-                  },
-                ),
+                bitrateKbps: row['output_format'] == 'original'
+                    ? null
+                    : row['bitrate'] as int?,
+                durationMs: row['duration_ms'] as int?,
+                videoCodec: row['video_codec'] as String?,
+                audioCodec: row['audio_codec'] as String?,
+                audio: switch (row['audio_expected']) {
+                  0 => AudioExpectation.absent,
+                  1 => AudioExpectation.required,
+                  _ => AudioExpectation.optional,
+                },
               ),
             ),
-          );
-        }
-        return (
-          history: history,
-          active: [
-            for (final row in db.select('''
+          ),
+        );
+      }
+      return (
+        history: history,
+        active: [
+          for (final row in db.select('''
           SELECT j.youtube_id, j.output_profile, j.output_format, j.destination,
             j.destination_key, p.file_key, p.physical_file_key
           FROM jobs j LEFT JOIN planned_jobs p ON p.job_id=j.id
           WHERE j.status IN ($_active)
           '''))
-              (
-                videoId: row['youtube_id'] as String,
-                outputIdentity: row['output_profile'] as String,
-                format: row['output_format'] as String,
-                destinationKey: row['destination_key'] as String,
-                destination: WindowsPath.parse(row['destination'] as String),
-                fileKey: row['file_key'] as String?,
-                physicalFileKey: row['physical_file_key'] as String?,
-              ),
-          ],
-          folders: [
-            for (final row in db.select('''
+            (
+              videoId: row['youtube_id'] as String,
+              outputIdentity: row['output_profile'] as String,
+              format: row['output_format'] as String,
+              destinationKey: row['destination_key'] as String,
+              destination: WindowsPath.parse(row['destination'] as String),
+              fileKey: row['file_key'] as String?,
+              physicalFileKey: row['physical_file_key'] as String?,
+            ),
+        ],
+        folders: [
+          for (final row in db.select('''
           SELECT DISTINCT j.playlist_id, coalesce(p.folder_key, j.destination_key) AS folder_key
           FROM jobs j LEFT JOIN planned_jobs p ON p.job_id=j.id
-          WHERE j.playlist_id IS NOT NULL AND (j.status IN ($_active) OR j.status='succeeded')
+          WHERE j.playlist_id IS NOT NULL AND ($_folderClaim)
           '''))
-              (
-                playlistId: row['playlist_id'] as String,
-                folderKey: row['folder_key'] as String,
-              ),
-          ],
-        );
-      });
+            (
+              playlistId: row['playlist_id'] as String,
+              folderKey: row['folder_key'] as String,
+            ),
+        ],
+      );
+    });
+  }
 
   @override
   Future<QueueResult> register(
@@ -329,7 +339,7 @@ final class SqliteCatalogRepository implements BatchCatalogRepository {
                       '''
           SELECT 1 FROM jobs j LEFT JOIN planned_jobs p ON j.id=p.job_id
           WHERE j.playlist_id<>? AND coalesce(p.folder_key,j.destination_key) IN (?,?)
-            AND (j.status IN ($_active) OR j.status='succeeded')
+            AND ($_folderClaim)
           ''',
                       [playlist, plan.folderKey, path.identity],
                     )
@@ -401,7 +411,7 @@ final class SqliteCatalogRepository implements BatchCatalogRepository {
             );
             if (request.fromWorkspace) {
               db.execute(
-                'UPDATE workspace_rows SET job_id=?,selected=0 WHERE id=?',
+                'UPDATE workspace_rows SET job_id=?,selected=0,redownload=0 WHERE id=?',
                 [jobId, rowId],
               );
             }
@@ -441,6 +451,15 @@ final class SqliteCatalogRepository implements BatchCatalogRepository {
 
 const _active =
     "'queued','querying','downloading','merging','converting','validating','paused','interrupted'";
+
+const _folderClaim = '''j.status IN ($_active) OR (
+  j.status='succeeded' AND NOT EXISTS (
+    SELECT 1 FROM artifacts old WHERE old.job_id=j.id AND (
+      EXISTS (SELECT 1 FROM inactive_artifacts i WHERE i.artifact_id=old.id)
+      OR EXISTS (SELECT 1 FROM artifact_supersessions s WHERE s.artifact_id=old.id)
+    )
+  )
+)''';
 
 String _publishedFormat(String mode, String? path) =>
     mode == 'original' && path != null

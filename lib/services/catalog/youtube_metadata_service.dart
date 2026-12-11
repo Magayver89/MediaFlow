@@ -25,7 +25,17 @@ enum QueryProblem {
   invalidJson,
   incomplete,
   limit,
-  engine,
+  engine;
+
+  bool get stopsPlanning => switch (this) {
+    missingEngine ||
+    start ||
+    cancelled ||
+    network ||
+    authentication ||
+    robot => true,
+    _ => false,
+  };
 }
 
 final class QueryFailure implements Exception {
@@ -194,9 +204,6 @@ QueryProblem? classifyDiagnostic(String stderr, QueryKind kind, int? exitCode) {
       .split('\n')
       .where((line) => line.contains('error:'))
       .join('\n');
-  if (RegExp(r'\b429\b|too many requests').hasMatch(messages)) {
-    return QueryProblem.rateLimit;
-  }
   if (RegExp(r'not a bot|captcha|verify you are human').hasMatch(messages)) {
     return QueryProblem.robot;
   }
@@ -205,18 +212,21 @@ QueryProblem? classifyDiagnostic(String stderr, QueryKind kind, int? exitCode) {
   ).hasMatch(messages)) {
     return QueryProblem.authentication;
   }
-  if (RegExp(
-    r'network|connection|timed out|name resolution|certificate|unable to download|http error [45]\d\d',
-  ).hasMatch(messages)) {
-    return QueryProblem.network;
+  if (RegExp(r'\b429\b|too many requests').hasMatch(messages)) {
+    return QueryProblem.rateLimit;
   }
   if (exitCode == 0) return null;
   if (RegExp(
-    r'unavailable|private (video|playlist)|not available|removed|deleted|does not exist',
+    r'unavailable|private (video|playlist)|not available|removed|deleted|does not exist|http error (404|410)',
   ).hasMatch(messages)) {
     return kind == QueryKind.video
         ? QueryProblem.videoUnavailable
         : QueryProblem.playlistUnavailable;
+  }
+  if (RegExp(
+    r'network (?:is unreachable|connection lost)|connection (?:refused|reset|aborted|timed out)|(?:read|connect(?:ion)?) timed out|name resolution|getaddrinfo|certificate verify failed|http error (502|503|504)',
+  ).hasMatch(messages)) {
+    return QueryProblem.network;
   }
   return QueryProblem.engine;
 }

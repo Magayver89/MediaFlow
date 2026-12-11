@@ -1,0 +1,235 @@
+{
+  "atualizadoEm": "2026-12-11",
+  "execucao": "Windows x64 local",
+  "automatizados": {
+    "Unit": 160,
+    "Icon": 1,
+    "Native": 15,
+    "Publication": 9
+  },
+  "isolamento": {
+    "Unit": {
+      "suite": "Unit",
+      "testExitCode": 0,
+      "sentinelsChecked": 4,
+      "isolatedProfileUnchanged": true,
+      "originalProfileUnchanged": true
+    },
+    "Icon": {
+      "suite": "Icon",
+      "testExitCode": 0,
+      "sentinelsChecked": 4,
+      "isolatedProfileUnchanged": true,
+      "originalProfileUnchanged": true
+    },
+    "Native": {
+      "suite": "Native",
+      "testExitCode": 0,
+      "sentinelsChecked": 4,
+      "isolatedProfileUnchanged": true,
+      "originalProfileUnchanged": true
+    },
+    "Publication": {
+      "suite": "Publication",
+      "testExitCode": 0,
+      "sentinelsChecked": 4,
+      "isolatedProfileUnchanged": true,
+      "originalProfileUnchanged": true
+    }
+  },
+  "checagens": [
+    "flutter pub get --enforce-lockfile",
+    "dart format",
+    "flutter analyze --no-pub",
+    "flutter build windows --no-pub"
+  ],
+  "fila": {
+    "selecaoRecolhida": [
+      50,
+      63
+    ],
+    "autorizados": 50,
+    "concluidosSemErro": 50,
+    "http429": {
+      "posicao": 5,
+      "tentativasDoItem": 1,
+      "concluidos": 49
+    },
+    "autenticacao": {
+      "posicao": 5,
+      "pendentesPreservados": 45,
+      "retomadaExplicita": true
+    }
+  },
+  "sqlite": {
+    "migracoesPreservadas": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "novaMigracao": 9,
+    "rollback": true,
+    "integrity_check": "ok",
+    "foreign_key_check": "sem violacoes"
+  },
+  "bibliotecaSintetica": {
+    "verificados": 500,
+    "ausentesInativados": 249,
+    "registrosDeVolumeDivergentePreservados": 250,
+    "presentes": 1
+  },
+  "conversoesSinteticas": [
+    {
+      "case": "remux",
+      "height": 240,
+      "audioCodec": "aac",
+      "bitrate": 68,
+      "durationMs": 3000,
+      "coverAndUnicodeTags": true
+    },
+    {
+      "case": "recodificacao-muda",
+      "height": 240,
+      "audioCodec": null,
+      "bitrate": null,
+      "durationMs": 3000,
+      "coverAndUnicodeTags": false
+    },
+    {
+      "case": "faixas-separadas",
+      "height": 240,
+      "audioCodec": "aac",
+      "bitrate": 68,
+      "durationMs": 3000,
+      "coverAndUnicodeTags": false
+    },
+    {
+      "case": "mp3-320",
+      "height": null,
+      "audioCodec": "mp3",
+      "bitrate": 320,
+      "durationMs": 3000,
+      "coverAndUnicodeTags": false
+    },
+    {
+      "case": "mp3-192",
+      "height": null,
+      "audioCodec": "mp3",
+      "bitrate": 192,
+      "durationMs": 3000,
+      "coverAndUnicodeTags": true
+    },
+    {
+      "case": "mp3-128",
+      "height": null,
+      "audioCodec": "mp3",
+      "bitrate": 128,
+      "durationMs": 3000,
+      "coverAndUnicodeTags": false
+    },
+    {
+      "case": "mp3-224",
+      "height": null,
+      "audioCodec": "mp3",
+      "bitrate": 224,
+      "durationMs": 3000,
+      "coverAndUnicodeTags": false
+    },
+    {
+      "case": "mp3-144",
+      "height": null,
+      "audioCodec": "mp3",
+      "bitrate": 144,
+      "durationMs": 3024,
+      "coverAndUnicodeTags": false
+    },
+    {
+      "case": "mp3-8",
+      "height": null,
+      "audioCodec": "mp3",
+      "bitrate": 8,
+      "durationMs": 3024,
+      "coverAndUnicodeTags": false
+    },
+    {
+      "case": "mp3-225-rejeitado",
+      "origemPreservada": true
+    }
+  ],
+  "modoOriginalSintetico": {
+    "fixture": {
+      "seconds": 3,
+      "width": 320,
+      "height": 240,
+      "fps": 24
+    },
+    "baselineMp4Medium": {
+      "elapsedMs": 226,
+      "bytes": 165634
+    },
+    "silentVideo": "verified",
+    "cases": [
+      {
+        "video": "h264",
+        "audio": "aac",
+        "extension": "mp4",
+        "streamCopy": true,
+        "elapsedMs": 547,
+        "bytes": 133134,
+        "sha256": "00aeb7d16c7beb7cd8fe38a2e3a0f3bd49d89cdb71ebc3be3568797b67aeccc6"
+      },
+      {
+        "video": "vp9",
+        "audio": "opus",
+        "extension": "webm",
+        "streamCopy": true,
+        "elapsedMs": 236,
+        "bytes": 138517,
+        "sha256": "65dfaa5c79430c122d449ac954b8dbb5911aad8af182c9f8c68756651411df79"
+      },
+      {
+        "video": "av1",
+        "audio": "opus",
+        "extension": "webm",
+        "streamCopy": true,
+        "elapsedMs": 237,
+        "bytes": 96634,
+        "sha256": "fec7f214958ce955ba7224e673fe09a8b73914136debb6ab18f83d18314633d3"
+      },
+      {
+        "video": "h264",
+        "audio": "opus",
+        "extension": "mkv",
+        "streamCopy": true,
+        "elapsedMs": 95,
+        "bytes": 133251,
+        "sha256": "c0b3e23472988661607efbd31845b9d535ca34ed6bbae20afe16337efc79e81a"
+      },
+      {
+        "video": "h264",
+        "audio": "aac",
+        "extension": "mp4",
+        "streamCopy": false,
+        "elapsedMs": 2,
+        "bytes": 133134,
+        "sha256": "00aeb7d16c7beb7cd8fe38a2e3a0f3bd49d89cdb71ebc3be3568797b67aeccc6",
+        "fixtureSha256": "00aeb7d16c7beb7cd8fe38a2e3a0f3bd49d89cdb71ebc3be3568797b67aeccc6"
+      },
+      {
+        "video": "vp9",
+        "audio": "opus",
+        "extension": "webm",
+        "streamCopy": false,
+        "elapsedMs": 1,
+        "bytes": 138517,
+        "sha256": "65dfaa5c79430c122d449ac954b8dbb5911aad8af182c9f8c68756651411df79",
+        "fixtureSha256": "65dfaa5c79430c122d449ac954b8dbb5911aad8af182c9f8c68756651411df79"
+      }
+    ]
+  }
+}

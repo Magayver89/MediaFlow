@@ -5,6 +5,8 @@ import '../../core/database_startup.dart';
 import '../../data/sqlite/sqlite_download_library.dart';
 import '../../domain/persistence/download_library.dart';
 import '../../services/execution/windows_publication.dart';
+import '../../data/sqlite/sqlite_media_maintenance.dart';
+import '../catalog/catalog_providers.dart';
 import 'execution_controller.dart';
 
 final downloadLibraryProvider = Provider<DownloadLibrary>(
@@ -13,7 +15,21 @@ final downloadLibraryProvider = Provider<DownloadLibrary>(
 );
 final libraryEntriesProvider = FutureProvider.autoDispose((ref) {
   ref.watch(executionTasksProvider);
+  ref.watch(librarySynchronizationProvider);
   return ref.watch(downloadLibraryProvider).entries();
+}, retry: (_, _) => null);
+final librarySynchronizationProvider =
+    FutureProvider.autoDispose<LibrarySyncResult>((ref) async {
+      final result = await ref.watch(mediaMaintenanceProvider).synchronize();
+      if (ref.mounted && result.removed > 0) {
+        ref.invalidate(workspaceProvider);
+        ref.invalidate(executionTasksProvider);
+      }
+      return result;
+    }, retry: (_, _) => null);
+final _inactiveLibraryProvider = FutureProvider.autoDispose((ref) {
+  ref.watch(librarySynchronizationProvider);
+  return ref.watch(downloadLibraryProvider).entries(inactive: true);
 }, retry: (_, _) => null);
 final libraryFileStateProvider = FutureProvider.autoDispose
     .family<LibraryFileState, LibraryFile>(
@@ -32,10 +48,14 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
   String _search = '';
   String _format = '';
   String _mode = '';
+  bool _inactive = false;
 
   @override
   Widget build(BuildContext context) {
-    final entries = ref.watch(libraryEntriesProvider);
+    final entries = ref.watch(
+      _inactive ? _inactiveLibraryProvider : libraryEntriesProvider,
+    );
+    final sync = ref.watch(librarySynchronizationProvider);
     return CustomScrollView(
       slivers: [
         SliverToBoxAdapter(
@@ -89,12 +109,26 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
                     tooltip: 'Atualizar biblioteca',
                     icon: const Icon(Icons.refresh),
                     onPressed: () {
+                      ref.invalidate(librarySynchronizationProvider);
                       ref.invalidate(libraryEntriesProvider);
                       ref.invalidate(libraryFileStateProvider);
                     },
                   ),
+                  FilterChip(
+                    label: const Text('Histórico de ausentes'),
+                    selected: _inactive,
+                    onSelected: (value) => setState(() => _inactive = value),
+                  ),
                 ],
               ),
+              if (sync.value case final result?)
+                Text(
+                  result.busy
+                      ? 'Sincronização aguarda o término da execução.'
+                      : '${result.verified} verificados · ${result.available} presentes · ${result.removed} ausentes removidos',
+                ),
+              if (sync.hasError)
+                const Text('Não foi possível sincronizar a biblioteca.'),
               const SizedBox(height: 8),
             ],
           ),
@@ -138,6 +172,7 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
               itemBuilder: (_, index) => _LibraryTile(
                 key: ValueKey(shown[index].id),
                 entry: shown[index],
+                inactive: _inactive,
               ),
             );
           },
@@ -148,8 +183,9 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
 }
 
 class _LibraryTile extends ConsumerWidget {
-  const _LibraryTile({super.key, required this.entry});
+  const _LibraryTile({super.key, required this.entry, required this.inactive});
   final LibraryEntry entry;
+  final bool inactive;
 
   Future<void> _open(
     BuildContext context,
@@ -239,7 +275,9 @@ class _LibraryTile extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final status = ref.watch(libraryFileStateProvider(entry.file));
+    final status = inactive
+        ? const AsyncData(LibraryFileState.missing)
+        : ref.watch(libraryFileStateProvider(entry.file));
     final state = status.value;
     return Card(
       child: Padding(

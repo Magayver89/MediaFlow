@@ -260,4 +260,32 @@ CREATE INDEX jobs_video ON jobs(youtube_id);
 CREATE INDEX jobs_playlist ON jobs(playlist_id, position);
 ALTER TABLE workspace_folders ADD COLUMN output TEXT;
 ''', rebuildsTables: true),
+  Migration(9, 'authorized_batches_and_maintenance', '''
+CREATE TABLE authorized_batches (
+  id INTEGER PRIMARY KEY,
+  authorized_at INTEGER NOT NULL,
+  keep_original INTEGER NOT NULL CHECK (keep_original IN (0,1)),
+  conversion_preferences TEXT NOT NULL,
+  state TEXT NOT NULL CHECK (state IN ('paused','running','completed')),
+  issue TEXT
+) STRICT;
+CREATE TABLE authorized_batch_jobs (
+  batch_id INTEGER NOT NULL REFERENCES authorized_batches(id),
+  position INTEGER NOT NULL CHECK (position>0),
+  job_id INTEGER NOT NULL UNIQUE REFERENCES jobs(id),
+  outcome TEXT,
+  PRIMARY KEY (batch_id,position)
+) STRICT;
+CREATE TABLE inactive_artifacts (
+  artifact_id INTEGER PRIMARY KEY REFERENCES artifacts(id),
+  confirmed_missing_at INTEGER NOT NULL
+) STRICT;
+CREATE TABLE staging_identities (
+  attempt_id INTEGER PRIMARY KEY REFERENCES execution_runs(attempt_id),
+  physical_key TEXT NOT NULL,
+  removed_at INTEGER
+) STRICT;
+ALTER TABLE workspace_rows ADD COLUMN redownload INTEGER NOT NULL DEFAULT 0
+  CHECK (redownload IN (0,1));
+'''),
 ];

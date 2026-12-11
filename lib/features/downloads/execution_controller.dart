@@ -3,6 +3,8 @@ import 'package:path/path.dart' as p;
 
 import '../../core/database_startup.dart';
 import '../../data/sqlite/sqlite_execution_repository.dart';
+import '../../data/sqlite/sqlite_authorized_queue.dart';
+import '../../domain/execution/authorized_queue.dart';
 import '../../domain/execution/execution.dart';
 import '../../services/engines/engine_manager.dart';
 import '../../services/engines/windows_engine_files.dart';
@@ -34,8 +36,14 @@ final executionServiceProvider = Provider<ExecutionService>((ref) {
     p.windows.join(p.windows.dirname(settings.location), 'execution.lock'),
     encoderDiagnostics: EncoderDiagnostics(runner),
     loadConversion: settings.loadConversion,
+    queue: SqliteAuthorizedQueue(settings.location),
   );
 });
+
+final pendingBatchesProvider = FutureProvider<List<AuthorizedBatch>>((ref) {
+  final service = ref.watch(executionServiceProvider);
+  return service is ResumableExecutionService ? service.pendingBatches() : [];
+}, retry: (_, _) => null);
 
 typedef ExecutionView = ({
   bool active,
@@ -62,6 +70,7 @@ class ExecutionController extends Notifier<ExecutionView> {
     List<int> selected, {
     required bool keepOriginal,
     int? retryAttempt,
+    int? batchId,
   }) async {
     if (state.active || selected.isEmpty) return;
     final authorized = Set<int>.unmodifiable(selected);
@@ -75,27 +84,37 @@ class ExecutionController extends Notifier<ExecutionView> {
     );
     String message;
     try {
-      final tasks = await ref
-          .read(executionServiceProvider)
-          .run(
-            authorized.toList(growable: false),
-            cancellation,
-            keepOriginal: keepOriginal,
-            retryAttempt: retryAttempt,
-            onProgress: (progress) {
-              if (ref.mounted) {
-                state = (
-                  active: true,
-                  progress: progress,
-                  message: null,
-                  authorized: authorized,
-                );
-              }
-            },
-            onChange: () {
-              if (ref.mounted) _refresh();
-            },
+      final service = ref.read(executionServiceProvider);
+      void progressChanged(ExecutionProgress progress) {
+        if (ref.mounted) {
+          state = (
+            active: true,
+            progress: progress,
+            message: null,
+            authorized: authorized,
           );
+        }
+      }
+
+      void changed() {
+        if (ref.mounted) _refresh();
+      }
+
+      final tasks = batchId != null && service is ResumableExecutionService
+          ? await service.resume(
+              batchId,
+              cancellation,
+              onProgress: progressChanged,
+              onChange: changed,
+            )
+          : await service.run(
+              authorized.toList(growable: false),
+              cancellation,
+              keepOriginal: keepOriginal,
+              retryAttempt: retryAttempt,
+              onProgress: progressChanged,
+              onChange: changed,
+            );
       final counts = <ExecutionStage, int>{};
       for (final task in tasks) {
         counts.update(task.stage, (n) => n + 1, ifAbsent: () => 1);
@@ -136,6 +155,8 @@ class ExecutionController extends Notifier<ExecutionView> {
 
   void _refresh() {
     ref.invalidate(executionTasksProvider);
+    ref.invalidate(pendingBatchesProvider);
     ref.invalidate(queuedPlansProvider);
+    ref.invalidate(workspaceProvider);
   }
 }

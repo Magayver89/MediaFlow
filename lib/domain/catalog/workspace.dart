@@ -40,6 +40,7 @@ final class WorkspaceSnapshot {
     this.folders,
     this.hiddenJobs, {
     this.playlistOutputs = const {},
+    this.redownload = const {},
   });
 
   final WorkspaceSettings settings;
@@ -47,6 +48,7 @@ final class WorkspaceSnapshot {
   final Map<String, WorkspaceFolder> folders;
   final Set<int> hiddenJobs;
   final Map<String, OutputOptions> playlistOutputs;
+  final Set<int> redownload;
 
   OutputOptions outputFor(WorkspaceRow row) =>
       row.output ?? playlistOutputs[row.playlistId] ?? settings.output;

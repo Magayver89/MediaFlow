@@ -8,6 +8,7 @@ import 'package:mediaflow/data/sqlite/sqlite_catalog_repository.dart';
 import 'package:mediaflow/data/sqlite/sqlite_download_library.dart';
 import 'package:mediaflow/data/sqlite/sqlite_execution_repository.dart';
 import 'package:mediaflow/data/sqlite/sqlite_workspace_repository.dart';
+import 'package:mediaflow/data/sqlite/sqlite_media_maintenance.dart';
 import 'package:mediaflow/domain/catalog/catalog_repository.dart';
 import 'package:mediaflow/domain/catalog/metadata.dart';
 import 'package:mediaflow/domain/catalog/planning.dart';
@@ -61,6 +62,92 @@ void main() {
 
   Future<int> append(CatalogResult result) async =>
       workspace.append(await catalog.saveMetadata(result));
+
+  test(
+    'migração 9 preserva banco v8 e reverte integralmente o SQL em falha',
+    () async {
+      final legacy = MediaDatabase.open(
+        file,
+        migrations: mediaMigrations.take(8).toList(),
+      );
+      legacy.connection.execute(
+        "INSERT INTO videos VALUES ('aBcDeFg1234','Mídia existente',NULL,NULL)",
+      );
+      legacy.connection.execute(
+        '''
+        INSERT INTO jobs VALUES (31,'aBcDeFg1234',NULL,NULL,
+          'mp4-test','mp4','original',?,?,'succeeded',1,2)
+        ''',
+        [root.path, WindowsPath.parse(root.path).identity],
+      );
+      legacy.connection.execute(
+        "INSERT INTO job_attempts VALUES (31,31,1,'succeeded',1,2)",
+      );
+      legacy.connection.execute(
+        "INSERT INTO execution_runs(attempt_id,stage,updated_at) VALUES (31,'done',2)",
+      );
+      legacy.connection.execute(
+        'INSERT INTO artifacts VALUES (31,31,?,8,480,NULL,2)',
+        [p.join(root.path, 'Anterior.mp4')],
+      );
+      legacy.connection.execute(
+        "INSERT INTO artifact_path_owners VALUES ('reserva-teste',31)",
+      );
+      legacy.close();
+      expect(
+        () => MediaDatabase.open(
+          file,
+          migrations: [
+            ...mediaMigrations.take(8),
+            const Migration(
+              9,
+              'invalid_test',
+              'CREATE TABLE partial_migration(id INTEGER); SELECT * FROM unknown_test;',
+            ),
+          ],
+        ),
+        throwsA(isA<DatabaseFailure>()),
+      );
+      final rolledBack = MediaDatabase.open(
+        file,
+        migrations: mediaMigrations.take(8).toList(),
+      );
+      expect(rolledBack.versions.schemaVersion, 8);
+      expect(
+        rolledBack.connection.select(
+          "SELECT name FROM sqlite_schema WHERE name='partial_migration'",
+        ),
+        isEmpty,
+      );
+      rolledBack.close();
+      final current = MediaDatabase.open(file);
+      expect(current.versions.schemaVersion, 9);
+      expect(
+        current.connection.select('SELECT id FROM job_attempts').single['id'],
+        31,
+      );
+      expect(
+        current.connection
+            .select('SELECT artifact_id FROM artifact_path_owners')
+            .single['artifact_id'],
+        31,
+      );
+      expect(
+        current.connection.select('SELECT title FROM videos').single['title'],
+        'Mídia existente',
+      );
+      expect(
+        current.connection
+            .select('PRAGMA integrity_check')
+            .single
+            .values
+            .single,
+        'ok',
+      );
+      expect(current.connection.select('PRAGMA foreign_key_check'), isEmpty);
+      current.close();
+    },
+  );
 
   test(
     'acumula vídeo e duas playlists com posição 1 e restaura escolhas independentes',
@@ -303,7 +390,7 @@ void main() {
         for (var id = 1; id <= 50; id++) id,
       });
       final applied = MediaDatabase.open(file);
-      expect(applied.versions.schemaVersion, 8);
+      expect(applied.versions.schemaVersion, 9);
       expect(
         applied.connection
             .select('SELECT status FROM jobs WHERE id<=50 ORDER BY id')
@@ -395,7 +482,7 @@ void main() {
       final migrated = MediaDatabase.open(file);
       try {
         final current = migrated.connection;
-        expect(migrated.versions.schemaVersion, 8);
+        expect(migrated.versions.schemaVersion, 9);
         expect(
           current.select('PRAGMA integrity_check').single.values.single,
           'ok',
@@ -693,7 +780,7 @@ void main() {
     skip: !Platform.isWindows,
   );
 
-  for (final extension in ['webm', 'mkv']) {
+  for (final extension in ['mp4', 'mp3', 'webm', 'mkv']) {
     test(
       'biblioteca reconhece $extension e bloqueia abertura após troca de identidade',
       () async {
@@ -705,14 +792,18 @@ void main() {
         final stamp = (await observeArtifact(WindowsPath.parse(media.path)))!;
         final database = MediaDatabase.open(file);
         try {
+          final mode = extension == 'mp4' || extension == 'mp3'
+              ? extension
+              : 'original';
+          await workspace.append(standalone);
           database.connection.execute(
             '''
           INSERT INTO jobs(id,youtube_id,output_profile,output_format,quality,
             destination,destination_key,status,created_at,updated_at)
-          VALUES (22,'aBcDeFg1234','original-fixture','original','original',
+          VALUES (22,'aBcDeFg1234','original-fixture',?,'original',
             ?,?,'succeeded',1,1)
           ''',
-            [root.path, WindowsPath.parse(root.path).identity],
+            [mode, root.path, WindowsPath.parse(root.path).identity],
           );
           database.connection.execute(
             'INSERT INTO artifacts(id,job_id,path,bytes,height,created_at) VALUES (22,22,?,?,480,2)',
@@ -722,13 +813,25 @@ void main() {
             "INSERT INTO artifact_attestations VALUES (22,?,?,3000,'vp9','opus',1)",
             [stamp.physicalKey, stamp.sha256],
           );
+          database.connection.execute(
+            'INSERT INTO artifact_path_owners VALUES (?,22)',
+            [WindowsPath.parse(media.path).identity],
+          );
+          database.connection.execute(
+            'UPDATE workspace_rows SET job_id=22,selected=0',
+          );
         } finally {
           database.close();
         }
         final entry = (await SqliteDownloadLibrary(file.path).entries()).single;
         expect(
           (entry.mode, entry.file.format, entry.videoCodec, entry.audioCodec),
-          ('original', extension, 'vp9', 'opus'),
+          (
+            extension == 'mp4' || extension == 'mp3' ? extension : 'original',
+            extension,
+            'vp9',
+            'opus',
+          ),
         );
         expect(
           await inspectLibraryFile(entry.file),
@@ -747,6 +850,8 @@ void main() {
           LibraryFileState.unknown,
         );
         await media.writeAsString('conteúdo adulterado após a publicação');
+        final sync = SqliteMediaMaintenance(file.path);
+        expect((await sync.synchronize()).removed, 0);
         expect(
           await inspectLibraryFile(entry.file, open: true),
           LibraryFileState.changed,
@@ -759,10 +864,110 @@ void main() {
           await inspectLibraryFile(entry.file, open: true),
           LibraryFileState.replaced,
         );
+        expect((await sync.synchronize()).removed, 0);
+        await media.delete();
+        final lock = File(
+          p.join(root.path, 'execution.lock'),
+        ).openSync(mode: FileMode.append);
+        try {
+          lock.lockSync(FileLock.exclusive, 0, 1);
+          expect((await sync.synchronize()).busy, isTrue);
+          expect(
+            (await SqliteDownloadLibrary(file.path).entries()).single.id,
+            22,
+          );
+        } finally {
+          lock.closeSync();
+        }
+        expect((await sync.synchronize()).removed, 1);
+        expect(await SqliteDownloadLibrary(file.path).entries(), isEmpty);
+        expect(
+          (await SqliteDownloadLibrary(
+            file.path,
+          ).entries(inactive: true)).single.id,
+          22,
+        );
+        final snapshot = await workspace.load();
+        expect(snapshot.rows.single.jobId, isNull);
+        expect(snapshot.redownload, {snapshot.rows.single.id});
+        expect(
+          File(p.join(root.path, 'Mídia anterior.$extension')).existsSync(),
+          isTrue,
+        );
       },
       skip: !Platform.isWindows,
     );
   }
+
+  test(
+    'sincroniza biblioteca extensa e conserva registros de outro volume',
+    () async {
+      await catalog.saveMetadata(standalone);
+      final retained = File(p.join(root.path, 'Mídia disponível.mp4'));
+      await retained.writeAsString('mídia sintética');
+      final stamp = (await observeArtifact(WindowsPath.parse(retained.path)))!;
+      final replacedVolumeKey =
+          '${stamp.physicalKey.startsWith('file-id:0') ? 'file-id:1' : 'file-id:0'}${stamp.physicalKey.substring(9)}';
+      expect(
+        inspectPublishedPresence(
+          retained.path,
+          replacedVolumeKey,
+          (state) => state,
+        ),
+        LibraryFileState.unavailable,
+      );
+      final database = MediaDatabase.open(file);
+      try {
+        database.transaction(() {
+          for (var id = 1; id <= 500; id++) {
+            final path = id == 1
+                ? retained.path
+                : p.join(root.path, 'Mídia $id.mp4');
+            database.connection.execute(
+              """
+            INSERT INTO jobs(id,youtube_id,output_profile,output_format,quality,
+              destination,destination_key,status,created_at,updated_at)
+            VALUES (?,'aBcDeFg1234','stock','mp4','original',?,?,'succeeded',1,1)
+            """,
+              [id, root.path, WindowsPath.parse(root.path).identity],
+            );
+            database.connection.execute(
+              'INSERT INTO artifacts(id,job_id,path,bytes,created_at) VALUES (?,?,?,?,2)',
+              [id, id, path, stamp.bytes],
+            );
+            database.connection.execute(
+              "INSERT INTO artifact_attestations VALUES (?,?,?,3000,'h264','aac',1)",
+              [
+                id,
+                id.isEven ? replacedVolumeKey : stamp.physicalKey,
+                stamp.sha256,
+              ],
+            );
+            database.connection.execute(
+              'INSERT INTO artifact_path_owners VALUES (?,?)',
+              [WindowsPath.parse(path).identity, id],
+            );
+          }
+        });
+        final stopwatch = Stopwatch()..start();
+        expect(await SqliteMediaMaintenance(file.path).synchronize(), (
+          verified: 500,
+          available: 1,
+          removed: 249,
+          busy: false,
+        ));
+        expect(stopwatch.elapsed, lessThan(const Duration(seconds: 30)));
+        final stored = SqliteDownloadLibrary(file.path);
+        expect(await stored.entries(), hasLength(251));
+        expect(await stored.entries(inactive: true), hasLength(249));
+        expect(await retained.readAsString(), 'mídia sintética');
+        expect(database.connection.select('PRAGMA foreign_key_check'), isEmpty);
+      } finally {
+        database.close();
+      }
+    },
+    skip: !Platform.isWindows,
+  );
 }
 
 final class _Validator implements MediaValidation {

@@ -73,7 +73,7 @@ enum ExecutionIssue {
   cancelled('Execução cancelada.'),
   unavailable('O vídeo está indisponível.'),
   network('Falha de rede.'),
-  rateLimit('O serviço limitou o acesso (HTTP 429).'),
+  rateLimit('O serviço limitou o acesso a este vídeo (HTTP 429).'),
   authentication('O serviço exige autenticação.'),
   robot('O serviço exige verificação humana.'),
   noFormat(
@@ -96,6 +96,7 @@ enum ExecutionIssue {
   ),
   validation('A estrutura da mídia não pôde ser validada.'),
   diskFull('Espaço insuficiente no destino.'),
+  storageUnavailable('A unidade de armazenamento está indisponível.'),
   permission('Permissão negada ou arquivo em uso.'),
   conflict('O destino está em conflito ou foi reservado por outra tarefa.'),
   changed(
@@ -114,11 +115,12 @@ enum ExecutionIssue {
   const ExecutionIssue(this.label);
   final String label;
   bool get stopsBatch => switch (this) {
-    rateLimit ||
     authentication ||
     robot ||
     network ||
     missingEngine ||
+    diskFull ||
+    storageUnavailable ||
     database ||
     uncertain => true,
     _ => false,
@@ -127,6 +129,7 @@ enum ExecutionIssue {
     unavailableTask ||
     busy ||
     unsupportedDestination ||
+    storageUnavailable ||
     conflict ||
     changed ||
     reuse ||
@@ -305,6 +308,15 @@ abstract interface class ExecutionRepository {
     ExecutionIssue issue, {
     bool uncertain = false,
     String? detail,
+  });
+}
+
+abstract interface class ExecutionStagingLog {
+  Future<void> recordStageIdentity(int attempt, String identity);
+  Future<void> finishStaging(
+    int attempt, {
+    required bool removed,
+    String? warning,
   });
 }
 

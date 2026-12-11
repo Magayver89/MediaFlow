@@ -7,6 +7,9 @@ import 'package:mediaflow/core/windows_path.dart';
 import 'package:mediaflow/data/sqlite/media_database.dart';
 import 'package:mediaflow/data/sqlite/schema.dart';
 import 'package:mediaflow/data/sqlite/sqlite_catalog_repository.dart';
+import 'package:mediaflow/data/sqlite/sqlite_authorized_queue.dart';
+import 'package:mediaflow/data/sqlite/sqlite_media_maintenance.dart';
+import 'package:mediaflow/data/sqlite/sqlite_workspace_repository.dart';
 import 'package:mediaflow/data/sqlite/sqlite_download_library.dart';
 import 'package:mediaflow/data/sqlite/sqlite_execution_repository.dart';
 import 'package:mediaflow/data/sqlite/sqlite_job_repository.dart';
@@ -16,6 +19,7 @@ import 'package:mediaflow/domain/catalog/native_output.dart';
 import 'package:mediaflow/domain/catalog/planning.dart';
 import 'package:mediaflow/domain/execution/execution.dart';
 import 'package:mediaflow/domain/execution/conversion_preferences.dart';
+import 'package:mediaflow/domain/persistence/download_library.dart';
 import 'package:mediaflow/domain/persistence/job_repository.dart';
 import 'package:mediaflow/services/catalog/download_planner.dart';
 import 'package:mediaflow/services/catalog/local_media_validation.dart';
@@ -23,6 +27,7 @@ import 'package:mediaflow/services/catalog/windows_planning_paths.dart';
 import 'package:mediaflow/services/engines/engine_manager.dart';
 import 'package:mediaflow/services/execution/execution_pipeline.dart';
 import 'package:mediaflow/services/execution/encoder_diagnostics.dart';
+import 'package:mediaflow/services/execution/windows_publication.dart';
 import 'package:mediaflow/services/process/process_runner.dart';
 import 'package:path/path.dart' as p;
 
@@ -35,9 +40,12 @@ void main() {
   late SqliteCatalogRepository library;
   late SqliteExecutionRepository repository;
   late ExecutionPipeline pipeline;
+  late ExecutionPipeline persistent;
   late FixtureMediaRunner runner;
   late DownloadPlanner planner;
   late int gpuInventoryCalls;
+
+  String videoId(int number) => 'fila${number.toString().padLeft(7, '0')}';
 
   setUp(() async {
     scratch = await Directory.systemTemp.createTemp('mediaflow-pipeline-test-');
@@ -81,6 +89,14 @@ void main() {
           ];
         },
       ),
+    );
+    persistent = ExecutionPipeline(
+      repository,
+      settings,
+      engines,
+      runner,
+      p.join(scratch.path, 'execution.lock'),
+      queue: SqliteAuthorizedQueue(database),
     );
     planner = DownloadPlanner(
       library,
@@ -196,6 +212,351 @@ void main() {
   );
 
   const original = OutputProfile.original(VideoQuality.original);
+
+  Future<List<int>> playlistJobs(int count, {int? selected}) async {
+    final metadata = await library.saveMetadata(
+      CatalogResult(
+        [
+          for (var n = 1; n <= count; n++)
+            (
+              position: n,
+              video: VideoMetadata(
+                id: videoId(n),
+                title: 'Material de teste $n',
+                native: NativeCatalog.fromYoutube(runner.formats),
+              ),
+            ),
+        ],
+        playlistId: 'PL-fila',
+        title: 'Playlist de teste',
+      ),
+    );
+    final request = PlanningRequest(
+      catalog: metadata,
+      destination: destination,
+      global: OutputOptions(profile: original),
+      selected: {for (var n = 1; n <= (selected ?? count); n++) n},
+    );
+    final batch = await planner.confirmBatch(
+      await planner.previewBatch([request]),
+    );
+    expect(batch.summary.added, selected ?? count);
+    return batch.jobs.values.toList();
+  }
+
+  Future<List<ExecutionResult>> runQueue(List<int> ids) => persistent.run(
+    ids,
+    ProcessCancellation(),
+    keepOriginal: false,
+    onProgress: (_) {},
+    onChange: () {},
+  );
+
+  test(
+    'lote sequencial de 50 conclui sem selecionar novamente e exclui o item desmarcado',
+    () async {
+      final ids = await playlistJobs(51, selected: 50);
+      final done = await runQueue(ids);
+      expect(done, hasLength(50));
+      expect(
+        done.every((result) => result.stage == ExecutionStage.done),
+        isTrue,
+      );
+      final requests = runner.requests.where(
+        (r) => r.arguments.contains('--format'),
+      );
+      expect(
+        requests.map((r) => Uri.parse(r.arguments.last).queryParameters['v']),
+        [for (var n = 1; n <= 50; n++) videoId(n)],
+      );
+      expect(await persistent.pendingBatches(), isEmpty);
+      expect(
+        await Directory(
+          p.join(destination.value, 'Playlist de teste'),
+        ).list().where((item) => item is Directory).isEmpty,
+        isTrue,
+      );
+    },
+    timeout: const Timeout(Duration(minutes: 4)),
+  );
+
+  test(
+    '429 no quinto de 50 pula o vídeo uma única vez e conclui os demais',
+    () async {
+      final ids = await playlistJobs(50);
+      runner.throttledVideos.add(videoId(5));
+      final result = await runQueue(ids);
+      expect(result, hasLength(50));
+      expect(result[4], (
+        stage: ExecutionStage.blocked,
+        issue: ExecutionIssue.rateLimit,
+      ));
+      expect(
+        result.where((item) => item.stage == ExecutionStage.done),
+        hasLength(49),
+      );
+      final queries = runner.requests.where(
+        (request) => request.arguments.contains('--dump-single-json'),
+      );
+      expect(
+        queries.map(
+          (request) => Uri.parse(request.arguments.last).queryParameters['v'],
+        ),
+        [for (var n = 1; n <= 50; n++) videoId(n)],
+      );
+      expect(
+        (await repository.tasks())
+            .singleWhere((task) => task.id == ids[4])
+            .issue,
+        ExecutionIssue.rateLimit,
+      );
+      expect(await SqliteAuthorizedQueue(database).pendingBatches(), isEmpty);
+    },
+    timeout: const Timeout(Duration(minutes: 4)),
+  );
+
+  test(
+    'autenticação no quinto de 50 conserva 45 e retoma após autorização',
+    () async {
+      final ids = await playlistJobs(50);
+      runner.authenticatedVideos.add(videoId(5));
+      final result = await runQueue(ids);
+      expect(result, hasLength(5));
+      expect(result.last.issue, ExecutionIssue.authentication);
+      final before = runner.requests
+          .where((r) => r.arguments.contains('--dump-single-json'))
+          .length;
+      expect(before, 5);
+      final reopened = SqliteAuthorizedQueue(database);
+      final waiting = (await reopened.pendingBatches()).single;
+      expect(waiting.pending, ids.skip(5));
+      expect(waiting.issue, ExecutionIssue.authentication);
+      expect(await SqliteWorkspaceRepository(database).remove(), (
+        removed: 5,
+        protected: 45,
+      ));
+      runner.throttledVideos.add(videoId(6));
+      runner.unavailableVideos.add(videoId(7));
+      final resumed = await persistent.resume(
+        waiting.id,
+        ProcessCancellation(),
+        onProgress: (_) {},
+        onChange: () {},
+      );
+      expect(resumed, hasLength(45));
+      expect(resumed[0].issue, ExecutionIssue.rateLimit);
+      expect(resumed[1].issue, ExecutionIssue.unavailable);
+      expect(
+        resumed.skip(2).every((item) => item.stage == ExecutionStage.done),
+        isTrue,
+      );
+      expect(await reopened.pendingBatches(), isEmpty);
+      final tasks = await repository.tasks();
+      expect(
+        tasks.where((task) => task.stage == ExecutionStage.done),
+        hasLength(47),
+      );
+    },
+    timeout: const Timeout(Duration(minutes: 4)),
+  );
+
+  test(
+    'cancelamento conserva a identificação pendente e outro lote não toma seus IDs',
+    () async {
+      final ids = await playlistJobs(3);
+      final cancel = ProcessCancellation()..cancel();
+      expect(
+        await persistent.run(
+          ids,
+          cancel,
+          keepOriginal: false,
+          onProgress: (_) {},
+          onChange: () {},
+        ),
+        isEmpty,
+      );
+      final pending = (await persistent.pendingBatches()).single;
+      expect(pending.pending, ids);
+      expect(pending.issue, ExecutionIssue.cancelled);
+      expect(runQueue(ids), throwsA(isA<ExecutionFailure>()));
+      expect(runner.requests, isEmpty);
+    },
+  );
+
+  test(
+    'outra instância ocupada impede execução e conserva o novo lote',
+    () async {
+      final ids = await playlistJobs(2);
+      final lease = File(
+        p.join(scratch.path, 'execution.lock'),
+      ).openSync(mode: FileMode.append);
+      try {
+        lease.lockSync(FileLock.exclusive, 0, 1);
+        await expectLater(
+          runQueue(ids),
+          throwsA(
+            isA<ExecutionFailure>().having(
+              (error) => error.issue,
+              'issue',
+              ExecutionIssue.busy,
+            ),
+          ),
+        );
+        final queued = (await persistent.pendingBatches()).single;
+        expect(queued.pending, ids);
+        expect(queued.issue, ExecutionIssue.busy);
+        expect(runner.requests, isEmpty);
+      } finally {
+        lease.closeSync();
+      }
+    },
+  );
+
+  test(
+    'sincroniza mídia publicada, libera o caminho e preserva histórico e intenções',
+    () async {
+      final id = await plan('aBcDeFg1234', 'Arquivo removido');
+      expect((await run([id], keep: false)).single.stage, ExecutionStage.done);
+      final target = File(p.join(destination.value, 'Arquivo removido.mp4'));
+      await target.delete();
+      final result = await SqliteMediaMaintenance(database).synchronize();
+      expect(result.removed, 1);
+      final libraryView = SqliteDownloadLibrary(database);
+      expect(await libraryView.entries(), isEmpty);
+      expect((await libraryView.entries(inactive: true)).single.jobId, id);
+      final another = await plan('aBcDeFg1234', 'Arquivo removido');
+      expect(another, isNot(id));
+      expect(
+        (await run([another], keep: false)).single.stage,
+        ExecutionStage.done,
+      );
+      expect((await libraryView.entries()).single.jobId, another);
+      expect(await target.exists(), isTrue);
+    },
+  );
+
+  test(
+    'biblioteca conserva o arquivo com leitura negada por ACL',
+    () async {
+      final id = await plan(videoId(1), 'Mídia sem permissão');
+      expect((await run([id], keep: false)).single.stage, ExecutionStage.done);
+      final saved = (await SqliteDownloadLibrary(database).entries()).single;
+      final system = p.join(Platform.environment['SystemRoot']!, 'System32');
+      final who = await Process.run(p.join(system, 'whoami.exe'), [
+        '/user',
+        '/fo',
+        'csv',
+        '/nh',
+      ]);
+      expect(who.exitCode, 0);
+      final sid = RegExp(
+        r'S-\d-(?:\d+-)+\d+',
+      ).firstMatch(who.stdout as String)![0];
+      final icacls = p.join(system, 'icacls.exe');
+      final file = saved.file.path;
+      try {
+        final deny = await Process.run(icacls, [file, '/deny', '*$sid:(R)']);
+        expect(deny.exitCode, 0);
+        expect(
+          inspectPublishedPresence(
+            file,
+            saved.file.physicalKey,
+            (state) => state,
+          ),
+          LibraryFileState.permissionDenied,
+        );
+        final sync = await SqliteMediaMaintenance(database).synchronize();
+        expect((sync.verified, sync.available, sync.removed), (1, 0, 0));
+        expect(
+          (await SqliteDownloadLibrary(database).entries()).single.id,
+          saved.id,
+        );
+      } finally {
+        final restore = await Process.run(icacls, [file, '/remove:d', '*$sid']);
+        expect(restore.exitCode, 0);
+      }
+      expect(await File(file).exists(), isTrue);
+    },
+    skip: !Platform.isWindows,
+  );
+
+  for (final mode in ['recodificação', 'remux', 'MP3', 'Original separado']) {
+    test('remove staging vazio após $mode', () async {
+      runner.separate = mode == 'Original separado' || mode == 'MP3';
+      runner.audioOnlyInput = mode == 'MP3';
+      runner.inputVideoCodec = mode == 'recodificação' ? 'vp9' : 'h264';
+      final profile = switch (mode) {
+        'MP3' => OutputProfile.audio(128),
+        'Original separado' => original,
+        _ => const OutputProfile.video(VideoQuality.original),
+      };
+      final id = await plan(videoId(1), 'Mídia para limpeza', profile: profile);
+      expect((await run([id], keep: false)).single.stage, ExecutionStage.done);
+      expect(
+        await Directory(
+          destination.value,
+        ).list().where((entry) => entry is Directory).isEmpty,
+        isTrue,
+      );
+      final conversions = runner.requests.where(
+        (request) =>
+            request.executable.value.endsWith('ffmpeg.exe') &&
+            p.basename(request.arguments.last).startsWith('midia.'),
+      );
+      expect(
+        conversions.single.arguments,
+        contains(switch (mode) {
+          'recodificação' => 'libx264',
+          'MP3' => 'libmp3lame',
+          _ => 'copy',
+        }),
+      );
+    });
+  }
+
+  test(
+    'manutenção remove apenas staging antigo vazio com prova registrada',
+    () async {
+      final proven = await plan(videoId(1), 'Origem comprovada');
+      final legacy = await plan(videoId(2), 'Origem legada');
+      expect(
+        await run([proven, legacy]),
+        everyElement((stage: ExecutionStage.done, issue: null)),
+      );
+      final maintenance = SqliteMediaMaintenance(database);
+      expect((await maintenance.cleanStaging()).preserved, 2);
+      final tasks = await repository.tasks();
+      final staged = [for (final task in tasks) Directory(task.stagingPath!)];
+      for (final directory in staged) {
+        expect(
+          await File(p.join(directory.path, 'origem.input')).exists(),
+          isTrue,
+        );
+        await for (final entry in directory.list()) {
+          expect(entry, isA<File>());
+          await entry.delete();
+        }
+      }
+      final db = MediaDatabase.open(File(database));
+      try {
+        db.connection.execute(
+          'DELETE FROM staging_identities WHERE attempt_id IN (SELECT id FROM job_attempts WHERE job_id=?)',
+          [legacy],
+        );
+      } finally {
+        db.close();
+      }
+      expect(await maintenance.cleanStaging(), (
+        removed: 1,
+        preserved: 0,
+        unverified: 1,
+        busy: false,
+      ));
+      expect(await staged[0].exists(), isFalse);
+      expect(await staged[1].exists(), isTrue);
+      expect((await maintenance.cleanStaging()).removed, 0);
+    },
+  );
 
   test(
     'Original e MP4 têm identidades distintas e disputam o mesmo caminho',
@@ -610,6 +971,8 @@ void main() {
       final current = (await repository.tasks()).single;
       expect(current.retryAttempt, isNull);
       expect(current.subtitlesPending, isTrue);
+      expect(current.stagingPath, isNot(originalStage));
+      expect(await Directory(current.stagingPath!).exists(), isFalse);
       final db = MediaDatabase.open(File(database));
       addTearDown(db.close);
       final attempts = db.connection.select(
@@ -729,7 +1092,7 @@ void main() {
         await File(all.first.publishedPath!).readAsString(),
         'mídia convertida',
       );
-      expect(await Directory(all.first.stagingPath!).list().isEmpty, isTrue);
+      expect(await Directory(all.first.stagingPath!).exists(), isFalse);
       final db = MediaDatabase.open(File(database));
       addTearDown(db.close);
       expect(
@@ -784,15 +1147,29 @@ void main() {
   );
 
   test(
-    'HTTP 429 interrompe a seleção e deixa a tarefa seguinte sem tentativa',
+    'HTTP 429 durante transferência preserva o parcial e inicia o próximo vídeo',
     () async {
       final first = await plan('aBcDeFg1234', 'Original');
       final next = await plan('aBcDeFg1235', 'Aguardando');
-      runner.limit = true;
+      runner.throttledDownloads.add('aBcDeFg1234');
       final result = await run([first, next]);
-      expect(result.single.issue, ExecutionIssue.rateLimit);
-      expect(runner.requests, hasLength(1));
-      expect((await repository.tasks()).last.stage, ExecutionStage.waiting);
+      expect(result.first.issue, ExecutionIssue.rateLimit);
+      expect(result.last.stage, ExecutionStage.done);
+      final requests = runner.requests.where(
+        (request) => request.arguments.contains('--format'),
+      );
+      expect(
+        requests.map(
+          (request) => Uri.parse(request.arguments.last).queryParameters['v'],
+        ),
+        ['aBcDeFg1234', 'aBcDeFg1235'],
+      );
+      expect(
+        await Directory(
+          destination.value,
+        ).list(recursive: true).any((entry) => entry.path.endsWith('.part')),
+        isTrue,
+      );
     },
     skip: !Platform.isWindows,
   );
@@ -873,7 +1250,7 @@ void main() {
     expect(await repository.claim(1), isNull);
     final current = MediaDatabase.open(File(database));
     addTearDown(current.close);
-    expect(current.versions.schemaVersion, 8);
+    expect(current.versions.schemaVersion, 9);
     expect(
       current.connection.select('SELECT status FROM jobs').single['status'],
       'queued',
@@ -992,7 +1369,7 @@ void main() {
 
       final opened = MediaDatabase.open(File(database));
       addTearDown(opened.close);
-      expect(opened.versions.schemaVersion, 8);
+      expect(opened.versions.schemaVersion, 9);
       expect(
         opened.connection.select(
           'SELECT * FROM schema_migrations WHERE version <= 4 ORDER BY version',
@@ -1090,6 +1467,41 @@ void main() {
       expect(db.connection.select('SELECT id FROM job_attempts'), hasLength(2));
     },
     skip: !Platform.isWindows,
+  );
+
+  test(
+    'reaproveitamento concluído remove staging e mantém a mídia de origem',
+    () async {
+      final first = await plan(videoId(1), 'Origem de reaproveitamento');
+      expect(
+        (await run([first], keep: false)).single.stage,
+        ExecutionStage.done,
+      );
+      final source = File((await repository.tasks()).single.publishedPath!);
+      final original = await source.readAsBytes();
+      final folder = await Directory(p.join(scratch.path, 'reuso')).create();
+      final reuse = await plan(
+        videoId(1),
+        'Origem de reaproveitamento',
+        folder: WindowsPath.parse(folder.path),
+        reuse: true,
+      );
+      runner.requests.clear();
+      expect(
+        (await run([reuse], keep: false)).single.stage,
+        ExecutionStage.done,
+      );
+      final target = (await repository.tasks()).last;
+      expect(await File(target.publishedPath!).readAsBytes(), original);
+      expect(await source.readAsBytes(), original);
+      expect(await Directory(target.stagingPath!).exists(), isFalse);
+      expect(
+        runner.requests.every(
+          (request) => request.executable.value.endsWith('ffprobe.exe'),
+        ),
+        isTrue,
+      );
+    },
   );
 
   test('reaproveitamento alterado não recorre ao yt-dlp', () async {

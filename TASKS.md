@@ -77,9 +77,17 @@ A homologação da P04-R2 identificou quatro correções e ficou pendente. [Rela
 
 **P04-R4 READY FOR ACCEPTANCE.** A P05 aguarda homologação formal. [Evidências da P04-R4](docs/evidence/p04-r4-modern-workspace-native-download/REPORT.md)
 
+- [x] Consolidação P04-R4-C01. Persistir autorizações, validar lotes de 50 e avançar após HTTP 429 individual.
+- [x] Consolidação P04-R4-C02. Remover staging vazio com identidade comprovada.
+- [x] Consolidação P04-R4-C03. Sincronizar a biblioteca e liberar novas reservas após ausência confirmada.
+- [ ] Validar o pacote integrado MediaFlow-Windows-x64-P04-R4-Final.
+- [ ] Homologação manual da candidata consolidada. [Roteiro](docs/evidence/p04-r4-final-corrections/ACCEPTANCE.md)
+
 - [ ] P05-T01 Legendas oficiais/automáticas, idioma, SRT/VTT, faixa MP4, download posterior.
   - Persistir legendas independentemente da existência de MP4 ou MP3.
 - [ ] P05-T02 Fila, limites configuráveis, progresso, pausa/cancelamento/retomada/retry.
+  - Configurar de 1 a 5 downloads simultâneos, com padrão de 1, e conversões independentes, inicialmente 1.
+  - Preservar toda a seleção elegível autorizada e iniciar o próximo item a cada vaga liberada. Com 50 itens e cinco vagas, manter cinco baixando e 45 aguardando.
   - Assumir propriedade exclusiva da fila antes da recuperação e reconciliar os registros do banco com os arquivos físicos.
   - Aplicar alterações de esquema por migrações adicionais versionadas, preservando os dados e a migração inicial.
 - [ ] P05-T03 Histórico avançado e recuperação após fechamento. A biblioteca básica e a abertura verificada de arquivos e pastas fazem parte da P04-R2.

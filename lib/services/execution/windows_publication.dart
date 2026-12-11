@@ -31,6 +31,12 @@ Future<LibraryFileState> inspectLibraryFile(
 }) async {
   if (file.superseded) return LibraryFileState.replaced;
   if (!Platform.isWindows) return LibraryFileState.unknown;
+  final presence = inspectPublishedPresence(
+    file.path,
+    file.physicalKey,
+    (state) => state,
+  );
+  if (presence != LibraryFileState.available) return presence;
   final directories = <int>[];
   int? handle;
   try {
@@ -79,6 +85,74 @@ Future<LibraryFileState> inspectLibraryFile(
     if (handle != null) _close(handle);
     for (final directory in directories.reversed) {
       _close(directory);
+    }
+  }
+}
+
+/// Verifica presença sem ler o conteúdo. Mantém os ancestrais abertos durante
+/// o registro de ausência. A atestação fornece o identificador do volume.
+T inspectPublishedPresence<T>(
+  String value,
+  String? expected,
+  T Function(LibraryFileState) accept,
+) {
+  if (!Platform.isWindows ||
+      expected == null ||
+      !RegExp(r'^file-id:[0-9a-f]{48}$').hasMatch(expected)) {
+    return accept(LibraryFileState.unknown);
+  }
+  final handles = <int>[];
+  LibraryFileState observe() {
+    final path = WindowsPath.parse(value, localOnly: true);
+    final parts = p.windows.split(path.value);
+    var current = parts.first;
+    if (!_localNtfs(current)) return LibraryFileState.unavailable;
+    final root = _pinDirectory(current);
+    handles.add(root);
+    final physical = using((arena) => _physicalKey(root, arena));
+    if (physical.substring(0, 24) != expected.substring(0, 24)) {
+      return LibraryFileState.unavailable;
+    }
+    for (final part in parts.skip(1).take(parts.length - 2)) {
+      current = p.windows.join(current, part);
+      handles.add(_pinDirectory(current));
+    }
+    return using((arena) {
+      final handle = _openRegular(
+        path.value,
+        optional: true,
+        deletable: false,
+        singleLink: false,
+      );
+      if (handle == null) return LibraryFileState.missing;
+      handles.add(handle);
+      return _physicalKey(handle, arena) == expected
+          ? LibraryFileState.available
+          : LibraryFileState.replaced;
+    });
+  }
+
+  try {
+    LibraryFileState state;
+    try {
+      state = observe();
+    } on FormatException {
+      state = LibraryFileState.unknown;
+    } on ExecutionFailure catch (error) {
+      state = switch (error.detail) {
+        'Windows 2' ||
+        'Windows 3' when handles.isNotEmpty => LibraryFileState.missing,
+        'Windows 5' => LibraryFileState.permissionDenied,
+        'Windows 21' ||
+        'Windows 1117' ||
+        'Windows 1167' => LibraryFileState.unavailable,
+        _ => LibraryFileState.unknown,
+      };
+    }
+    return accept(state);
+  } finally {
+    for (final handle in handles.reversed) {
+      _close(handle);
     }
   }
 }
@@ -132,6 +206,10 @@ final class WindowsPublication {
       );
       final parts = p.windows.split(authorized.value);
       final root = parts.first;
+      if (using((arena) => _driveType(root.toNativeUtf16(allocator: arena))) <=
+          1) {
+        throw const ExecutionFailure(ExecutionIssue.storageUnavailable);
+      }
       if (!_localNtfs(root)) {
         throw const ExecutionFailure(ExecutionIssue.unsupportedDestination);
       }
@@ -160,7 +238,7 @@ final class WindowsPublication {
       final temporary = await Directory(
         authorized.value,
       ).createTemp('.mediaflow-');
-      locks.add(_pinDirectory(temporary.path));
+      locks.add(_pinDirectory(temporary.path, deletable: true));
       return WindowsStage._(plan, temporary, locks, onCheckpoint);
     } catch (error) {
       for (final lock in locks.reversed) {
@@ -181,6 +259,16 @@ final class WindowsStage {
   final List<int> _locks;
   final Future<void> Function(PublicationCheckpoint)? _onCheckpoint;
   bool _closed = false;
+
+  String get physicalKey => using((arena) => _physicalKey(_locks.last, arena));
+
+  /// O kernel só aceita a disposição de exclusão para diretórios vazios.
+  /// O próprio handle que protegeu a tentativa recebe a disposição.
+  bool removeEmpty(String expected) {
+    if (_closed || expected != physicalKey) return false;
+    _checkPinnedDirectories();
+    return _deleteEmptyDirectory(_locks.last);
+  }
 
   WindowsPath file(String name) {
     if (safeWindowsName(name, explicit: true) != name) {
@@ -650,10 +738,10 @@ const _createNew = 1;
 const _shareRead = 1;
 const _shareWrite = 2;
 
-int _pinDirectory(String path) => using((arena) {
+int _pinDirectory(String path, {bool deletable = false}) => using((arena) {
   final handle = _open(
     path.toNativeUtf16(allocator: arena),
-    _readAttributes | _traverse,
+    _readAttributes | _traverse | (deletable ? _delete : 0),
     _shareRead | _shareWrite,
     ffi.nullptr,
     _openExisting,
@@ -672,6 +760,51 @@ int _pinDirectory(String path) => using((arena) {
     rethrow;
   }
 });
+
+bool _deleteEmptyDirectory(int handle) => using((arena) {
+  final disposition = arena<ffi.Uint8>()..value = 1;
+  final status = _set(handle, arena<ffi.Uint64>(2), disposition, 1, 13);
+  if (status == 0) return true;
+  final error = _dosError(status);
+  if (error == 145) return false;
+  throw _winFailure(error);
+});
+
+/// A chamada requer a mesma exclusividade da execução. Nenhum nome é usado
+/// para exclusão depois que a identidade do diretório foi confirmada.
+bool removeRecordedEmptyStage(
+  String directory,
+  String destination,
+  String expected,
+) {
+  final stage = WindowsPath.parse(directory, localOnly: true);
+  final parent = WindowsPath.parse(destination, localOnly: true);
+  if (p.windows.dirname(stage.value).toLowerCase() != parent.identity ||
+      !RegExp(
+        r'^\.mediaflow-[A-Za-z0-9]+$',
+      ).hasMatch(p.windows.basename(stage.value))) {
+    return false;
+  }
+  final parts = p.windows.split(parent.value);
+  if (!_localNtfs(parts.first)) return false;
+  final handles = <int>[];
+  try {
+    var path = parts.first;
+    handles.add(_pinDirectory(path));
+    for (final part in parts.skip(1)) {
+      path = p.windows.join(path, part);
+      handles.add(_pinDirectory(path));
+    }
+    final handle = _pinDirectory(stage.value, deletable: true);
+    handles.add(handle);
+    return using((arena) => _physicalKey(handle, arena)) == expected &&
+        _deleteEmptyDirectory(handle);
+  } finally {
+    for (final handle in handles.reversed) {
+      _close(handle);
+    }
+  }
+}
 
 int? _openRegular(
   String path, {
@@ -694,11 +827,19 @@ int? _openRegular(
     if (optional) {
       if ({2, 3}.contains(error)) return null;
       if (error == 0) {
+        if (FileSystemEntity.typeSync(path, followLinks: false) !=
+            FileSystemEntityType.notFound) {
+          throw _winFailure(error);
+        }
         try {
           File(path).openSync().closeSync();
         } on FileSystemException catch (failure) {
           final code = failure.osError?.errorCode;
-          if ({2, 3}.contains(code)) return null;
+          if ({2, 3}.contains(code) &&
+              FileSystemEntity.typeSync(path, followLinks: false) ==
+                  FileSystemEntityType.notFound) {
+            return null;
+          }
           if (code != null) throw _winFailure(code);
         }
       }

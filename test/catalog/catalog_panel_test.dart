@@ -12,6 +12,8 @@ import 'package:mediaflow/services/catalog/local_media_validation.dart';
 import 'package:mediaflow/services/catalog/windows_planning_paths.dart';
 import 'package:mediaflow/services/execution/execution_pipeline.dart';
 import 'package:mediaflow/domain/catalog/metadata.dart';
+import 'package:mediaflow/domain/catalog/native_output.dart';
+import 'package:mediaflow/domain/persistence/job_repository.dart';
 import 'package:mediaflow/domain/catalog/planning.dart';
 import 'package:mediaflow/domain/catalog/youtube_link.dart';
 import 'package:mediaflow/domain/catalog/workspace.dart';
@@ -40,7 +42,44 @@ final class _Service implements MetadataService {
   }
 }
 
-final class _Repository implements CatalogRepository {
+final class _OriginalFixture implements MetadataService {
+  final ids = <String>[];
+  @override
+  Future<CatalogResult> query(
+    YoutubeLink link,
+    QueryKind kind,
+    ProcessCancellation cancellation,
+  ) async {
+    final id = link.videoId!;
+    ids.add(id);
+    if (id == 'aBcDeFg1234') {
+      throw const QueryFailure(QueryProblem.videoUnavailable);
+    }
+    if (id == 'aBcDeFg1235') {
+      throw const QueryFailure(QueryProblem.rateLimit);
+    }
+    return CatalogResult([
+      (
+        position: 1,
+        video: VideoMetadata(
+          id: id,
+          native: NativeCatalog.fromYoutube([
+            {
+              'format_id': '18',
+              'ext': 'mp4',
+              'vcodec': 'h264',
+              'acodec': 'aac',
+              'height': 360,
+              'protocol': 'https',
+            },
+          ]),
+        ),
+      ),
+    ]);
+  }
+}
+
+final class _Repository implements BatchCatalogRepository {
   _Repository({this.history = const [], this.active = const []});
   final List<PlannedHistory> history;
   final List<ActiveReservation> active;
@@ -56,16 +95,27 @@ final class _Repository implements CatalogRepository {
     PlanningRequest request,
     List<PlannedItem> plans,
   ) => throw UnimplementedError();
+
+  @override
+  Future<BatchRegistration> registerBatch(List<ReviewedGroup> groups) async {
+    final jobs = {
+      for (final group in groups)
+        for (final plan in group.plans)
+          if (registrable(plan.state)) plan.item.position: plan.item.position,
+    };
+    return (summary: (added: jobs.length, ignored: 0, blocked: 0), jobs: jobs);
+  }
 }
 
 final class _Workspace implements WorkspaceRepository {
   final rows = <WorkspaceRow>[];
   final hiddenJobs = <int>{};
   final registeredJobs = <int>{};
+  var output = OutputOptions();
 
   @override
   Future<WorkspaceSnapshot> load() async => WorkspaceSnapshot(
-    (destination: '', output: OutputOptions(), keepOriginal: false),
+    (destination: '', output: output, keepOriginal: false),
     rows.toList(),
     {},
     hiddenJobs.toSet(),
@@ -95,21 +145,37 @@ final class _Workspace implements WorkspaceRepository {
   Future<void> select(Set<int> selected) async {
     for (var index = 0; index < rows.length; index++) {
       final row = rows[index];
-      rows[index] = (
-        id: row.id,
-        position: row.position,
-        video: row.video,
-        playlistId: row.playlistId,
-        playlistTitle: row.playlistTitle,
-        jobId: row.jobId,
-        selected: selected.contains(row.id),
-        output: row.output,
-        destination: row.destination,
-        decision: row.decision,
-        reuse: row.reuse,
-      );
+      rows[index] = _with(row, selected: selected.contains(row.id));
     }
   }
+
+  @override
+  Future<void> updateVideo(VideoMetadata video) async {
+    for (var index = 0; index < rows.length; index++) {
+      final row = rows[index];
+      if (row.video.id == video.id) {
+        rows[index] = _with(row, video: video.withPrevious(row.video));
+      }
+    }
+  }
+
+  WorkspaceRow _with(
+    WorkspaceRow row, {
+    bool? selected,
+    VideoMetadata? video,
+  }) => (
+    id: row.id,
+    position: row.position,
+    video: video ?? row.video,
+    playlistId: row.playlistId,
+    playlistTitle: row.playlistTitle,
+    jobId: row.jobId,
+    selected: selected ?? row.selected,
+    output: row.output,
+    destination: row.destination,
+    decision: row.decision,
+    reuse: row.reuse,
+  );
 
   @override
   Future<WorkspaceRemoval> remove({
@@ -131,7 +197,7 @@ final class _Workspace implements WorkspaceRepository {
 
 Future<void> _open(
   WidgetTester tester,
-  _Service service, {
+  MetadataService service, {
   _Workspace? workspace,
   List<ExecutionTask> tasks = const [],
   _Repository? repository,
@@ -148,6 +214,7 @@ Future<void> _open(
           workspace ?? _Workspace(),
         ),
         executionTasksProvider.overrideWith((ref) async => tasks),
+        pendingBatchesProvider.overrideWith((ref) async => []),
         defaultCatalogDestinationProvider.overrideWith(
           (ref) async =>
               destinationConfigured ? WindowsPath.parse(r'C:\Validação') : null,
@@ -251,6 +318,70 @@ final class _ValidFile implements MediaValidation {
 }
 
 void main() {
+  testWidgets(
+    'falha individual na consulta Original deixa os outros itens elegíveis',
+    (tester) async {
+      final work = _Workspace()
+        ..output = OutputOptions(
+          profile: const OutputProfile.original(VideoQuality.low),
+        );
+      await work.append(
+        const CatalogResult(
+          [
+            (
+              position: 1,
+              video: VideoMetadata(id: 'aBcDeFg1234', title: 'Indisponível'),
+            ),
+            (
+              position: 2,
+              video: VideoMetadata(id: 'aBcDeFg1235', title: 'Limitado'),
+            ),
+            (
+              position: 3,
+              video: VideoMetadata(id: 'aBcDeFg1236', title: 'Disponível'),
+            ),
+          ],
+          playlistId: 'PL-original',
+          title: 'Aulas',
+        ),
+      );
+      final service = _OriginalFixture();
+      final execution = _Execution();
+      await _open(tester, service, workspace: work, execution: execution);
+      await tester.tap(find.text('Marcar todos'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(_startKey));
+      await tester.pumpAndSettle();
+      expect(service.ids, ['aBcDeFg1234', 'aBcDeFg1235', 'aBcDeFg1236']);
+      expect(execution.batches, [
+        [3],
+      ]);
+      expect(work.rows.first.video.availability, Availability.unavailable);
+      expect(work.rows[1].video.availability, Availability.unknown);
+      expect(find.textContaining('2 bloqueados'), findsOneWidget);
+    },
+  );
+  for (final count in [50, 63]) {
+    testWidgets('autoriza $count tarefas recolhidas com um clique', (
+      tester,
+    ) async {
+      final execution = _Execution();
+      await _open(
+        tester,
+        _Service(),
+        tasks: [for (var n = 1; n <= count; n++) _task(n, playlist: 'Aulas')],
+        execution: execution,
+      );
+      expect(find.text('Tarefa 1'), findsNothing);
+      await tester.tap(find.text('Marcar todos'));
+      await tester.pumpAndSettle();
+      expect(find.text('Iniciar download ($count)'), findsOneWidget);
+      await tester.tap(find.byKey(_startKey));
+      await tester.tap(find.byKey(_startKey));
+      await tester.pumpAndSettle();
+      expect(execution.batches.single, [for (var n = 1; n <= count; n++) n]);
+    });
+  }
   testWidgets('flexiona os contadores por grupo e na barra inferior', (
     tester,
   ) async {
@@ -272,21 +403,20 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(
-      find.text('1 vídeo · 1 selecionado · 0 concluídos · 1 pendente'),
+      find.text('1 vídeo · 1 selecionado · 1 aguardando autorização'),
       findsOneWidget,
     );
     expect(find.text('1 selecionado'), findsOneWidget);
-    expect(
-      find.text('1 vídeo · 0 selecionados · 1 concluído · 0 pendentes'),
-      findsOneWidget,
-    );
+    expect(find.text('1 vídeo · 0 selecionados · 1 concluído'), findsOneWidget);
     final plural = find.byKey(const ValueKey('workspace-group-Plural'));
     await tester.tap(
       find.descendant(of: plural, matching: find.byType(Checkbox)),
     );
     await tester.pumpAndSettle();
     expect(
-      find.text('4 vídeos · 2 selecionados · 2 concluídos · 2 pendentes'),
+      find.text(
+        '4 vídeos · 2 selecionados · 2 aguardando autorização · 2 concluídos',
+      ),
       findsOneWidget,
     );
     expect(find.text('3 selecionados'), findsOneWidget);

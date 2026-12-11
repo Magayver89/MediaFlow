@@ -79,6 +79,12 @@ final class SqliteWorkspaceRepository implements WorkspaceRepository {
         for (final row in folders)
           row['playlist_id'] as String: ?_options(row['output']),
       },
+      redownload: {
+        for (final row in db.select(
+          'SELECT id FROM workspace_rows WHERE redownload=1',
+        ))
+          row['id'] as int,
+      },
     );
   });
 
@@ -295,6 +301,8 @@ final class SqliteWorkspaceRepository implements WorkspaceRepository {
         SELECT j.id FROM jobs j WHERE j.status IN
           ('querying','downloading','merging','converting','validating')
         OR (?=1 AND j.status='queued')
+        OR (j.status='queued' AND EXISTS
+          (SELECT 1 FROM authorized_batch_jobs q WHERE q.job_id=j.id AND q.outcome IS NULL))
         OR EXISTS (SELECT 1 FROM job_attempts a WHERE a.job_id=j.id AND a.ended_at IS NULL)
         OR EXISTS (SELECT 1 FROM execution_runs r JOIN job_attempts a ON a.id=r.attempt_id
           WHERE a.job_id=j.id AND r.intent IS NOT NULL AND r.stage<>'done')

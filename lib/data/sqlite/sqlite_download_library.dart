@@ -23,9 +23,10 @@ final class SqliteDownloadLibrary implements DownloadLibrary {
   }
 
   @override
-  Future<List<LibraryEntry>> entries() => _read(
+  Future<List<LibraryEntry>> entries({bool inactive = false}) => _read(
     (db) => [
-      for (final row in db.connection.select(r'''
+      for (final row in db.connection.select(
+        r'''
       SELECT a.id,j.id AS job_id,j.youtube_id,coalesce(plan.original_title,v.title) AS title,
         v.channel,coalesce(p.title,j.playlist_id) AS playlist,j.quality,j.output_format,
         coalesce(t.duration_ms,v.duration_ms) AS duration_ms,a.height,a.bitrate,a.created_at,
@@ -39,8 +40,12 @@ final class SqliteDownloadLibrary implements DownloadLibrary {
       LEFT JOIN planned_jobs plan ON j.id=plan.job_id
       LEFT JOIN playlists p ON p.playlist_id=j.playlist_id
       LEFT JOIN artifact_attestations t ON a.id=t.artifact_id
+      LEFT JOIN inactive_artifacts m ON m.artifact_id=a.id
+      WHERE (m.artifact_id IS NOT NULL)=?
       ORDER BY a.created_at DESC,a.id DESC
-    '''))
+    ''',
+        [inactive ? 1 : 0],
+      ))
         (
           id: row['id'] as int,
           jobId: row['job_id'] as int,

@@ -32,6 +32,8 @@ A área de trabalho organiza a seleção por playlist e mantém as ações de in
 
 ## Desenvolvimento no Windows x64
 
+Os lotes da consolidação P04-R4 são sequenciais e mantêm a autorização no SQLite. Use **Continuar fila** para retomar itens pendentes após resolver um bloqueio. **Atualizar biblioteca** verifica o destino e inativa associações com ausência comprovada. **Histórico de ausentes** consulta os registros anteriores. Em Configurações, **Limpar pastas temporárias** verifica as pastas registradas com identidade comprovável.
+
 Use Flutter 3.44.0 estável com Dart 3.12.0 e Visual Studio com a carga de trabalho **Desenvolvimento para desktop com C++**. O diagnóstico do Flutter lista os componentes necessários.
 
 ```powershell
@@ -55,7 +57,7 @@ flutter build windows --no-pub
 
 O alvo de compilação é `build/windows/x64/runner/Release/MediaFlow.exe`. Gere o ícone após obter as dependências em um novo checkout e após qualquer alteração aprovada no SVG.
 
-O workflow Windows x64 está configurado para publicar o diretório Release como artefato `MediaFlow-Windows-x64-P04-R4`. O pacote inclui um manifesto com o commit do build e o SHA-256 de cada arquivo. As suítes no CI usam perfis Windows temporários. [Workflow Windows x64](.github/workflows/p01-windows.yml) · [Verificação de isolamento](scripts/test-isolated-windows.ps1)
+O workflow Windows x64 publica o diretório Release como artefato `MediaFlow-Windows-x64-P04-R4-Final`. O pacote inclui um manifesto com o commit do build e o SHA-256 de cada arquivo. As suítes no CI usam perfis Windows temporários. [Workflow Windows x64](.github/workflows/p01-windows.yml) · [Verificação de isolamento](scripts/test-isolated-windows.ps1)
 
 [Baixar MediaFlow-Windows-x64-P04-R4](https://github.com/Magayver89/MediaFlow/actions/runs/48699460305/artifacts/16480502555) · [Manifesto SHA-256](docs/evidence/p04-r4-modern-workspace-native-download/SHA256.json)
 
@@ -67,7 +69,7 @@ O workflow Windows x64 está configurado para publicar o diretório Release como
 
 [Baixar MediaFlow-Windows-x64-P04-R1](https://github.com/Magayver89/MediaFlow/actions/runs/48124399612/artifacts/16198560128)
 
-O SQLite é inicializado em segundo plano ao abrir o aplicativo. Se a abertura falhar, o aplicativo informa o problema e mantém a interface disponível. Para verificar o banco novamente ou sondar os motores e o destino, abra **Configurações → Diagnóstico do sistema**. A recuperação da fila fica para a P05, quando houver propriedade exclusiva. [Fontes e licenças dos motores](docs/decisions/0004-engine-discovery-and-diagnostics.md)
+O SQLite é inicializado em segundo plano ao abrir o aplicativo. Se a abertura falhar, o aplicativo informa o problema e mantém a interface disponível. Para verificar o banco novamente ou sondar os motores e o destino, abra **Configurações → Diagnóstico do sistema**. **Continuar fila** retoma os itens elegíveis por ação explícita. Em caso de HTTP 429, a fila registra o erro no vídeo atingido e segue com o próximo autorizado. A recuperação avançada após encerramento abrupto está prevista na P05. [Fontes e licenças dos motores](docs/decisions/0004-engine-discovery-and-diagnostics.md)
 
 ## Documentação
 - [SPEC](SPEC.md): requisitos.

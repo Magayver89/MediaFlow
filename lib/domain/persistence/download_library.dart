@@ -3,6 +3,9 @@ enum LibraryFileState {
   missing('Ausente'),
   changed('Alterado'),
   replaced('Substituído'),
+  unavailable('Unidade indisponível'),
+  permissionDenied('Acesso negado'),
+  uncertain('Publicação pendente de reconciliação'),
   unknown('Identidade desconhecida');
 
   const LibraryFileState(this.label);
@@ -46,6 +49,6 @@ typedef LibraryAttempt = ({
 });
 
 abstract interface class DownloadLibrary {
-  Future<List<LibraryEntry>> entries();
+  Future<List<LibraryEntry>> entries({bool inactive = false});
   Future<List<LibraryAttempt>> attempts(int jobId);
 }

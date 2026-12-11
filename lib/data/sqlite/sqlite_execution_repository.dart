@@ -16,7 +16,8 @@ import '../../domain/catalog/youtube_link.dart';
 import 'media_database.dart';
 import 'sqlite_job_repository.dart';
 
-final class SqliteExecutionRepository implements ExecutionRepository {
+final class SqliteExecutionRepository
+    implements ExecutionRepository, ExecutionStagingLog {
   const SqliteExecutionRepository(this.path);
   final String path;
 
@@ -35,10 +36,40 @@ final class SqliteExecutionRepository implements ExecutionRepository {
   static int get _now => DateTime.now().millisecondsSinceEpoch;
 
   @override
+  Future<void> recordStageIdentity(int attempt, String identity) => _use((db) {
+    db.connection.execute(
+      'INSERT INTO staging_identities(attempt_id,physical_key) VALUES (?,?)',
+      [attempt, identity],
+    );
+  });
+
+  @override
+  Future<void> finishStaging(
+    int attempt, {
+    required bool removed,
+    String? warning,
+  }) => _use((db) {
+    db.transaction(() {
+      if (removed) {
+        db.connection.execute(
+          'UPDATE staging_identities SET removed_at=? WHERE attempt_id=?',
+          [_now, attempt],
+        );
+      }
+      if (warning != null) {
+        db.connection.execute(
+          "UPDATE execution_runs SET warnings=json_insert(warnings,'\$[#]',?) WHERE attempt_id=? AND stage='done'",
+          [warning, attempt],
+        );
+      }
+    });
+  });
+
+  @override
   Future<List<ExecutionTask>> tasks() => _use(
     (db) => [
       for (final row in db.connection.select('''
-      $_select, CASE WHEN superseded.artifact_id IS NULL THEN a.path END AS published,
+      $_select, CASE WHEN superseded.artifact_id IS NULL AND missing.artifact_id IS NULL THEN a.path END AS published,
         superseded.artifact_id AS superseded, a.height, a.bitrate,
         r.stage, r.issue, r.detail, r.staging, r.warnings,
         enc.encoder, enc.device,
@@ -50,6 +81,7 @@ final class SqliteExecutionRepository implements ExecutionRepository {
       $_from
       LEFT JOIN artifacts a ON j.id=a.job_id
       LEFT JOIN artifact_supersessions superseded ON superseded.artifact_id=a.id
+      LEFT JOIN inactive_artifacts missing ON missing.artifact_id=a.id
       LEFT JOIN execution_runs r ON r.attempt_id=(SELECT max(id) FROM job_attempts WHERE job_id=j.id)
       LEFT JOIN execution_encoders enc ON enc.attempt_id=r.attempt_id AND
         enc.sequence=(SELECT max(sequence) FROM execution_encoders WHERE attempt_id=r.attempt_id AND outcome='encoded')

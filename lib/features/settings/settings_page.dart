@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../domain/settings/appearance_preference.dart';
+import '../catalog/catalog_providers.dart';
 import 'appearance_controller.dart';
 import 'diagnostics_panel.dart';
 import 'conversion_panel.dart';
@@ -96,6 +97,8 @@ class SettingsPage extends ConsumerWidget {
             ),
             const SizedBox(height: 28),
             const DiagnosticsPanel(),
+            const SizedBox(height: 10),
+            const _StagingCleanup(),
             const SizedBox(height: 28),
             const ConversionPanel(),
           ],
@@ -103,4 +106,43 @@ class SettingsPage extends ConsumerWidget {
       ),
     );
   }
+}
+
+class _StagingCleanup extends ConsumerStatefulWidget {
+  const _StagingCleanup();
+
+  @override
+  ConsumerState<_StagingCleanup> createState() => _StagingCleanupState();
+}
+
+class _StagingCleanupState extends ConsumerState<_StagingCleanup> {
+  bool _busy = false;
+  String? _result;
+
+  Future<void> _clean() async {
+    setState(() => _busy = true);
+    try {
+      final result = await ref.read(mediaMaintenanceProvider).cleanStaging();
+      _result = result.busy
+          ? 'Aguarde o término da execução para limpar pastas temporárias.'
+          : '${result.removed} pastas removidas · ${result.preserved} preservadas · ${result.unverified} sem comprovação';
+    } catch (_) {
+      _result = 'Não foi possível verificar as pastas temporárias.';
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      OutlinedButton(
+        onPressed: _busy ? null : _clean,
+        child: const Text('Limpar pastas temporárias'),
+      ),
+      if (_result case final result?)
+        Semantics(liveRegion: true, child: Text(result)),
+    ],
+  );
 }

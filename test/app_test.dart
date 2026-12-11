@@ -59,6 +59,10 @@ Future<void> _openApp(
       overrides: [
         appearanceRepositoryProvider.overrideWithValue(repository),
         executionTasksProvider.overrideWith((ref) async => []),
+        pendingBatchesProvider.overrideWith((ref) async => []),
+        librarySynchronizationProvider.overrideWith(
+          (ref) async => (verified: 0, available: 0, removed: 0, busy: false),
+        ),
         libraryEntriesProvider.overrideWith((ref) async => []),
         defaultCatalogDestinationProvider.overrideWith((ref) async => null),
         workspaceProvider.overrideWith(

@@ -48,3 +48,10 @@ A migração 8 amplia o modo de saída de `jobs` e registra preferências da pla
 
 ## Gates
 Cada fase exige testes relevantes, documentação e evidência. CI com format/analyze/test e build Windows quando runner disponível. Testes externos separados dos determinísticos; usar mídia própria ou autorizada. P08 exige execução em Windows real e nenhum problema crítico aberto. Escopo funcional não muda sem aprovação.
+## Consolidação P04-R4 e escalonamento futuro
+
+A migração 9 acrescenta lotes autorizados ordenados, atestações de staging e inativação de artefatos comprovadamente ausentes. A P04 usa o bloqueio exclusivo do executor para retomar lotes, limpar staging comprovado ou sincronizar associações. [ADR 0012](docs/decisions/0012-p04-r4-queue-and-media-maintenance.md)
+
+O executor consome a tentativa de um vídeo com HTTP 429 e segue para o próximo ID do lote. Autenticação, verificação humana e os demais bloqueios globais preservam os IDs pendentes para retomada explícita.
+
+Na P05, prever de 1 a 5 vagas para downloads, com padrão de 1, e um controle independente de conversões, inicialmente uma. A capacidade limita a execução simultânea, e todos os itens elegíveis autorizados permanecem na fila. Com 50 itens e cinco vagas, cinco baixam e 45 aguardam. Cada conclusão libera uma vaga para o próximo, sem esperar o grupo inteiro.

@@ -1,0 +1,301 @@
+{
+  "algorithm": "SHA-256",
+  "baseline": "45258d4a311f827ac5a471c633eb745f745330ad",
+  "evidence": {
+    "REPORT.md": {
+      "bytes": 5985,
+      "sha256": "e1517c3e19a67afaef1f4f08f775266ef1a0f8fce59289944f70f235bab075f8"
+    },
+    "ACCEPTANCE.md": {
+      "bytes": 2170,
+      "sha256": "fbdb71e677b558a2b0ef89d4b9d75e5680c68383fd8bd0b57e4fddb085f893a9"
+    },
+    "resultados.json": {
+      "bytes": 5445,
+      "sha256": "933b6737b8d08bc0ff7cd9c986473eb5e5388475fd8b8f09fdeddeab566e15ef"
+    }
+  },
+  "localRelease": {
+    "windowsArchitecture": "PE x64",
+    "algorithm": "SHA-256",
+    "files": [
+      {
+        "path": "data/app.so",
+        "bytes": 8700816,
+        "sha256": "A7E4D9457B2E69C16D34DB3F66B0D31291CEEDE8D35C4D3E4599EF86472FACC5"
+      },
+      {
+        "path": "data/flutter_assets/AssetManifest.bin",
+        "bytes": 174,
+        "sha256": "95C932846048ABAF939829D68CF863353C5871E075904800DE08E5CEA55A335A"
+      },
+      {
+        "path": "data/flutter_assets/assets/logos/mediaflow.svg",
+        "bytes": 606,
+        "sha256": "7F8165B26EB92B1253D652424E8E74871988935A5E0930559363457DC3EEB652"
+      },
+      {
+        "path": "data/flutter_assets/FontManifest.json",
+        "bytes": 82,
+        "sha256": "28B1EB2B3D2E1AD60B8C8B0F9100B1CCBF492F7FA97F5BEBB51EA97E73926E7D"
+      },
+      {
+        "path": "data/flutter_assets/fonts/MaterialIcons-Regular.otf",
+        "bytes": 1645184,
+        "sha256": "D9865B671A09D683D13A863089D8825E0F61A37696CE5D7D448BC8023AA62453"
+      },
+      {
+        "path": "data/flutter_assets/NativeAssetsManifest.json",
+        "bytes": 131,
+        "sha256": "4AC70F7D67ABB2FFC105D2CABFDEE68C9AA138D132107E5BE4949C539F7CE379"
+      },
+      {
+        "path": "data/flutter_assets/NOTICES.Z",
+        "bytes": 105081,
+        "sha256": "8C0A1EE103A7A41AA7A2156860FD61A84219F309C7ACAC401AEEC32A7CBE91D6"
+      },
+      {
+        "path": "data/flutter_assets/packages/material_ui/shaders/ink_sparkle.frag",
+        "bytes": 21856,
+        "sha256": "1FE8436A743884CB65078FE8C7B38E18F5365F2A2961270916F426FD13C604AF"
+      },
+      {
+        "path": "data/flutter_assets/shaders/ink_sparkle.frag",
+        "bytes": 21856,
+        "sha256": "1FE8436A743884CB65078FE8C7B38E18F5365F2A2961270916F426FD13C604AF"
+      },
+      {
+        "path": "data/flutter_assets/shaders/stretch_effect.frag",
+        "bytes": 17624,
+        "sha256": "62A899FF4E168AC6CA888CE7C2F40E5D3FBF8CA20A1C3DED781A116A6D7907E2"
+      },
+      {
+        "path": "data/icudtl.dat",
+        "bytes": 862304,
+        "sha256": "998367809A821D595928089C197B3F7959F0420F81F79D4D0DAEE53378492ED5"
+      },
+      {
+        "path": "flutter_windows.dll",
+        "bytes": 21284352,
+        "sha256": "3168C546AEB0B0E6A77ABC97E0DE95B45D13ADA150FAAAD6DE75E79ACAF3B050"
+      },
+      {
+        "path": "MediaFlow.exe",
+        "bytes": 132608,
+        "sha256": "2BD328C74D4F4AB5DBE0BA35ECB657FBFDF8E0BEEE6B40B58E60B50E368C5D69"
+      },
+      {
+        "path": "MediaFlowProcessHost.exe",
+        "bytes": 19968,
+        "sha256": "FA917903DEBDC45CB1AC8A5CC9E2C51C79CAA4CA3EAE0A4229EABDD1A2173EB3"
+      },
+      {
+        "path": "sqlite3.dll",
+        "bytes": 1709056,
+        "sha256": "2BF39F2AADAFDC59A90B260F582A8FCCEBC5B89EB94175FDBAA9148C1E1F084D"
+      }
+    ]
+  },
+  "localWidgetCaptures": [
+    {
+      "path": "build/p04r4-final-corrections-widgets-da0aefc34e794e2ab93a27b7a00795ad/1024x768-biblioteca-escuro.png",
+      "bytes": 35950,
+      "sha256": "43a487a95863388e9bb6bea2a0706d48dd0092711201522e71936fed7d855a23"
+    },
+    {
+      "path": "build/p04r4-final-corrections-widgets-da0aefc34e794e2ab93a27b7a00795ad/1024x768-conversao.png",
+      "bytes": 53087,
+      "sha256": "42ebe00effab536682c0921ec0fb5e6e7be95b841d46b8783dec558a3012ebdd"
+    },
+    {
+      "path": "build/p04r4-final-corrections-widgets-da0aefc34e794e2ab93a27b7a00795ad/1024x768-download.png",
+      "bytes": 53394,
+      "sha256": "d32c909fb2a8d569088ef0362a597152007cbb5dea9446814f67440566da5533"
+    },
+    {
+      "path": "build/p04r4-final-corrections-widgets-da0aefc34e794e2ab93a27b7a00795ad/1024x768-fila-interrompida.png",
+      "bytes": 72331,
+      "sha256": "40a0b7f224106f7bcaa73d0a90c8c3abaa2ff24b1ed20cc7f49a29ea709a0b33"
+    },
+    {
+      "path": "build/p04r4-final-corrections-widgets-da0aefc34e794e2ab93a27b7a00795ad/1024x768-fila-sequencial.png",
+      "bytes": 72858,
+      "sha256": "e49f17ac7ba3daf5b88b02fbc4b623c6f9278e73ad5bbe002e528d120ab342d5"
+    },
+    {
+      "path": "build/p04r4-final-corrections-widgets-da0aefc34e794e2ab93a27b7a00795ad/1024x768-formato-original-escuro.png",
+      "bytes": 74982,
+      "sha256": "76e2e071128f988e9504f2cf29f164c32bd557ade4dd502027ad588c738bdc78"
+    },
+    {
+      "path": "build/p04r4-final-corrections-widgets-da0aefc34e794e2ab93a27b7a00795ad/1024x768-grupo-expandido-escuro.png",
+      "bytes": 69695,
+      "sha256": "c04882860dcab1331532c8416314de2503104ca01edd08e9b69473c2d1edab19"
+    },
+    {
+      "path": "build/p04r4-final-corrections-widgets-da0aefc34e794e2ab93a27b7a00795ad/1024x768-grupos-recolhidos-escuro.png",
+      "bytes": 59601,
+      "sha256": "8f220524c4b86d37c9b781fbc2ed7908bcd9a17f9cebd779cf224f1ce2bfec01"
+    },
+    {
+      "path": "build/p04r4-final-corrections-widgets-da0aefc34e794e2ab93a27b7a00795ad/1024x768-selecao-parcial-claro.png",
+      "bytes": 68073,
+      "sha256": "9ed246a3c6ddebb5cb607b644587e059749dec757cbe02f5e0c6254b8ab35c30"
+    },
+    {
+      "path": "build/p04r4-final-corrections-widgets-da0aefc34e794e2ab93a27b7a00795ad/1024x768-selecao-parcial-escuro.png",
+      "bytes": 69335,
+      "sha256": "10cdaed6ba5cf3642608908a5c8972c1c2cff8ffc81da09ec04b2e5acec7a353"
+    },
+    {
+      "path": "build/p04r4-final-corrections-widgets-da0aefc34e794e2ab93a27b7a00795ad/1024x768-vazia-escuro.png",
+      "bytes": 45543,
+      "sha256": "9947ffef4f438ff603ba4dc83b9a03995b8bc4bf3866c787de3d2f5e9c81fb7f"
+    },
+    {
+      "path": "build/p04r4-final-corrections-widgets-da0aefc34e794e2ab93a27b7a00795ad/1280x720-biblioteca-escuro.png",
+      "bytes": 36329,
+      "sha256": "b2cece8b3566572b6264542a68598715267cd4241e2eadfeb98dde3738c57ffd"
+    },
+    {
+      "path": "build/p04r4-final-corrections-widgets-da0aefc34e794e2ab93a27b7a00795ad/1280x720-conversao.png",
+      "bytes": 54379,
+      "sha256": "fd472308f554e6ccd79e76089a523817ca7913a66eaa029816f5fd05e0269827"
+    },
+    {
+      "path": "build/p04r4-final-corrections-widgets-da0aefc34e794e2ab93a27b7a00795ad/1280x720-download.png",
+      "bytes": 54682,
+      "sha256": "9e445e8c218bd155b6d4cfa500367c61a91923ac45236a6f9fa9170822ce8af9"
+    },
+    {
+      "path": "build/p04r4-final-corrections-widgets-da0aefc34e794e2ab93a27b7a00795ad/1280x720-fila-interrompida.png",
+      "bytes": 73723,
+      "sha256": "58d733226291304e0a211a2114730ee67d84f12e951c255ab7cee72e49b1df8f"
+    },
+    {
+      "path": "build/p04r4-final-corrections-widgets-da0aefc34e794e2ab93a27b7a00795ad/1280x720-fila-sequencial.png",
+      "bytes": 71506,
+      "sha256": "fe494a83ecd8b4aea22e9c94c08f38fe45f23231cc602414f22ffc4fb9fd3128"
+    },
+    {
+      "path": "build/p04r4-final-corrections-widgets-da0aefc34e794e2ab93a27b7a00795ad/1280x720-formato-original-escuro.png",
+      "bytes": 81782,
+      "sha256": "7541bb9472f76a8da5d9fe3939cf4cd8e7cdb1e6aefce5bfab0b60a722ee1da5"
+    },
+    {
+      "path": "build/p04r4-final-corrections-widgets-da0aefc34e794e2ab93a27b7a00795ad/1280x720-grupo-expandido-escuro.png",
+      "bytes": 70832,
+      "sha256": "fdaf7bf0b9fdc369fd79677b898366818fd159b0dcd57a3493e9bb444f65d982"
+    },
+    {
+      "path": "build/p04r4-final-corrections-widgets-da0aefc34e794e2ab93a27b7a00795ad/1280x720-grupos-recolhidos-escuro.png",
+      "bytes": 62325,
+      "sha256": "99f857dabfc9ad061ee3d2525a86717cb5f5e2ce7854625bf7e2901e9c85c72b"
+    },
+    {
+      "path": "build/p04r4-final-corrections-widgets-da0aefc34e794e2ab93a27b7a00795ad/1280x720-selecao-parcial-claro.png",
+      "bytes": 68936,
+      "sha256": "674b21543e611e5b1bf26ecb94f7e17d8813f5edf84205fc1d15216c6dcab940"
+    },
+    {
+      "path": "build/p04r4-final-corrections-widgets-da0aefc34e794e2ab93a27b7a00795ad/1280x720-selecao-parcial-escuro.png",
+      "bytes": 70615,
+      "sha256": "d7acf6c7d560702339494b6506e8984f399f3bff245ac3385f562da89ff341b7"
+    },
+    {
+      "path": "build/p04r4-final-corrections-widgets-da0aefc34e794e2ab93a27b7a00795ad/1280x720-vazia-escuro.png",
+      "bytes": 46717,
+      "sha256": "9f52e067f73f289a382f5533f406323cbb879b63c364685a835c7b5b28d4114e"
+    },
+    {
+      "path": "build/p04r4-final-corrections-widgets-da0aefc34e794e2ab93a27b7a00795ad/1920x1080-biblioteca-escuro.png",
+      "bytes": 42284,
+      "sha256": "bce956a731c9baba9d7b5b78522c1b49e47bafdf25f11a7768da8b49b66bc634"
+    },
+    {
+      "path": "build/p04r4-final-corrections-widgets-da0aefc34e794e2ab93a27b7a00795ad/1920x1080-conversao.png",
+      "bytes": 58282,
+      "sha256": "2a0ba915b313b1735d3c538f8350889d0289b5b3788e23e1bd651e72c7035ce8"
+    },
+    {
+      "path": "build/p04r4-final-corrections-widgets-da0aefc34e794e2ab93a27b7a00795ad/1920x1080-download.png",
+      "bytes": 58603,
+      "sha256": "6ab57fd36e8ba5a47f0fc8c0700ccda7358136e2ea14e0ca324b99e9a2edb2af"
+    },
+    {
+      "path": "build/p04r4-final-corrections-widgets-da0aefc34e794e2ab93a27b7a00795ad/1920x1080-fila-interrompida.png",
+      "bytes": 79085,
+      "sha256": "2827dde1295a3d536388e415cab7f7c177d99f12f01f81e67f7f0eaa6deef6ab"
+    },
+    {
+      "path": "build/p04r4-final-corrections-widgets-da0aefc34e794e2ab93a27b7a00795ad/1920x1080-fila-sequencial.png",
+      "bytes": 79529,
+      "sha256": "01d73647b2c23536c645c89b98125306c04a68abda22ee5e005ba1ea4c4b04a1"
+    },
+    {
+      "path": "build/p04r4-final-corrections-widgets-da0aefc34e794e2ab93a27b7a00795ad/1920x1080-formato-original-escuro.png",
+      "bytes": 97368,
+      "sha256": "e74a05cd83aed47c2a2772e4f0634a4565849e720016786aa239c1266a398e94"
+    },
+    {
+      "path": "build/p04r4-final-corrections-widgets-da0aefc34e794e2ab93a27b7a00795ad/1920x1080-grupo-expandido-escuro.png",
+      "bytes": 76148,
+      "sha256": "8d4f851ea153f1564e710ee1dfa3393dcf25c7d6129e8b51485c1759063d500e"
+    },
+    {
+      "path": "build/p04r4-final-corrections-widgets-da0aefc34e794e2ab93a27b7a00795ad/1920x1080-grupos-recolhidos-escuro.png",
+      "bytes": 66803,
+      "sha256": "2ffc95c992b7e61ba637f715d10cbed4251755ad08245ed3adaf5206ba600345"
+    },
+    {
+      "path": "build/p04r4-final-corrections-widgets-da0aefc34e794e2ab93a27b7a00795ad/1920x1080-selecao-parcial-claro.png",
+      "bytes": 74290,
+      "sha256": "7a52d4a92173b6313e70d46deaabc4b6698c70b185ccda970e9d3369b0119c20"
+    },
+    {
+      "path": "build/p04r4-final-corrections-widgets-da0aefc34e794e2ab93a27b7a00795ad/1920x1080-selecao-parcial-escuro.png",
+      "bytes": 75415,
+      "sha256": "b772d8f3975974014236e1ece6260a6561d4f29ad97aa8a8126310daeffd56c6"
+    },
+    {
+      "path": "build/p04r4-final-corrections-widgets-da0aefc34e794e2ab93a27b7a00795ad/1920x1080-vazia-escuro.png",
+      "bytes": 50455,
+      "sha256": "3018fa9b3ee92601a8cab4ef03cdf7cec2a4638609afd3e05a17e79b937ae6a2"
+    },
+    {
+      "path": "build/p04r4-final-corrections-widgets-da0aefc34e794e2ab93a27b7a00795ad/biblioteca-local.png",
+      "bytes": 46533,
+      "sha256": "c0f4eff4d1229cebbd650c28bdac37dcee41e337a1b6aa9f4ae84eed3cc7ee86"
+    },
+    {
+      "path": "build/p04r4-final-corrections-widgets-da0aefc34e794e2ab93a27b7a00795ad/download-progresso.png",
+      "bytes": 64651,
+      "sha256": "5694e801e4a75b261e3ab318c7191c2290688348cdfe9f94702a0f43b2a6fbda"
+    },
+    {
+      "path": "build/p04r4-final-corrections-widgets-da0aefc34e794e2ab93a27b7a00795ad/link-misto.png",
+      "bytes": 56180,
+      "sha256": "f9d1cfca87b1ef95fabb6dae6dc8ff9cd8223ca571a2cc3b840e111bded5a9ec"
+    },
+    {
+      "path": "build/p04r4-final-corrections-widgets-da0aefc34e794e2ab93a27b7a00795ad/opcoes-globais.png",
+      "bytes": 64675,
+      "sha256": "8c229e40221133f56241b9944ed9aa6d7508f1528e3aed60fa155f243a995724"
+    },
+    {
+      "path": "build/p04r4-final-corrections-widgets-da0aefc34e794e2ab93a27b7a00795ad/playlist-filtrada.png",
+      "bytes": 58003,
+      "sha256": "1b87c9e67a38011a11620ba2228d0ad91c23f7fef4b3c79f315a1ef1745dfa80"
+    },
+    {
+      "path": "build/p04r4-final-corrections-widgets-da0aefc34e794e2ab93a27b7a00795ad/reprocessamento-confirmacao.png",
+      "bytes": 58367,
+      "sha256": "526c925cc559ca648cd0c268aa1cce44a1645e0b16045e9f7323dacb0a8db3f0"
+    },
+    {
+      "path": "build/p04r4-final-corrections-widgets-da0aefc34e794e2ab93a27b7a00795ad/reprocessamento-progresso.png",
+      "bytes": 66472,
+      "sha256": "024fc376316a8c5b96d5eba6ac095f184a74d45d99299d64603d009ce1f68110"
+    }
+  ]
+}

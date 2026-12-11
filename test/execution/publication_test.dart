@@ -62,6 +62,30 @@ void main() {
   const media = MediaExpectation(format: 'mp4', height: 720);
 
   test(
+    'staging só aceita exclusão vazia por handle com a identidade original',
+    () async {
+      final stage = await setup();
+      final identity = stage.physicalKey;
+      final other = File(stage.file('arquivo-desconhecido.txt').value);
+      await other.writeAsString('preservar');
+      expect(stage.removeEmpty(identity), isFalse);
+      expect(await other.readAsString(), 'preservar');
+      await other.delete();
+      expect(stage.removeEmpty('file-id:incompatível'), isFalse);
+      final path = stage.directory.path;
+      stage.close();
+      expect(
+        removeRecordedEmptyStage(path, parent.value, 'file-id:incompatível'),
+        isFalse,
+      );
+      expect(Directory(path).existsSync(), isTrue);
+      expect(removeRecordedEmptyStage(path, parent.value, identity), isTrue);
+      expect(Directory(path).existsSync(), isFalse);
+    },
+    skip: !Platform.isWindows,
+  );
+
+  test(
     'recusa bytes alterados com mesmo tamanho antes do FFprobe',
     () async {
       final workspace = await setup();

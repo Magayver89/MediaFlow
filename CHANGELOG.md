@@ -1,5 +1,12 @@
 # Changelog
 
+## Consolidação P04-R4
+
+- Lotes autorizados persistentes, com retomada explícita e identificação dos itens pendentes.
+- HTTP 429 é registrado no vídeo afetado e a fila segue para o próximo item autorizado.
+- Exclusão não recursiva de staging vazio por handle e manutenção de diretórios com identidade registrada.
+- Biblioteca ativa sincronizada com o volume atestado. A ausência confirmada libera o caminho e preserva as tentativas e atestações.
+
 ## P04-R4 — 10/12/2026
 
 - Área de trabalho com navegação compacta, playlists recolhíveis, seleção coletiva e barra fixa.

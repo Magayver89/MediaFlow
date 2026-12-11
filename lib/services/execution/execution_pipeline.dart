@@ -7,6 +7,7 @@ import '../../core/windows_path.dart';
 import '../../domain/catalog/artifact_validation.dart';
 import '../../domain/catalog/native_output.dart';
 import '../../domain/execution/execution.dart';
+import '../../domain/execution/authorized_queue.dart';
 import '../../domain/execution/conversion_preferences.dart';
 import '../../domain/infrastructure/infrastructure_settings.dart';
 import '../../domain/persistence/job_repository.dart';
@@ -30,7 +31,17 @@ abstract interface class ExecutionService {
   });
 }
 
-final class ExecutionPipeline implements ExecutionService {
+abstract interface class ResumableExecutionService implements ExecutionService {
+  Future<List<AuthorizedBatch>> pendingBatches();
+  Future<List<ExecutionResult>> resume(
+    int batchId,
+    ProcessCancellation cancellation, {
+    required void Function(ExecutionProgress) onProgress,
+    required void Function() onChange,
+  });
+}
+
+final class ExecutionPipeline implements ResumableExecutionService {
   const ExecutionPipeline(
     this._jobs,
     this._settings,
@@ -40,6 +51,7 @@ final class ExecutionPipeline implements ExecutionService {
     this.publication = const WindowsPublication(),
     this.encoderDiagnostics,
     this.loadConversion,
+    this.queue,
   });
   final ExecutionRepository _jobs;
   final InfrastructureSettingsRepository _settings;
@@ -49,6 +61,26 @@ final class ExecutionPipeline implements ExecutionService {
   final WindowsPublication publication;
   final EncoderDiagnostics? encoderDiagnostics;
   final Future<ConversionPreferences> Function()? loadConversion;
+  final AuthorizedQueue? queue;
+
+  @override
+  Future<List<AuthorizedBatch>> pendingBatches() async =>
+      await queue?.pendingBatches() ?? [];
+
+  @override
+  Future<List<ExecutionResult>> resume(
+    int batchId,
+    ProcessCancellation cancellation, {
+    required void Function(ExecutionProgress) onProgress,
+    required void Function() onChange,
+  }) => _run(
+    [],
+    cancellation,
+    keepOriginal: false,
+    onProgress: onProgress,
+    onChange: onChange,
+    batchId: batchId,
+  );
 
   @override
   Future<List<ExecutionResult>> run(
@@ -58,42 +90,113 @@ final class ExecutionPipeline implements ExecutionService {
     required void Function(ExecutionProgress) onProgress,
     required void Function() onChange,
     int? retryAttempt,
+  }) => _run(
+    jobs,
+    cancellation,
+    keepOriginal: keepOriginal,
+    onProgress: onProgress,
+    onChange: onChange,
+    retryAttempt: retryAttempt,
+  );
+
+  Future<List<ExecutionResult>> _run(
+    List<int> jobs,
+    ProcessCancellation cancellation, {
+    required bool keepOriginal,
+    required void Function(ExecutionProgress) onProgress,
+    required void Function() onChange,
+    int? retryAttempt,
+    int? batchId,
   }) async {
     if (retryAttempt != null && jobs.length != 1) {
       throw const ExecutionFailure(ExecutionIssue.unavailableTask);
     }
-    final lock = await File(_lockPath).open(mode: FileMode.append);
+    RandomAccessFile? lock;
+    AuthorizedBatch? authorized;
+    ExecutionIssue? stop;
+    final store = queue;
+    final readPreferences = loadConversion;
+    ConversionPreferences? batchConversion;
     try {
+      if (batchId == null) {
+        batchConversion = readPreferences == null
+            ? null
+            : await _database(readPreferences);
+        if (store != null && retryAttempt == null && jobs.isNotEmpty) {
+          authorized = await _database(
+            () => store.authorize(
+              jobs,
+              keepOriginal,
+              batchConversion ?? const ConversionPreferences(),
+            ),
+          );
+        }
+      }
       try {
+        lock = await File(_lockPath).open(mode: FileMode.append);
         await lock.lock(FileLock.exclusive, 0, 1);
       } on FileSystemException {
         throw const ExecutionFailure(ExecutionIssue.busy);
       }
       final results = <ExecutionResult>[];
       final diagnostics = encoderDiagnostics ?? EncoderDiagnostics(_runner);
-      final readPreferences = loadConversion;
-      final batchConversion = readPreferences == null
-          ? null
-          : await _database(readPreferences);
+      if (batchId != null) {
+        authorized = (await _database(
+          pendingBatches,
+        )).where((batch) => batch.id == batchId).firstOrNull;
+        if (authorized == null) {
+          throw const ExecutionFailure(ExecutionIssue.unavailableTask);
+        }
+      }
+      final batch = authorized;
+      if (batch != null) {
+        await _database(() => store!.begin(batch.id));
+        jobs = batch.pending;
+        keepOriginal = batch.keepOriginal;
+        batchConversion = batch.conversion;
+        onChange();
+      }
       for (final jobId in jobs.toSet()) {
         if (cancellation.isCancelled) break;
-        final result = await _execute(
-          jobId,
-          cancellation,
-          keepOriginal,
-          onProgress,
-          onChange,
-          diagnostics,
-          retryAttempt: retryAttempt,
-          batchConversion: batchConversion,
-        );
+        ExecutionResult result;
+        try {
+          result = await _execute(
+            jobId,
+            cancellation,
+            keepOriginal,
+            onProgress,
+            onChange,
+            diagnostics,
+            retryAttempt: retryAttempt,
+            batchConversion: batchConversion,
+          );
+        } on ExecutionFailure catch (error) {
+          if (error.issue.stopsBatch) rethrow;
+          result = (stage: ExecutionStage.blocked, issue: error.issue);
+        }
+        if (batch != null) {
+          await _database(() => store!.consumed(batch.id, jobId, result.stage));
+        }
         results.add(result);
         onChange();
-        if (result.issue?.stopsBatch == true) break;
+        if (result.issue?.stopsBatch == true) {
+          stop = result.issue;
+          break;
+        }
       }
+      if (cancellation.isCancelled) stop = ExecutionIssue.cancelled;
       return results;
+    } on ExecutionFailure catch (error) {
+      stop = error.issue;
+      rethrow;
     } finally {
-      await lock.close();
+      try {
+        if (authorized case final batch?) {
+          await _database(() => queue!.pause(batch.id, stop));
+        }
+      } finally {
+        await lock?.close();
+      }
     }
   }
 
@@ -126,6 +229,10 @@ final class ExecutionPipeline implements ExecutionService {
     final native = plan.native;
     final attempt = claimed.attempt;
     WindowsStage? workspace;
+    String? stagingIdentity;
+    final stagingLog = _jobs is ExecutionStagingLog
+        ? _jobs as ExecutionStagingLog
+        : null;
     var hasIntent = false;
     var completed = false;
     final warnings = <String>[];
@@ -202,7 +309,13 @@ final class ExecutionPipeline implements ExecutionService {
       final media = FfMedia(_runner);
       final stage = await publication.createStage(plan);
       workspace = stage;
+      stagingIdentity = stage.physicalKey;
       await phase(ExecutionStage.querying);
+      if (stagingLog != null) {
+        await _database(
+          () => stagingLog.recordStageIdentity(attempt, stage.physicalKey),
+        );
+      }
       await workspace.checkTarget();
       await _database(
         () => _jobs.assertReservation(
@@ -739,7 +852,28 @@ final class ExecutionPipeline implements ExecutionService {
           }
         }
       }
-      workspace?.close();
+      var removed = false;
+      String? cleanupWarning;
+      try {
+        if (completed && workspace != null && stagingIdentity != null) {
+          removed = workspace.removeEmpty(stagingIdentity);
+        }
+      } catch (_) {
+        cleanupWarning = 'Não foi possível remover a pasta temporária vazia.';
+      } finally {
+        workspace?.close();
+      }
+      if (stagingLog != null && (removed || cleanupWarning != null)) {
+        try {
+          await stagingLog.finishStaging(
+            attempt,
+            removed: removed,
+            warning: cleanupWarning,
+          );
+        } catch (_) {
+          // A confirmação da mídia precede a manutenção de staging.
+        }
+      }
     }
   }
 

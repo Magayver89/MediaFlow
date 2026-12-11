@@ -4,6 +4,7 @@ import '../../core/database_startup.dart';
 import '../../core/windows_path.dart';
 import '../../data/sqlite/sqlite_catalog_repository.dart';
 import '../../data/sqlite/sqlite_workspace_repository.dart';
+import '../../data/sqlite/sqlite_media_maintenance.dart';
 import '../../domain/catalog/catalog_repository.dart';
 import '../../domain/catalog/workspace.dart';
 import '../../services/catalog/download_planner.dart';
@@ -24,10 +25,27 @@ final workspaceRepositoryProvider = Provider<WorkspaceRepository>(
     ref.watch(infrastructureSettingsProvider).location,
   ),
 );
-final workspaceProvider = FutureProvider<WorkspaceSnapshot>(
-  (ref) => ref.watch(workspaceRepositoryProvider).load(),
-  retry: (_, _) => null,
+final mediaMaintenanceProvider = Provider<SqliteMediaMaintenance>(
+  (ref) => SqliteMediaMaintenance(
+    ref.watch(infrastructureSettingsProvider).location,
+  ),
 );
+
+final _startupSyncProvider = FutureProvider<void>((ref) async {
+  await ref.watch(mediaMaintenanceProvider).synchronize();
+}, retry: (_, _) => null);
+
+final workspaceProvider = FutureProvider<WorkspaceSnapshot>((ref) async {
+  final store = ref.watch(workspaceRepositoryProvider);
+  if (store is SqliteWorkspaceRepository) {
+    try {
+      await ref.watch(_startupSyncProvider.future);
+    } catch (_) {
+      // As verificações de publicação continuam obrigatórias.
+    }
+  }
+  return store.load();
+}, retry: (_, _) => null);
 final defaultCatalogDestinationProvider = FutureProvider<WindowsPath?>(
   (ref) async =>
       (await ref.watch(infrastructureSettingsProvider).load()).destination,
