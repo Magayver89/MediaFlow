@@ -6,6 +6,7 @@ import 'package:ffi/ffi.dart';
 import 'package:path/path.dart' as p;
 
 import '../../core/windows_path.dart';
+import '../../domain/catalog/native_output.dart';
 
 typedef PlannedPath = ({
   WindowsPath directory,
@@ -99,7 +100,7 @@ final class WindowsPlanningPaths implements PlanningPaths {
     String extension, {
     bool explicit = false,
   }) async {
-    if (!{'mp4', 'mp3'}.contains(extension)) {
+    if (!libraryMediaExtensions.contains(extension)) {
       throw const FormatException('Formato de saída inválido.');
     }
     final name = safeWindowsName(stem, explicit: explicit);

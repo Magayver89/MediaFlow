@@ -1,15 +1,18 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mediaflow/core/windows_path.dart';
 import 'package:mediaflow/data/sqlite/media_database.dart';
 import 'package:mediaflow/data/sqlite/schema.dart';
 import 'package:mediaflow/data/sqlite/sqlite_catalog_repository.dart';
+import 'package:mediaflow/data/sqlite/sqlite_download_library.dart';
 import 'package:mediaflow/data/sqlite/sqlite_execution_repository.dart';
 import 'package:mediaflow/data/sqlite/sqlite_job_repository.dart';
 import 'package:mediaflow/data/sqlite/sqlite_infrastructure_settings.dart';
 import 'package:mediaflow/domain/catalog/metadata.dart';
+import 'package:mediaflow/domain/catalog/native_output.dart';
 import 'package:mediaflow/domain/catalog/planning.dart';
 import 'package:mediaflow/domain/execution/execution.dart';
 import 'package:mediaflow/domain/execution/conversion_preferences.dart';
@@ -138,6 +141,7 @@ void main() {
     bool replace = false,
     WindowsPath? folder,
     bool reuse = false,
+    OutputProfile profile = const OutputProfile.video(VideoQuality.original),
   }) async {
     final data = await library.saveMetadata(
       CatalogResult([
@@ -147,6 +151,9 @@ void main() {
             id: id,
             title: title,
             availability: Availability.available,
+            native: profile.format == 'original'
+                ? NativeCatalog.fromYoutube(runner.formats)
+                : null,
           ),
         ),
       ]),
@@ -154,7 +161,7 @@ void main() {
     final request = PlanningRequest(
       catalog: data,
       destination: folder ?? destination,
-      global: OutputOptions(subtitles: subtitles),
+      global: OutputOptions(subtitles: subtitles, profile: profile),
       selected: {1},
       decisions: replace
           ? {1: (choice: ConflictChoice.replace, name: null)}
@@ -181,6 +188,194 @@ void main() {
     onProgress: progress ?? (_) {},
     onChange: () {},
     retryAttempt: retryAttempt,
+  );
+
+  const original = OutputProfile.original(VideoQuality.original);
+
+  test(
+    'Original e MP4 têm identidades distintas e disputam o mesmo caminho',
+    () async {
+      const id = 'aBcDeFg1234';
+      await plan(id, 'Mesmo título');
+      final data = await library.saveMetadata(
+        CatalogResult([
+          (
+            position: 1,
+            video: VideoMetadata(
+              id: id,
+              title: 'Mesmo título',
+              native: NativeCatalog.fromYoutube(runner.formats),
+            ),
+          ),
+        ]),
+      );
+      final request = PlanningRequest(
+        catalog: data,
+        destination: destination,
+        global: OutputOptions(profile: original),
+        selected: {1},
+      );
+      final preview = await planner.preview(request);
+      expect(preview.single.state, PlanState.conflict);
+      expect(
+        p.windows.basename(preview.single.file!.value),
+        'Mesmo título.mp4',
+      );
+      expect(original.identity, isNot(OutputOptions().identity));
+      expect((await planner.confirm(request, preview)).blocked, 1);
+    },
+  );
+
+  test('cancelamento no modo Original impede publicação', () async {
+    final id = await plan('aBcDeFg1234', 'Cancela Original', profile: original);
+    final stop = ProcessCancellation();
+    final result = await run(
+      [id],
+      stop: stop,
+      progress: (event) {
+        if (event.stage == ExecutionStage.downloadingVideo) stop.cancel();
+      },
+    );
+    expect(result.single.stage, ExecutionStage.cancelled);
+    expect(
+      await File(p.join(destination.value, 'Cancela Original.mp4')).exists(),
+      isFalse,
+    );
+  });
+
+  test(
+    'publica o MP4 Original com o mesmo SHA-256 dos bytes baixados',
+    () async {
+      final id = await plan('aBcDeFg1234', 'Original único', profile: original);
+      expect((await run([id], keep: false)).single.stage, ExecutionStage.done);
+      final file = File(p.join(destination.value, 'Original único.mp4'));
+      final expected = sha256
+          .convert(utf8.encode('origem de teste'))
+          .toString();
+      expect(sha256.convert(await file.readAsBytes()).toString(), expected);
+      final entry = (await SqliteDownloadLibrary(database).entries()).single;
+      expect(entry.file.sha256, expected);
+      expect(entry.mode, 'original');
+      expect(entry.file.format, 'mp4');
+      expect(entry.streamCopy, isFalse);
+      expect(entry.videoCodec, 'h264');
+      expect(entry.audioCodec, 'aac');
+      expect(
+        runner.requests.where(
+          (request) => request.executable.value.endsWith('ffmpeg.exe'),
+        ),
+        isEmpty,
+      );
+    },
+  );
+
+  test(
+    'reprocessa a unificação preservada sem baixar nem sondar encoders',
+    () async {
+      runner.separate = true;
+      runner.conversionError = 'falha de unificação de teste';
+      final id = await plan(
+        'aBcDeFg1234',
+        'Original separado',
+        profile: original,
+      );
+      final result = await run([id], keep: false);
+      expect(result.single.stage, ExecutionStage.failed);
+      final attempt = (await repository.tasks()).single.retryAttempt;
+      expect(attempt, isNotNull);
+      final downloads = runner.requests
+          .where((request) => request.arguments.contains('--format'))
+          .length;
+      runner.conversionError = null;
+      final stages = <ExecutionStage>[];
+      expect(
+        (await run(
+          [id],
+          retryAttempt: attempt,
+          progress: (event) => stages.add(event.stage),
+        )).single.stage,
+        ExecutionStage.done,
+      );
+      expect(stages, contains(ExecutionStage.merging));
+      expect(stages, isNot(contains(ExecutionStage.converting)));
+      expect(
+        runner.requests.where(
+          (request) => request.arguments.contains('--format'),
+        ),
+        hasLength(downloads),
+      );
+      final ffmpeg = runner.requests.where(
+        (request) => request.executable.value.endsWith('ffmpeg.exe'),
+      );
+      expect(ffmpeg, hasLength(2));
+      for (final request in ffmpeg) {
+        for (final option in ['-c:v', '-c:a']) {
+          expect(
+            request.arguments[request.arguments.indexOf(option) + 1],
+            'copy',
+          );
+        }
+      }
+      final entry = (await SqliteDownloadLibrary(database).entries()).single;
+      expect(entry.streamCopy, isTrue);
+      expect(entry.encoder, isNull);
+    },
+  );
+
+  test('bloqueia se a extensão de origem mudar após a reserva', () async {
+    final id = await plan(
+      'aBcDeFg1234',
+      'Mudança de extensão',
+      profile: original,
+    );
+    runner.nativeExtension = 'mkv';
+    expect((await run([id])).single.issue, ExecutionIssue.changed);
+    expect(
+      runner.requests.where(
+        (request) => request.arguments.contains('--format'),
+      ),
+      isEmpty,
+    );
+    expect(
+      await File(p.join(destination.value, 'Mudança de extensão.mp4')).exists(),
+      isFalse,
+    );
+  });
+
+  test(
+    'aceita vídeo originalmente mudo e recusa áudio inesperadamente ausente',
+    () async {
+      runner.silent = true;
+      final legitimate = await plan(
+        'aBcDeFg1234',
+        'Vídeo mudo',
+        profile: original,
+      );
+      expect((await run([legitimate])).single.stage, ExecutionStage.done);
+      runner.silent = false;
+      final plannedAudio = await plan(
+        'aBcDeFg1235',
+        'Vídeo com som',
+        profile: original,
+      );
+      runner.silent = true;
+      expect((await run([plannedAudio])).single.issue, ExecutionIssue.changed);
+      runner.silent = false;
+      runner.missingProbedAudio = true;
+      final missingAudio = await plan(
+        'aBcDeFg1236',
+        'Faixa ausente',
+        profile: original,
+      );
+      expect(
+        (await run([missingAudio])).single.issue,
+        ExecutionIssue.validation,
+      );
+      expect(
+        await File(p.join(destination.value, 'Faixa ausente.mp4')).exists(),
+        isFalse,
+      );
+    },
   );
 
   test(
@@ -666,7 +861,7 @@ void main() {
     expect(await repository.claim(1), isNull);
     final current = MediaDatabase.open(File(database));
     addTearDown(current.close);
-    expect(current.versions.schemaVersion, 7);
+    expect(current.versions.schemaVersion, 8);
     expect(
       current.connection.select('SELECT status FROM jobs').single['status'],
       'queued',
@@ -785,7 +980,7 @@ void main() {
 
       final opened = MediaDatabase.open(File(database));
       addTearDown(opened.close);
-      expect(opened.versions.schemaVersion, 7);
+      expect(opened.versions.schemaVersion, 8);
       expect(
         opened.connection.select(
           'SELECT * FROM schema_migrations WHERE version <= 4 ORDER BY version',

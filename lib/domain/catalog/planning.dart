@@ -20,8 +20,8 @@ final class OutputOptions {
     this.subtitleFormat = SubtitleFormat.srt,
     this.subtitleMode = SubtitleMode.separate,
   }) {
-    if (profile.format == 'mp3' && subtitleMode != SubtitleMode.separate) {
-      throw ArgumentError('O MP3 aceita somente legendas separadas.');
+    if (profile.format != 'mp4' && subtitleMode != SubtitleMode.separate) {
+      throw ArgumentError('Este formato aceita somente legendas separadas.');
     }
     if (language != null &&
         !RegExp(r'^[A-Za-z0-9-]{1,48}$').hasMatch(language!)) {
@@ -36,11 +36,16 @@ final class OutputOptions {
   final SubtitleFormat subtitleFormat;
   final SubtitleMode subtitleMode;
   factory OutputOptions.fromJson(Map<String, dynamic> json) => OutputOptions(
-    profile: json['format'] == 'mp3'
-        ? OutputProfile.audio(json['bitrateKbps'] as int)
-        : OutputProfile.video(
-            VideoQuality.values.byName(json['quality'] as String),
-          ),
+    profile: switch (json['format']) {
+      'mp3' => OutputProfile.audio(json['bitrateKbps'] as int),
+      'original' => OutputProfile.original(
+        VideoQuality.values.byName(json['quality'] as String),
+      ),
+      'mp4' => OutputProfile.video(
+        VideoQuality.values.byName(json['quality'] as String),
+      ),
+      _ => throw const FormatException('Formato de saída desconhecido.'),
+    },
     subtitles: json['subtitles'] == true,
     allowAutomatic: json['allowAutomatic'] == true,
     language: json['language'] as String?,

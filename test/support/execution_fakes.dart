@@ -39,6 +39,30 @@ final class FixtureMediaRunner implements ProcessRunner {
   bool emitProgress = false;
   bool hardwareListed = false;
   String? hardwareFailure;
+  String nativeExtension = 'mp4';
+  bool silent = false;
+  bool missingProbedAudio = false;
+
+  List<Map<String, Object>> get formats => [
+    if (separate)
+      {
+        'format_id': '140',
+        'vcodec': 'none',
+        'acodec': 'mp4a.40.2',
+        'ext': 'm4a',
+        'protocol': 'https',
+        'filesize': 5000,
+      },
+    {
+      'format_id': '18',
+      'height': 360,
+      'vcodec': 'avc1.42001E',
+      'acodec': separate || silent ? 'none' : 'mp4a.40.2',
+      'ext': nativeExtension,
+      'protocol': 'https',
+      'filesize': 5000,
+    },
+  ];
 
   @override
   Future<ProcessReport> run(
@@ -69,22 +93,7 @@ final class FixtureMediaRunner implements ProcessRunner {
         jsonEncode({
           'id': Uri.parse(args.last).queryParameters['v'],
           'duration': 4,
-          'formats': [
-            if (separate)
-              {
-                'format_id': '140',
-                'vcodec': 'none',
-                'acodec': 'mp4a.40.2',
-                'filesize': 5000,
-              },
-            {
-              'format_id': '18',
-              'height': 360,
-              'vcodec': 'avc1.42001E',
-              'acodec': separate ? 'none' : 'mp4a.40.2',
-              'filesize': 5000,
-            },
-          ],
+          'formats': formats,
           'artist': 'Cláudia',
           'album': 'Edição São Paulo',
           'release_year': 2025,
@@ -171,7 +180,10 @@ final class FixtureMediaRunner implements ProcessRunner {
               'pix_fmt': 'yuv420p',
               'disposition': {'attached_pic': 0},
             },
-          if (!inputVideo && !p.basename(args.last).startsWith('probe-'))
+          if (!silent &&
+              !missingProbedAudio &&
+              !inputVideo &&
+              !p.basename(args.last).startsWith('probe-'))
             {
               'index': 1,
               'codec_type': 'audio',

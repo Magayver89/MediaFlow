@@ -26,6 +26,10 @@ final class OutputProfile {
     : format = 'mp4',
       bitrate = null;
 
+  const OutputProfile.original(VideoQuality this.quality)
+    : format = 'original',
+      bitrate = null;
+
   factory OutputProfile.audio(int bitrate) {
     if (bitrate < 8 || bitrate > 320) {
       throw ArgumentError('Taxa MP3 fora da faixa de 8 a 320 kbps.');

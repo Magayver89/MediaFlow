@@ -43,9 +43,11 @@ class _OutputEditorState extends State<OutputEditor> {
     }
     widget.onApply(
       OutputOptions(
-        profile: _format == 'mp4'
-            ? OutputProfile.video(_quality)
-            : OutputProfile.audio(_rate),
+        profile: switch (_format) {
+          'mp3' => OutputProfile.audio(_rate),
+          'original' => OutputProfile.original(_quality),
+          _ => OutputProfile.video(_quality),
+        },
         subtitles: _enabled,
         allowAutomatic: _automatic,
         language: _language,
@@ -73,17 +75,24 @@ class _OutputEditorState extends State<OutputEditor> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
-        _choose('Formato de saída', _format, {'mp4': 'MP4', 'mp3': 'MP3'}, (
-          value,
-        ) {
-          setState(() {
-            _format = value;
-            if (value == 'mp3') _mode = SubtitleMode.separate;
-          });
-        }),
-        if (_format == 'mp4') ...[
-          _choose('Qualidade MP4', _quality, const {
-            VideoQuality.original: 'Original (maior disponível)',
+        _choose(
+          'Formato de saída',
+          _format,
+          {'original': 'Original — sem conversão', 'mp4': 'MP4', 'mp3': 'MP3'},
+          (value) {
+            setState(() {
+              _format = value;
+              if (value != 'mp4') _mode = SubtitleMode.separate;
+            });
+          },
+        ),
+        if (_format == 'original')
+          const Text(
+            'Preserva os codecs disponibilizados pelo YouTube. O arquivo único mantém seus bytes e as faixas separadas são unificadas sem recodificação.',
+          ),
+        if (_format != 'mp3') ...[
+          _choose('Qualidade', _quality, const {
+            VideoQuality.original: 'Melhor disponível',
             VideoQuality.high: 'Alta (até 1080p)',
             VideoQuality.medium: 'Média (até 720p)',
             VideoQuality.low: 'Baixa (até 480p)',

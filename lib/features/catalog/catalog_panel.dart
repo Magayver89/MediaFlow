@@ -29,6 +29,7 @@ class _CatalogPanelState extends ConsumerState<CatalogPanel> {
   final _searchInput = TextEditingController();
   final _markedJobs = <int>{};
   final _plans = <int, PlannedItem>{};
+  final _expandedGroups = <String?>{};
   var _search = '';
   var _busy = false;
   var _resolvingConflicts = false;
@@ -202,22 +203,43 @@ class _CatalogPanelState extends ConsumerState<CatalogPanel> {
     if (updated != null) await _output(snapshot!, updated);
   }
 
-  Future<void> _output(WorkspaceSnapshot snapshot, WorkspaceRow? row) async {
+  Future<void> _output(
+    WorkspaceSnapshot snapshot,
+    WorkspaceRow? row, {
+    String? playlist,
+  }) async {
     final current = snapshot.settings;
+    final group = playlist ?? row?.playlistId;
+    final override = row != null
+        ? row.output
+        : snapshot.playlistOutputs[playlist];
     final options = await showDialog<(OutputOptions?,)>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text(row == null ? 'Opções globais de saída' : 'Opções do item'),
+        title: Text(
+          row != null
+              ? 'Opções do item'
+              : playlist != null
+              ? 'Opções da playlist'
+              : 'Opções globais de saída',
+        ),
         content: SizedBox(
           width: 480,
           child: SingleChildScrollView(
             child: OutputEditor(
-              options: row?.output ?? current.output,
+              options:
+                  override ?? snapshot.playlistOutputs[group] ?? current.output,
               videos: row == null
-                  ? snapshot.rows.map((item) => item.video).toList()
+                  ? snapshot.rows
+                        .where(
+                          (item) =>
+                              playlist == null || item.playlistId == playlist,
+                        )
+                        .map((item) => item.video)
+                        .toList()
                   : [row.video],
               onApply: (options) => Navigator.pop(context, (options,)),
-              onReset: row?.output == null
+              onReset: override == null
                   ? null
                   : () => Navigator.pop(context, (null,)),
             ),
@@ -226,7 +248,9 @@ class _CatalogPanelState extends ConsumerState<CatalogPanel> {
       ),
     );
     if (!mounted || options == null) return;
-    if (row == null) {
+    if (playlist != null) {
+      await _change((store) => store.savePlaylistOutput(playlist, options.$1));
+    } else if (row == null) {
       await _change(
         (store) => store.saveSettings((
           output: options.$1!,
@@ -258,30 +282,34 @@ class _CatalogPanelState extends ConsumerState<CatalogPanel> {
   Future<void> _destination(
     WorkspaceSnapshot snapshot, {
     WorkspaceRow? row,
-    bool playlist = false,
+    String? playlistId,
+    String? playlistTitle,
   }) async {
+    final playlist = playlistId != null;
     final current = snapshot.settings;
-    final folder = playlist ? snapshot.folders[row?.playlistId] : null;
+    final folder = playlist ? snapshot.folders[playlistId] : null;
     final defaultRoot =
         ref.read(defaultCatalogDestinationProvider).value?.value ?? '';
     final result = await showDialog<WorkspaceFolderEdit>(
       context: context,
       builder: (context) => WorkspaceDestinationDialog(
         playlist: playlist,
-        global: row == null,
-        destination: row == null
-            ? (current.destination.isEmpty ? defaultRoot : current.destination)
-            : playlist
+        global: row == null && !playlist,
+        destination: playlist
             ? folder?.destination ?? ''
-            : row.destination ?? '',
+            : row != null
+            ? row.destination ?? ''
+            : current.destination.isEmpty
+            ? defaultRoot
+            : current.destination,
         folder: folder?.name ?? '',
-        playlistTitle: row?.playlistTitle,
+        playlistTitle: playlistTitle,
         decision: folder?.decision ?? ConflictChoice.none,
         keep: current.keepOriginal,
       ),
     );
     if (!mounted || result == null) return;
-    if (row == null) {
+    if (row == null && !playlist) {
       await _change(
         (store) => store.saveSettings((
           destination: result.destination,
@@ -291,14 +319,14 @@ class _CatalogPanelState extends ConsumerState<CatalogPanel> {
       );
     } else if (playlist) {
       await _change(
-        (store) => store.saveFolder(row.playlistId!, (
+        (store) => store.saveFolder(playlistId, (
           destination: _nonempty(result.destination),
           name: _nonempty(result.folder),
           decision: result.decision,
         )),
       );
     } else {
-      await _edit(row, destination: (_nonempty(result.destination),));
+      await _edit(row!, destination: (_nonempty(result.destination),));
     }
   }
 
@@ -329,6 +357,39 @@ class _CatalogPanelState extends ConsumerState<CatalogPanel> {
       _message = null;
     });
     try {
+      if (!verifyAll && !onlyNew) {
+        final incomplete = {
+          for (final row in snapshot.rows)
+            if (rows.contains(row.id) &&
+                row.video.native == null &&
+                row.video.id != null &&
+                snapshot.outputFor(row).profile.format == 'original')
+              row.video.id!,
+        };
+        if (incomplete.isNotEmpty) {
+          final cancellation = ProcessCancellation();
+          setState(() => _query = cancellation);
+          final service = ref.read(metadataServiceProvider);
+          final catalog = ref.read(catalogRepositoryProvider);
+          final workspace = ref.read(workspaceRepositoryProvider);
+          for (final id in incomplete) {
+            final result = await service.query(
+              YoutubeLink.parse('https://www.youtube.com/watch?v=$id'),
+              QueryKind.video,
+              cancellation,
+            );
+            if (cancellation.isCancelled || !mounted) return;
+            final resultStored = await catalog.saveMetadata(result);
+            await workspace.updateVideo(resultStored.items.single.video);
+          }
+          if (!mounted) return;
+          snapshot = await workspace.load();
+          if (!mounted) return;
+          _query = null;
+          await _refresh();
+          if (!mounted) return;
+        }
+      }
       final planner = ref.read(downloadPlannerProvider);
       final defaultPath =
           ref.read(defaultCatalogDestinationProvider).value?.value ?? '';
@@ -425,7 +486,7 @@ class _CatalogPanelState extends ConsumerState<CatalogPanel> {
           _message =
               '${registered.summary.added} adicionados · '
                       '${registered.summary.ignored} ignorados · ${registered.summary.blocked + invalid.length} bloqueados. '
-                      '${invalid.values.firstOrNull ?? ''}'
+                      '${invalid.values.firstOrNull ?? plans.where((plan) => plan.state == PlanState.unavailable).map((plan) => plan.notice).nonNulls.firstOrNull ?? ''}'
                   .trimRight();
         }
       }
@@ -444,6 +505,8 @@ class _CatalogPanelState extends ConsumerState<CatalogPanel> {
       ref.invalidate(executionTasksProvider);
       ref.invalidate(queuedPlansProvider);
       await _refresh();
+    } on QueryFailure catch (error) {
+      if (mounted) _message = _failure(error.problem);
     } on FormatException catch (error) {
       if (mounted) _message = error.message;
     } catch (_) {
@@ -455,6 +518,7 @@ class _CatalogPanelState extends ConsumerState<CatalogPanel> {
       if (mounted) {
         setState(() {
           _busy = false;
+          _query = null;
           _resolvingConflicts = false;
         });
       }
@@ -485,12 +549,14 @@ class _CatalogPanelState extends ConsumerState<CatalogPanel> {
   );
 
   Future<void> _retry(WorkspaceSnapshot snapshot, ExecutionTask task) async {
+    final native = task.profile.startsWith('Original');
     final ok = await workspaceConfirm(
       context,
-      title: 'Converter novamente?',
-      message:
-          'O MediaFlow verificará as origens preservadas e abrirá uma nova tentativa de conversão.',
-      label: 'Converter',
+      title: native ? 'Unificar novamente?' : 'Converter novamente?',
+      message: native
+          ? 'O MediaFlow verificará as origens preservadas e repetirá a unificação sem conversão.'
+          : 'O MediaFlow verificará as origens preservadas e abrirá uma nova tentativa de conversão.',
+      label: native ? 'Unificar' : 'Converter',
     );
     if (!mounted ||
         !ok ||
@@ -521,7 +587,7 @@ class _CatalogPanelState extends ConsumerState<CatalogPanel> {
     await _remove();
   }
 
-  Future<void> _remove({int? row, int? job}) {
+  Future<void> _remove({int? row, int? job, ({String? playlistId})? group}) {
     final authorized = ref.read(executionControllerProvider).authorized;
     final markedJob =
         job ??
@@ -536,14 +602,17 @@ class _CatalogPanelState extends ConsumerState<CatalogPanel> {
       final result = await store.remove(
         rowId: row,
         jobId: job,
+        group: group,
         authorized: authorized,
       );
       if (!mounted) return;
-      if (row == null && job == null) {
+      if (row == null && job == null && group == null) {
         _markedJobs.clear();
         _search = '';
         _searchInput.clear();
         _link.clear();
+      } else if (group != null && result.removed > 0) {
+        _expandedGroups.remove(group.playlistId);
       } else if (markedJob != null && result.removed > 0) {
         _markedJobs.remove(markedJob);
       }
@@ -598,9 +667,19 @@ class _CatalogPanelState extends ConsumerState<CatalogPanel> {
     final run = ref.watch(executionControllerProvider);
     ref.watch(defaultCatalogDestinationProvider);
     final snapshot = state.value;
-    return Column(
+    final size = MediaQuery.sizeOf(context);
+    final inset = size.width < 600 || size.height < 620 ? 12.0 : 28.0;
+    final header = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        Semantics(
+          headingLevel: 1,
+          child: const Text(
+            'Área de trabalho',
+            style: TextStyle(fontSize: 24, fontWeight: FontWeight.w700),
+          ),
+        ),
+        const SizedBox(height: 12),
         Row(
           children: [
             Expanded(
@@ -610,6 +689,7 @@ class _CatalogPanelState extends ConsumerState<CatalogPanel> {
                 decoration: const InputDecoration(
                   labelText: 'Link do YouTube',
                   hintText: 'Cole o link de um vídeo ou playlist',
+                  prefixIcon: Icon(Icons.link, size: 18),
                   isDense: true,
                 ),
                 onSubmitted: (_) => _consult(),
@@ -617,6 +697,7 @@ class _CatalogPanelState extends ConsumerState<CatalogPanel> {
             ),
             const SizedBox(width: 8),
             FilledButton.icon(
+              style: FilledButton.styleFrom(minimumSize: const Size(0, 44)),
               onPressed: _query == null && !_busy && snapshot != null
                   ? _consult
                   : null,
@@ -645,24 +726,32 @@ class _CatalogPanelState extends ConsumerState<CatalogPanel> {
               overflow: TextOverflow.ellipsis,
             ),
           ),
-        Expanded(
-          child: snapshot != null
-              ? _workspace(
-                  snapshot,
-                  tasks.value ?? const [],
-                  run,
-                  tasks.hasError,
+      ],
+    );
+    if (snapshot != null) {
+      return _workspace(
+        snapshot,
+        tasks.value ?? const [],
+        run,
+        tasks.hasError,
+        header,
+        inset,
+      );
+    }
+    return ListView(
+      padding: EdgeInsets.all(inset),
+      children: [
+        header,
+        const SizedBox(height: 24),
+        Center(
+          child: state.hasError
+              ? OutlinedButton(
+                  onPressed: () => ref.invalidate(workspaceProvider),
+                  child: const Text(
+                    'Tentar abrir a lista de trabalho novamente',
+                  ),
                 )
-              : Center(
-                  child: state.hasError
-                      ? OutlinedButton(
-                          onPressed: () => ref.invalidate(workspaceProvider),
-                          child: const Text(
-                            'Tentar abrir a lista de trabalho novamente',
-                          ),
-                        )
-                      : const CircularProgressIndicator(),
-                ),
+              : const CircularProgressIndicator(),
         ),
       ],
     );
@@ -673,6 +762,8 @@ class _CatalogPanelState extends ConsumerState<CatalogPanel> {
     List<ExecutionTask> tasks,
     ExecutionView run,
     bool taskError,
+    Widget header,
+    double inset,
   ) {
     final byId = {for (final task in tasks) task.id: task};
     final linked = snapshot.rows.map((row) => row.jobId).nonNulls.toSet();
@@ -704,217 +795,573 @@ class _CatalogPanelState extends ConsumerState<CatalogPanel> {
     bool matches(List<String?> sources) =>
         needle.isEmpty ||
         sources.nonNulls.any((value) => value.toLowerCase().contains(needle));
-    final shown = snapshot.rows
-        .where(
-          (row) => matches([
-            row.video.title,
-            row.video.channel,
-            row.playlistTitle,
-            row.video.id,
-          ]),
-        )
-        .toList();
-    final shownLegacy = legacy
-        .where((row) => matches([row.title, row.plannedPath]))
-        .toList();
-    final duration = snapshot.rows
-        .where((row) => row.selected)
-        .map((row) => row.video.durationMs ?? 0)
-        .fold(0, (total, value) => total + value);
+    final groups = <String?, List<_Entry>>{};
+    for (final row in snapshot.rows) {
+      (groups[row.playlistId] ??= []).add((row: row, task: byId[row.jobId]));
+    }
+    for (final task in legacy) {
+      (groups[task.playlistId] ??= []).add((row: null, task: task));
+    }
     final playing = run.progress;
-    ExecutionStage visibleStage(ExecutionTask task) =>
-        playing?.jobId == task.id ? playing!.stage : task.stage;
-
-    final controls = <Widget>[
-      const SizedBox(height: 8),
-      Row(
-        children: [
-          Expanded(
-            child: TextField(
-              controller: _searchInput,
-              decoration: const InputDecoration(
-                labelText: 'Pesquisar por título ou canal',
-                prefixIcon: Icon(Icons.search),
-                isDense: true,
-              ),
-              onChanged: (value) => setState(() => _search = value),
-            ),
+    bool isDone(_Entry entry) => entry.task?.stage == ExecutionStage.done;
+    final result = <Widget Function()>[];
+    for (final MapEntry(key: id, value: entries) in groups.entries) {
+      if (id != null) {
+        entries.sort(
+          (a, b) => (a.row?.position ?? a.task?.position ?? 0).compareTo(
+            b.row?.position ?? b.task?.position ?? 0,
           ),
-        ],
-      ),
-      Wrap(
-        spacing: 8,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        children: [
-          TextButton(
-            onPressed: !_busy && anyEligible
-                ? () =>
-                      _select(selection, (rows: candidates, jobs: eligibleJobs))
-                : null,
-            child: const Text('Marcar todos'),
-          ),
-          TextButton(
-            onPressed: !_busy && selectedCount > 0
-                ? () => _select(selection, (rows: {}, jobs: {}))
-                : null,
-            child: const Text('Desmarcar todos'),
-          ),
-          TextButton(
-            onPressed: !_busy && anyEligible
-                ? () => _select(selection, (
-                    rows: candidates.difference(selection.rows),
-                    jobs: eligibleJobs.difference(selection.jobs),
-                  ))
-                : null,
-            child: const Text('Inverter seleção'),
-          ),
-          TextButton(
-            onPressed: !_busy && anyEligible
-                ? () => _inspect(snapshot, rows: candidates, onlyNew: true)
-                : null,
-            child: const Text('Selecionar somente novos'),
-          ),
-        ],
-      ),
-      Wrap(
-        spacing: 8,
-        runSpacing: 4,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        children: [
-          FilledButton.icon(
-            key: const ValueKey('workspace-start'),
-            style: FilledButton.styleFrom(
-              minimumSize: const Size(0, 48),
-              visualDensity: VisualDensity.standard,
-            ),
-            onPressed: _busy || run.active || selectedCount == 0
+        );
+      }
+      final title = id == null
+          ? 'Vídeos individuais'
+          : entries
+                    .map(
+                      (entry) =>
+                          entry.row?.playlistTitle ?? entry.task?.playlistTitle,
+                    )
+                    .nonNulls
+                    .firstOrNull ??
+                id;
+      final filtered = entries
+          .where(
+            (entry) => matches([
+              title,
+              entry.row?.video.title ?? entry.task?.title,
+              entry.row?.video.channel ?? entry.task?.channel,
+            ]),
+          )
+          .toList();
+      if (filtered.isEmpty) continue;
+      final expanded = needle.isNotEmpty || _expandedGroups.contains(id);
+      final groupRows = {
+        for (final entry in entries)
+          if (candidates.contains(entry.row?.id)) entry.row!.id,
+      };
+      final groupJobs = {
+        for (final entry in entries)
+          if (eligibleJobs.contains(entry.task?.id)) entry.task!.id,
+      };
+      final eligible = groupRows.length + groupJobs.length;
+      final marked =
+          selection.rows.intersection(groupRows).length +
+          selection.jobs.intersection(groupJobs).length;
+      final done = entries.where(isDone).length;
+      final progress =
+          entries.any(
+            (entry) => entry.task?.id == playing?.jobId && playing != null,
+          )
+          ? playing
+          : null;
+      result.add(
+        () => _groupHeader(
+          id: id,
+          title: title,
+          expanded: expanded,
+          summary:
+              '${entries.length} vídeos · $marked selecionados · $done concluídos · ${entries.length - done} pendentes',
+          value: marked == 0
+              ? false
+              : marked == eligible
+              ? true
+              : null,
+          progress: progress,
+          onSelect: _busy || eligible == 0
+              ? null
+              : (_) => _select(selection, (
+                  rows: marked == eligible
+                      ? selection.rows.difference(groupRows)
+                      : {...selection.rows, ...groupRows},
+                  jobs: marked == eligible
+                      ? selection.jobs.difference(groupJobs)
+                      : {...selection.jobs, ...groupJobs},
+                )),
+          actions: {
+            if (id != null) ...{
+              'Opções da playlist': _busy
+                  ? null
+                  : () => _output(snapshot, null, playlist: id),
+              'Pasta da playlist': _busy
+                  ? null
+                  : () => _destination(
+                      snapshot,
+                      playlistId: id,
+                      playlistTitle: title,
+                    ),
+            },
+            'Remover grupo da lista': _busy
                 ? null
-                : _startAction(
-                    snapshot,
-                    rows: selection.rows,
-                    jobs: selection.jobs,
+                : () => _confirmGroupRemoval(id, title),
+          },
+        ),
+      );
+      if (expanded) {
+        for (final entry in filtered) {
+          result.add(() => _compactItem(snapshot, entry, run, selection));
+        }
+      }
+    }
+    final theme = Theme.of(context);
+    final options = snapshot.settings.output.profile;
+    final defaultDestination = ref
+        .watch(defaultCatalogDestinationProvider)
+        .value
+        ?.value;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Expanded(
+          child: CustomScrollView(
+            slivers: [
+              SliverPadding(
+                padding: EdgeInsets.fromLTRB(inset, 16, inset, 4),
+                sliver: SliverToBoxAdapter(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      header,
+                      const SizedBox(height: 12),
+                      Row(
+                        children: [
+                          _stat(
+                            'Playlists',
+                            groups.keys.nonNulls.length,
+                            Icons.playlist_play,
+                          ),
+                          const SizedBox(width: 8),
+                          _stat(
+                            'Selecionados',
+                            selectedCount,
+                            Icons.check_box_outlined,
+                          ),
+                          const SizedBox(width: 8),
+                          _stat(
+                            'Concluídos',
+                            visible
+                                .where(
+                                  (task) => task.stage == ExecutionStage.done,
+                                )
+                                .length,
+                            Icons.check_circle_outline,
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      Row(
+                        children: [
+                          _setting(
+                            'Formato',
+                            _format(options),
+                            _busy ? null : () => _output(snapshot, null),
+                            tooltip: 'Opções globais',
+                          ),
+                          const SizedBox(width: 8),
+                          _setting(
+                            'Qualidade',
+                            _quality(options),
+                            _busy ? null : () => _output(snapshot, null),
+                          ),
+                          const SizedBox(width: 8),
+                          _setting(
+                            'Destino',
+                            _nonempty(snapshot.settings.destination) ??
+                                defaultDestination ??
+                                'Escolher pasta',
+                            _busy ? null : () => _destination(snapshot),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      TextField(
+                        controller: _searchInput,
+                        decoration: const InputDecoration(
+                          labelText: 'Pesquisar por título ou canal',
+                          hintText: 'Pesquisar títulos, canais e playlists',
+                          prefixIcon: Icon(Icons.search, size: 18),
+                          isDense: true,
+                        ),
+                        onChanged: (value) => setState(() => _search = value),
+                      ),
+                      Wrap(
+                        spacing: 4,
+                        children: [
+                          _workspaceAction(
+                            'Marcar todos',
+                            !_busy && anyEligible
+                                ? () => _select(selection, (
+                                    rows: candidates,
+                                    jobs: eligibleJobs,
+                                  ))
+                                : null,
+                          ),
+                          _workspaceAction(
+                            'Desmarcar todos',
+                            !_busy && selectedCount > 0
+                                ? () => _select(selection, (rows: {}, jobs: {}))
+                                : null,
+                          ),
+                          _workspaceAction(
+                            'Inverter seleção',
+                            !_busy && anyEligible
+                                ? () => _select(selection, (
+                                    rows: candidates.difference(selection.rows),
+                                    jobs: eligibleJobs.difference(
+                                      selection.jobs,
+                                    ),
+                                  ))
+                                : null,
+                          ),
+                          _workspaceAction(
+                            'Selecionar somente novos',
+                            !_busy && anyEligible
+                                ? () => _inspect(
+                                    snapshot,
+                                    rows: candidates,
+                                    onlyNew: true,
+                                  )
+                                : null,
+                          ),
+                          _workspaceAction(
+                            'Verificar duplicidade',
+                            !_busy && candidates.isNotEmpty
+                                ? () => _inspect(snapshot, verifyAll: true)
+                                : null,
+                          ),
+                        ],
+                      ),
+                      if (taskError)
+                        const Text(
+                          'Não foi possível consultar as tarefas registradas.',
+                        ),
+                      if (result.isEmpty)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 24),
+                          child: Center(
+                            child: Text(
+                              groups.isEmpty
+                                  ? 'A lista de trabalho está vazia.'
+                                  : 'Nenhum item corresponde à pesquisa.',
+                            ),
+                          ),
+                        ),
+                    ],
                   ),
-            icon: const Icon(Icons.play_arrow),
-            label: Text('Iniciar download ($selectedCount)'),
+                ),
+              ),
+              SliverPadding(
+                padding: EdgeInsets.symmetric(horizontal: inset),
+                sliver: SliverList.builder(
+                  itemCount: result.length,
+                  itemBuilder: (_, index) => result[index](),
+                ),
+              ),
+            ],
           ),
-          _workspaceAction(
-            'Opções globais',
-            _busy ? null : () => _output(snapshot, null),
+        ),
+        ConstrainedBox(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.sizeOf(context).height * .42,
           ),
-          _workspaceAction(
-            'Destino',
-            _busy ? null : () => _destination(snapshot),
+          child: SingleChildScrollView(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: theme.colorScheme.surfaceContainerLowest,
+                border: Border(
+                  top: BorderSide(color: theme.colorScheme.outlineVariant),
+                ),
+              ),
+              child: Padding(
+                padding: EdgeInsets.symmetric(horizontal: inset, vertical: 5),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (run.active) ...[
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Semantics(
+                              liveRegion: true,
+                              child: Text(
+                                playing == null
+                                    ? 'Preparando execução…'
+                                    : '${byId[playing.jobId]?.title ?? "Tarefa em execução"} · ${_stageLabel(playing.stage, byId[playing.jobId])}',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ),
+                          _workspaceAction(
+                            'Cancelar lote',
+                            playing?.stage == ExecutionStage.publishing
+                                ? null
+                                : ref
+                                      .read(
+                                        executionControllerProvider.notifier,
+                                      )
+                                      .cancel,
+                          ),
+                        ],
+                      ),
+                      LinearProgressIndicator(value: playing?.fraction),
+                    ],
+                    Wrap(
+                      alignment: WrapAlignment.spaceBetween,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: 8,
+                      children: [
+                        Text(
+                          '$selectedCount selecionados',
+                          style: theme.textTheme.labelLarge,
+                        ),
+                        Wrap(
+                          spacing: 8,
+                          children: [
+                            _workspaceAction(
+                              'Limpar lista',
+                              !_busy && groups.isNotEmpty ? _clear : null,
+                            ),
+                            FilledButton.icon(
+                              key: const ValueKey('workspace-start'),
+                              style: FilledButton.styleFrom(
+                                minimumSize: const Size(0, 42),
+                              ),
+                              onPressed:
+                                  _busy || run.active || selectedCount == 0
+                                  ? null
+                                  : _startAction(
+                                      snapshot,
+                                      rows: selection.rows,
+                                      jobs: selection.jobs,
+                                    ),
+                              icon: const Icon(
+                                Icons.file_download_outlined,
+                                size: 18,
+                              ),
+                              label: Text('Iniciar download ($selectedCount)'),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
           ),
-          _workspaceAction(
-            'Verificar duplicidade',
-            !_busy && candidates.isNotEmpty
-                ? () => _inspect(snapshot, verifyAll: true)
-                : null,
-          ),
-          _workspaceAction(
-            'Limpar lista',
-            !_busy && (snapshot.rows.isNotEmpty || legacy.isNotEmpty)
-                ? _clear
-                : null,
-          ),
-        ],
-      ),
-      Text(
-        [
-          '${snapshot.rows.length + legacy.length} itens',
-          '$selectedCount selecionados',
-          if (duration > 0) '${_duration(duration)} de duração conhecida',
-          '${visible.where((task) => visibleStage(task) == ExecutionStage.waiting).length} aguardando',
-          '${visible.where((task) => visibleStage(task).running).length} executando',
-          '${visible.where((task) => visibleStage(task) == ExecutionStage.done).length} concluídos',
-          '${visible.where((task) => {ExecutionStage.failed, ExecutionStage.blocked}.contains(visibleStage(task))).length} com falhas ou bloqueios',
-        ].join(' · '),
-        maxLines: 2,
-        overflow: TextOverflow.ellipsis,
-      ),
-      if (run.active) ...[
-        Row(
-          children: [
-            Expanded(
-              child: Semantics(
-                liveRegion: true,
+        ),
+      ],
+    );
+  }
+
+  Widget _stat(String label, int count, IconData icon) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    return Expanded(
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: colors.surfaceContainer,
+          border: Border.all(color: colors.outlineVariant),
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          child: Row(
+            children: [
+              Icon(icon, size: 18, color: colors.secondary),
+              const SizedBox(width: 8),
+              Expanded(
                 child: Text(
-                  playing == null
-                      ? 'Preparando execução…'
-                      : '${byId[playing.jobId]?.title ?? "Tarefa em execução"} · ${playing.stage.label}',
+                  label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
-            ),
-            TextButton(
-              onPressed: playing?.stage == ExecutionStage.publishing
-                  ? null
-                  : ref.read(executionControllerProvider.notifier).cancel,
-              child: const Text('Cancelar lote'),
-            ),
-          ],
-        ),
-        LinearProgressIndicator(value: playing?.fraction),
-      ],
-      if (taskError)
-        const Text('Não foi possível consultar as tarefas registradas.'),
-      const SizedBox(height: 8),
-    ];
-    final itemCount = shown.length + shownLegacy.length;
-    Widget item(BuildContext context, int index) {
-      if (index >= shown.length) {
-        return _legacy(
-          snapshot,
-          shownLegacy[index - shown.length],
-          run,
-          selection,
-        );
-      }
-      final row = shown[index];
-      return _tile(snapshot, row, byId[row.jobId], run, selection);
-    }
-
-    final empty = Text(
-      snapshot.rows.isEmpty && legacy.isEmpty
-          ? 'A lista de trabalho está vazia.'
-          : 'Nenhum item corresponde à pesquisa.',
-    );
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final compact =
-            constraints.maxHeight < 340 ||
-            constraints.maxWidth < 600 && constraints.maxHeight < 460 ||
-            MediaQuery.textScalerOf(context).scale(16) >= 24 &&
-                constraints.maxHeight < 460;
-        if (compact) {
-          return CustomScrollView(
-            slivers: [
-              SliverToBoxAdapter(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: controls,
+              Text(
+                '$count',
+                style: theme.textTheme.titleLarge?.copyWith(
+                  fontWeight: FontWeight.w700,
+                  color: colors.secondary,
                 ),
               ),
-              if (itemCount == 0)
-                SliverToBoxAdapter(child: empty)
-              else
-                SliverList.builder(itemCount: itemCount, itemBuilder: item),
             ],
-          );
-        }
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            ...controls,
-            Expanded(
-              child: itemCount == 0
-                  ? Align(alignment: Alignment.topLeft, child: empty)
-                  : ListView.builder(itemCount: itemCount, itemBuilder: item),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _setting(
+    String label,
+    String value,
+    VoidCallback? action, {
+    String? tooltip,
+  }) {
+    final theme = Theme.of(context);
+    return Expanded(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(left: 3, bottom: 4),
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.labelSmall,
             ),
+          ),
+          Tooltip(
+            message: tooltip ?? '$label: $value',
+            child: OutlinedButton(
+              onPressed: action,
+              style: OutlinedButton.styleFrom(
+                minimumSize: const Size(0, 40),
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                foregroundColor: theme.colorScheme.onSurface,
+                backgroundColor: theme.colorScheme.surfaceContainerLow,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 8,
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(9),
+                ),
+                side: BorderSide(color: theme.colorScheme.outlineVariant),
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      value,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  const Icon(Icons.keyboard_arrow_down, size: 16),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _confirmGroupRemoval(String? id, String title) async {
+    final confirmed = await workspaceConfirm(
+      context,
+      title: 'Remover $title da lista?',
+      message:
+          'Arquivos e histórico serão preservados. Itens protegidos permanecerão na lista.',
+      label: 'Remover grupo',
+    );
+    if (mounted && confirmed) await _remove(group: (playlistId: id));
+  }
+
+  Widget _groupHeader({
+    required String? id,
+    required String title,
+    required bool expanded,
+    required String summary,
+    required bool? value,
+    required ExecutionProgress? progress,
+    required ValueChanged<bool?>? onSelect,
+    required Map<String, VoidCallback?> actions,
+  }) {
+    final theme = Theme.of(context);
+    final filtered = _search.trim().isNotEmpty;
+    final shape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(10),
+      side: BorderSide(color: theme.colorScheme.outlineVariant),
+    );
+    return Padding(
+      key: ValueKey('workspace-group-${id ?? "individual"}'),
+      padding: const EdgeInsets.only(bottom: 6, top: 4),
+      child: Material(
+        color: theme.colorScheme.surfaceContainerLow,
+        shape: shape,
+        child: Row(
+          children: [
+            Semantics(
+              label: 'Selecionar $title',
+              child: Checkbox(
+                tristate: true,
+                value: value,
+                onChanged: onSelect,
+              ),
+            ),
+            Expanded(
+              child: Semantics(
+                expanded: expanded,
+                child: InkWell(
+                  onTap: filtered
+                      ? null
+                      : () => setState(() {
+                          if (!_expandedGroups.remove(id)) {
+                            _expandedGroups.add(id);
+                          }
+                        }),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 10),
+                    child: Row(
+                      children: [
+                        DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: theme.colorScheme.secondaryContainer,
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: SizedBox(
+                            width: 36,
+                            height: 36,
+                            child: Icon(
+                              id == null
+                                  ? Icons.video_library_outlined
+                                  : Icons.playlist_play,
+                              size: 20,
+                              color: theme.colorScheme.secondary,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                title,
+                                style: theme.textTheme.titleSmall,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              Text(
+                                summary,
+                                style: theme.textTheme.bodySmall,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              if (progress != null) ...[
+                                const SizedBox(height: 4),
+                                LinearProgressIndicator(
+                                  value: progress.fraction,
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                        Icon(
+                          expanded ? Icons.expand_less : Icons.expand_more,
+                          size: 18,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            _menu(actions, 'Opções de $title'),
           ],
-        );
-      },
+        ),
+      ),
     );
   }
 
@@ -923,6 +1370,7 @@ class _CatalogPanelState extends ConsumerState<CatalogPanel> {
     ExecutionTask? task,
     ExecutionView run, {
     int? jobId,
+    VoidCallback? beforeRetry,
   }) {
     final id = task?.id ?? jobId;
     final progress = run.progress?.jobId == id ? run.progress : null;
@@ -941,223 +1389,263 @@ class _CatalogPanelState extends ConsumerState<CatalogPanel> {
               !run.active &&
               task.retryAttempt != null &&
               !task.requiresReconciliation
-          ? () => _retry(snapshot, task)
+          ? () {
+              beforeRetry?.call();
+              _retry(snapshot, task);
+            }
           : null,
     );
   }
 
-  Widget _legacy(
+  Widget _compactItem(
     WorkspaceSnapshot snapshot,
-    ExecutionTask task,
-    ExecutionView run,
-    _Selection selection,
-  ) => Card(
-    key: ValueKey('job-${task.id}'),
-    child: Padding(
-      padding: const EdgeInsets.all(10),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          CheckboxListTile(
-            contentPadding: EdgeInsets.zero,
-            controlAffinity: ListTileControlAffinity.leading,
-            title: Text(task.title),
-            subtitle: const Text('Tarefa registrada'),
-            value: selection.jobs.contains(task.id),
-            onChanged: _busy || !_eligible(task, run)
-                ? null
-                : (value) =>
-                      _mark(selection, task.id, value == true, job: true),
-          ),
-          _taskInfo(snapshot, task, run),
-          Wrap(
-            spacing: 8,
-            children: [
-              if (_eligible(task, run))
-                TextButton(
-                  onPressed: _busy || run.active
-                      ? null
-                      : _startAction(snapshot, jobs: {task.id}),
-                  child: const Text('Iniciar tarefa'),
-                ),
-              if (!_protected(task, run))
-                TextButton(
-                  onPressed: _busy ? null : () => _remove(job: task.id),
-                  child: const Text('Remover da lista'),
-                ),
-            ],
-          ),
-        ],
-      ),
-    ),
-  );
-
-  Widget _tile(
-    WorkspaceSnapshot snapshot,
-    WorkspaceRow row,
-    ExecutionTask? task,
+    _Entry entry,
     ExecutionView run,
     _Selection selection,
   ) {
-    final video = row.video;
-    final plan = _plans[row.id];
-    final options = row.output ?? snapshot.settings.output;
-    final editable = row.jobId == null;
-    final canSelect = selectableWorkspaceRow(row);
-    final resolution = options.resolutionFor(video);
-    final playlist = row.playlistId;
-    final folder = snapshot.folders[playlist];
-    final destination = row.destination ?? folder?.destination;
-    return Card(
-      key: ValueKey(row.id),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+    final row = entry.row;
+    final task = entry.task;
+    final video = row?.video;
+    final editable = row != null && row.jobId == null;
+    final canSelect = editable
+        ? selectableWorkspaceRow(row)
+        : _eligible(task, run);
+    final title = video?.title ?? task?.title ?? 'Título desconhecido';
+    final progress = run.progress?.jobId == task?.id ? run.progress : null;
+    final plan = _plans[row?.id];
+    final stage = progress?.stage ?? task?.stage;
+    final details = [
+      video?.channel ?? task?.channel,
+      if ((video?.durationMs ?? task?.durationMs) case final duration?)
+        _duration(duration),
+      if (editable)
+        _profile(snapshot.outputFor(row).profile)
+      else
+        task?.profile,
+    ].nonNulls.join(' · ');
+    final status = stage != null
+        ? _stageLabel(stage, task)
+        : plan?.state.label ??
+              (video?.availability == Availability.unavailable
+                  ? 'Indisponível'
+                  : 'Na lista');
+    final colors = Theme.of(context).colorScheme;
+    final selected = editable
+        ? selection.rows.contains(row.id)
+        : selection.jobs.contains(task?.id);
+    return Padding(
+      key: row != null ? ValueKey(row.id) : ValueKey('job-${task!.id}'),
+      padding: const EdgeInsets.only(left: 12, bottom: 4),
+      child: Material(
+        color: selected ? colors.secondaryContainer : colors.surfaceContainer,
+        borderRadius: BorderRadius.circular(9),
+        child: Row(
           children: [
-            CheckboxListTile(
-              contentPadding: EdgeInsets.zero,
-              controlAffinity: ListTileControlAffinity.leading,
-              value: editable
-                  ? selection.rows.contains(row.id)
-                  : selection.jobs.contains(task?.id),
-              onChanged: _busy
-                  ? null
-                  : canSelect
-                  ? (value) =>
-                        _mark(selection, row.id, value == true, job: false)
-                  : _eligible(task, run)
-                  ? (value) =>
-                        _mark(selection, task!.id, value == true, job: true)
-                  : null,
-              title: Text(
-                '${playlist == null ? "" : "${row.position}. "}${video.title ?? "Título desconhecido"}',
-              ),
-              subtitle: Text(
-                [
-                  video.channel ?? 'Canal desconhecido',
-                  if (playlist != null) row.playlistTitle ?? playlist,
-                  video.durationMs == null
-                      ? 'Duração desconhecida'
-                      : _duration(video.durationMs!),
-                  switch (video.availability) {
-                    Availability.available => 'Disponível',
-                    Availability.unavailable => 'Indisponível',
-                    Availability.unknown =>
-                      'Disponibilidade ainda não verificada',
-                  },
-                  if (editable)
-                    plan?.state.label ?? 'Duplicidade ainda não verificada',
-                  if (editable) _profile(options.profile),
-                  if (editable && resolution != null)
-                    '${resolution}p disponíveis',
-                  if (editable && row.output != null) 'Opções individuais',
-                  if (editable && destination != null) destination,
-                  if (editable && folder?.name != null) folder!.name!,
-                  if (editable) ...[?plan?.notice, ?plan?.file?.value],
-                  if (editable && plan?.reusable != null)
-                    'Origem para reaproveitar: ${plan!.reusable!.value}',
-                ].join(' · '),
-              ),
-              secondary: video.thumbnail == null
-                  ? null
-                  : Image.network(
-                      video.thumbnail.toString(),
-                      width: 64,
-                      height: 38,
-                      fit: BoxFit.cover,
-                      excludeFromSemantics: true,
-                      errorBuilder: (_, _, _) =>
-                          const Icon(Icons.image_not_supported_outlined),
+            Expanded(
+              child: CheckboxListTile(
+                dense: true,
+                contentPadding: EdgeInsets.zero,
+                controlAffinity: ListTileControlAffinity.leading,
+                value: selected,
+                onChanged: _busy || !canSelect
+                    ? null
+                    : (value) => _mark(
+                        selection,
+                        editable ? row.id : task!.id,
+                        value == true,
+                        job: !editable,
+                      ),
+                title: Row(
+                  children: [
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(5),
+                      child: SizedBox(
+                        width: 48,
+                        height: 29,
+                        child: video?.thumbnail == null
+                            ? const Icon(Icons.movie_outlined, size: 18)
+                            : Image.network(
+                                video!.thumbnail.toString(),
+                                fit: BoxFit.cover,
+                                excludeFromSemantics: true,
+                                errorBuilder: (_, _, _) =>
+                                    const Icon(Icons.movie_outlined, size: 18),
+                              ),
+                      ),
                     ),
-            ),
-            if (!editable) _taskInfo(snapshot, task, run, jobId: row.jobId),
-            Wrap(
-              spacing: 6,
-              children: [
-                if (canSelect) ...[
-                  TextButton(
-                    onPressed: _busy ? null : () => _output(snapshot, row),
-                    child: const Text('Opções do item'),
-                  ),
-                  TextButton(
-                    onPressed: _busy
-                        ? null
-                        : () => _destination(snapshot, row: row),
-                    child: const Text('Destino do item'),
-                  ),
-                  if (playlist != null)
-                    TextButton(
-                      onPressed: _busy
-                          ? null
-                          : () => _destination(
-                              snapshot,
-                              row: row,
-                              playlist: true,
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: Theme.of(context).textTheme.bodyMedium,
+                          ),
+                          if (details.isNotEmpty)
+                            Text(
+                              details,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: Theme.of(context).textTheme.bodySmall,
                             ),
-                      child: const Text('Pasta da playlist'),
+                          if (progress != null)
+                            LinearProgressIndicator(value: progress.fraction),
+                        ],
+                      ),
                     ),
-                  TextButton(
-                    onPressed: !_busy && _query == null
-                        ? () => _details(row)
-                        : null,
-                    child: const Text('Consultar detalhes'),
-                  ),
-                  if (plan?.state == PlanState.conflict ||
-                      plan?.state == PlanState.unknown ||
-                      plan?.state == PlanState.pathIssue ||
-                      row.decision != null)
-                    TextButton(
-                      onPressed: _busy ? null : () => _decision(row, plan),
-                      child: const Text('Tratar conflito'),
-                    ),
-                  if (plan?.reusable != null || row.reuse)
-                    FilterChip(
-                      label: const Text('Autorizar reaproveitamento'),
-                      selected: row.reuse,
-                      onSelected: _busy
-                          ? null
-                          : (value) => _edit(row, reuse: value),
-                    ),
-                ],
-                if (!editable && _eligible(task, run))
-                  TextButton(
-                    onPressed: _busy || run.active
-                        ? null
-                        : _startAction(snapshot, jobs: {task!.id}),
-                    child: const Text('Iniciar tarefa'),
-                  ),
-                if (video.id != null &&
-                    video.availability != Availability.unavailable)
-                  TextButton(
-                    onPressed: _busy
-                        ? null
-                        : () => _change((store) => store.duplicate(row.id)),
-                    child: const Text('Outra saída'),
-                  ),
-                if ((editable || task != null) && !_protected(task, run))
-                  TextButton(
-                    onPressed: _busy ? null : () => _remove(row: row.id),
-                    child: const Text('Remover da lista'),
-                  ),
-              ],
+                  ],
+                ),
+              ),
             ),
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 148),
+              child: Text(
+                status,
+                textAlign: TextAlign.right,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.labelSmall,
+              ),
+            ),
+            _menu({
+              'Ver detalhes': () => _showDetails(snapshot, entry, title),
+              if (editable && canSelect) ...{
+                'Opções do item': _busy ? null : () => _output(snapshot, row),
+                'Destino do item': _busy
+                    ? null
+                    : () => _destination(snapshot, row: row),
+                'Consultar detalhes': _busy || _query != null
+                    ? null
+                    : () => _details(row),
+                if (plan?.state == PlanState.conflict ||
+                    plan?.state == PlanState.unknown ||
+                    plan?.state == PlanState.pathIssue ||
+                    row.decision != null)
+                  'Tratar conflito': _busy ? null : () => _decision(row, plan),
+                if (plan?.reusable != null || row.reuse)
+                  (row.reuse
+                      ? 'Desautorizar reaproveitamento'
+                      : 'Autorizar reaproveitamento'): _busy
+                      ? null
+                      : () => _edit(row, reuse: !row.reuse),
+              },
+              if (!editable && _eligible(task, run))
+                'Iniciar tarefa': _busy || run.active
+                    ? null
+                    : _startAction(snapshot, jobs: {task!.id}),
+              if (row != null &&
+                  video?.id != null &&
+                  video?.availability != Availability.unavailable)
+                'Outra saída': _busy
+                    ? null
+                    : () => _change((store) => store.duplicate(row.id)),
+              if ((editable || task != null) && !_protected(task, run))
+                'Remover da lista': _busy
+                    ? null
+                    : () => _remove(
+                        row: row?.id,
+                        job: row == null ? task?.id : null,
+                      ),
+            }, 'Ações de $title'),
           ],
         ),
       ),
     );
   }
+
+  Widget _menu(Map<String, VoidCallback?> actions, String tooltip) =>
+      PopupMenuButton<String>(
+        tooltip: tooltip,
+        icon: const Icon(Icons.more_horiz, size: 19),
+        onSelected: (value) => actions[value]?.call(),
+        itemBuilder: (_) => [
+          for (final entry in actions.entries)
+            PopupMenuItem(
+              value: entry.key,
+              enabled: entry.value != null,
+              child: Text(entry.key),
+            ),
+        ],
+      );
+
+  Future<void> _showDetails(
+    WorkspaceSnapshot snapshot,
+    _Entry entry,
+    String title,
+  ) {
+    final row = entry.row;
+    final plan = _plans[row?.id];
+    final lines = [
+      row?.playlistTitle,
+      row?.destination ?? snapshot.folders[row?.playlistId]?.destination,
+      plan?.notice,
+      plan?.file?.value,
+      if (plan?.reusable case final source?)
+        'Origem para reaproveitar: ${source.value}',
+    ].nonNulls;
+    return showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(title),
+        content: SizedBox(
+          width: 480,
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (final line in lines) SelectableText(line),
+                Consumer(
+                  builder: (context, ref, _) {
+                    final jobId = entry.task?.id ?? row?.jobId;
+                    final latest =
+                        ref
+                            .watch(executionTasksProvider)
+                            .value
+                            ?.where((task) => task.id == jobId)
+                            .firstOrNull ??
+                        entry.task;
+                    return _taskInfo(
+                      snapshot,
+                      latest,
+                      ref.watch(executionControllerProvider),
+                      jobId: jobId,
+                      beforeRetry: () => Navigator.pop(context),
+                    );
+                  },
+                ),
+              ],
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Fechar'),
+          ),
+        ],
+      ),
+    );
+  }
 }
+
+typedef _Entry = ({WorkspaceRow? row, ExecutionTask? task});
 
 typedef _Selection = ({Set<int> rows, Set<int> jobs});
 
-Widget _workspaceAction(String label, VoidCallback? action) => TextButton(
-  style: TextButton.styleFrom(
-    minimumSize: const Size(0, 48),
-    visualDensity: VisualDensity.standard,
+Widget _workspaceAction(String label, VoidCallback? action) => Builder(
+  builder: (context) => TextButton(
+    style: TextButton.styleFrom(
+      minimumSize: const Size(0, 36),
+      foregroundColor: Theme.of(context).colorScheme.onSurfaceVariant,
+      visualDensity: VisualDensity.standard,
+    ),
+    onPressed: action,
+    child: Text(label),
   ),
-  onPressed: action,
-  child: Text(label),
 );
 
 String? _nonempty(String value) => value.isEmpty ? null : value;
@@ -1167,13 +1655,25 @@ String _duration(int milliseconds) {
   return '${seconds ~/ 60}:${(seconds % 60).toString().padLeft(2, '0')}';
 }
 
-String _profile(OutputProfile profile) => switch (profile.quality) {
-  VideoQuality.original => 'MP4 · Original',
-  VideoQuality.high => 'MP4 · Alta',
-  VideoQuality.medium => 'MP4 · Média',
-  VideoQuality.low => 'MP4 · Baixa',
-  null => 'MP3 · ${profile.bitrate} kbps',
+String _profile(OutputProfile profile) =>
+    '${_format(profile)} · ${_quality(profile)}';
+
+String _format(OutputProfile profile) =>
+    profile.format == 'original' ? 'Original' : profile.format.toUpperCase();
+
+String _quality(OutputProfile profile) => switch (profile.quality) {
+  VideoQuality.original => 'Melhor disponível',
+  VideoQuality.high => 'Alta',
+  VideoQuality.medium => 'Média',
+  VideoQuality.low => 'Baixa',
+  null => '${profile.bitrate} kbps',
 };
+
+String _stageLabel(ExecutionStage stage, ExecutionTask? task) =>
+    stage == ExecutionStage.merging &&
+        task?.profile.startsWith('Original') == true
+    ? 'Unificando sem conversão'
+    : stage.label;
 
 String _failure(QueryProblem problem) => switch (problem) {
   QueryProblem.missingEngine =>

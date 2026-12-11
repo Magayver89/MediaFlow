@@ -65,7 +65,7 @@ jobs:
         id: upload-release
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: MediaFlow-Windows-x64-P04-R3
+          name: MediaFlow-Windows-x64-P04-R4
           path: |
             build/windows/x64/runner/Release/
             !build/windows/x64/runner/Release/native_assets.json
@@ -78,7 +78,7 @@ jobs:
           MEDIAFLOW_ARTIFACT_DIGEST: ${{ steps.upload-release.outputs.artifact-digest }}
         run: |
           @(
-            "[MediaFlow-Windows-x64-P04-R3]($env:MEDIAFLOW_ARTIFACT_URL)"
+            "[MediaFlow-Windows-x64-P04-R4]($env:MEDIAFLOW_ARTIFACT_URL)"
             ""
             "SHA-256 do arquivo compactado — $env:MEDIAFLOW_ARTIFACT_DIGEST"
           ) | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Encoding utf8

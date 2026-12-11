@@ -1,3 +1,5 @@
+import 'native_output.dart';
+
 enum Availability { available, unavailable, unknown }
 
 typedef MediaFormat = ({
@@ -17,6 +19,8 @@ final class VideoMetadata {
     this.thumbnail,
     this.availability = Availability.unknown,
     this.formats,
+    this.native,
+    this.artist,
     this.officialLanguages,
     this.automaticLanguages,
   });
@@ -28,6 +32,8 @@ final class VideoMetadata {
   final Uri? thumbnail;
   final Availability availability;
   final List<MediaFormat>? formats;
+  final NativeCatalog? native;
+  final String? artist;
   final List<String>? officialLanguages;
   final List<String>? automaticLanguages;
 
@@ -51,6 +57,8 @@ final class VideoMetadata {
           ? previous.availability
           : availability,
       formats: formats ?? previous.formats,
+      native: native ?? previous.native,
+      artist: artist ?? previous.artist,
       officialLanguages: officialLanguages ?? previous.officialLanguages,
       automaticLanguages: automaticLanguages ?? previous.automaticLanguages,
     );

@@ -5,6 +5,7 @@ import '../../domain/catalog/artifact_validation.dart';
 import '../../domain/catalog/catalog_repository.dart';
 import '../../domain/catalog/metadata.dart';
 import '../../domain/catalog/planning.dart';
+import '../../domain/catalog/native_output.dart';
 import 'artifact_observation.dart';
 import 'local_media_validation.dart';
 import 'windows_planning_paths.dart';
@@ -200,6 +201,20 @@ final class DownloadPlanner {
           throw const FormatException('O título original está indisponível.');
         }
         final options = request.individual[item.position] ?? request.global;
+        final native = options.profile.format == 'original'
+            ? chooseNative(options.profile.quality!, item.video.native)
+            : null;
+        if (options.profile.format == 'original' && native == null) {
+          return _result(
+            request,
+            item,
+            PlanState.unavailable,
+            notice: item.video.native == null
+                ? 'Consulte os formatos de origem para planejar a extensão.'
+                : 'Sem combinação compatível de vídeo e áudio na qualidade selecionada.',
+          );
+        }
+        final extension = native?.extension ?? options.profile.format;
         final rename = decision == ConflictChoice.rename;
         final stem = rename
             ? request.decisions[item.position]?.name
@@ -211,7 +226,7 @@ final class DownloadPlanner {
           request.destination,
           folder,
           stem,
-          options.profile.format,
+          extension,
           explicit: rename,
         );
         final keys = {path.directoryKey, path.directory.identity};
@@ -268,6 +283,13 @@ final class DownloadPlanner {
         WindowsPath? reuse;
         for (final history in byVideo[item.video.id!] ?? <PlannedHistory>[]) {
           if (history.outputIdentity != options.identity) continue;
+          if (native != null &&
+              (history.format != extension ||
+                  history.expectation.height != native.primary.height ||
+                  history.expectation.videoCodec != native.primary.videoCodec ||
+                  history.expectation.audioCodec != native.audioCodec)) {
+            continue;
+          }
           final same =
               keys.contains(history.destinationKey) ||
               keys.contains(history.destination.identity);

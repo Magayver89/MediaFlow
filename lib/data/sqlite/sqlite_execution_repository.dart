@@ -7,6 +7,7 @@ import 'package:sqlite3/sqlite3.dart';
 
 import '../../core/windows_path.dart';
 import '../../domain/catalog/artifact_validation.dart';
+import '../../domain/catalog/native_output.dart';
 import '../../domain/execution/execution.dart';
 import '../../domain/execution/conversion_preferences.dart';
 import '../../domain/persistence/job_repository.dart';
@@ -413,7 +414,8 @@ final class SqliteExecutionRepository implements ExecutionRepository {
 }
 
 const _select = '''
-SELECT j.id,j.youtube_id,j.playlist_id,j.destination,j.destination_key,j.status,
+SELECT j.id,j.youtube_id,j.playlist_id,j.position,j.destination,j.destination_key,j.status,
+ v.channel,v.duration_ms,pl.title AS playlist_title,
  j.output_format,j.quality,j.output_profile,p.file_key,p.folder_key,p.options,p.conflict,
  p.reuse_path,p.authorized_conversion,coalesce(p.original_title,v.title) AS title,
  EXISTS (SELECT 1 FROM job_attempts a JOIN execution_runs r ON r.attempt_id=a.id
@@ -421,6 +423,7 @@ SELECT j.id,j.youtube_id,j.playlist_id,j.destination,j.destination_key,j.status,
 ''';
 const _from = '''
 FROM jobs j JOIN videos v ON j.youtube_id=v.youtube_id
+LEFT JOIN playlists pl ON pl.playlist_id=j.playlist_id
 LEFT JOIN planned_jobs p ON p.job_id=j.id
 ''';
 
@@ -445,14 +448,22 @@ ExecutionPlan? _plan(Row row) {
       return null;
     }
     final format = options['format'];
-    if (format != row['output_format'] || !{'mp4', 'mp3'}.contains(format)) {
+    if (format != row['output_format'] ||
+        !{'mp4', 'mp3', 'original'}.contains(format)) {
       return null;
     }
-    final profile = format == 'mp4'
-        ? OutputProfile.video(
-            VideoQuality.values.byName(options['quality'] as String),
-          )
-        : OutputProfile.audio(options['bitrateKbps'] as int);
+    final profile = switch (format) {
+      'mp4' => OutputProfile.video(
+        VideoQuality.values.byName(options['quality'] as String),
+      ),
+      'original' => OutputProfile.original(
+        VideoQuality.values.byName(options['quality'] as String),
+      ),
+      _ => OutputProfile.audio(options['bitrateKbps'] as int),
+    };
+    final native = NativePlan.read(options['native']);
+    if ((format == 'original') != (native != null)) return null;
+    final extension = native?.extension ?? profile.format;
     if ((profile.quality?.name ?? profile.bitrate.toString()) !=
         row['quality']) {
       return null;
@@ -464,14 +475,14 @@ ExecutionPlan? _plan(Row row) {
     final decision = row['conflict'];
     if (WindowsPath.parse(p.windows.dirname(file.value)).identity !=
             directory.identity ||
-        ext != '.$format' ||
+        ext != '.$extension' ||
         safeWindowsName(
               p.windows.basenameWithoutExtension(basename),
               explicit: true,
             ) !=
             p.windows.basenameWithoutExtension(basename) ||
         (decision != 'rename' &&
-            basename != '${safeWindowsName(title)}.$format')) {
+            basename != '${safeWindowsName(title)}.$extension')) {
       return null;
     }
     final directoryKey = row['destination_key'] as String;
@@ -501,6 +512,7 @@ ExecutionPlan? _plan(Row row) {
       replacement: previous,
       reuseSource: reuse == null ? null : WindowsPath.parse(reuse),
       reuseObservation: origin,
+      native: native,
     );
   } on FormatException {
     return null;
@@ -532,8 +544,13 @@ ExecutionTask _task(Row row) {
   return (
     id: row['id'] as int,
     title: row['title'] as String? ?? 'Título desconhecido',
+    playlistId: row['playlist_id'] as String?,
+    playlistTitle: row['playlist_title'] as String?,
+    position: row['position'] as int?,
+    channel: row['channel'] as String?,
+    durationMs: row['duration_ms'] as int?,
     profile:
-        '${(row['output_format'] as String).toUpperCase()} · ${_qualityLabel(row['quality'] as String)}',
+        '${row['output_format'] == 'original' ? "Original · ${NativePlan.read(options?['native'])?.extension.toUpperCase() ?? "Sem conversão"}" : (row['output_format'] as String).toUpperCase()} · ${_qualityLabel(row['quality'] as String)}',
     plannedPath: options?['file'] is String ? options!['file'] as String : null,
     publishedPath: row['published'] as String?,
     stagingPath: row['staging'] as String?,

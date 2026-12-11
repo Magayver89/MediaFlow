@@ -137,13 +137,15 @@ void main() {
     expect(find.text('Sua mídia, do seu jeito.'), findsOneWidget);
     expect(
       tester.widget<NavigationRail>(find.byType(NavigationRail)).extended,
-      isTrue,
+      isFalse,
     );
+    await tester.tap(find.byTooltip('Expandir navegação'));
+    await tester.pumpAndSettle();
 
     const destinations = {
       'Downloads': 'Biblioteca de downloads',
       'Configurações': 'Aparência',
-      'Início': 'Sua mídia, do seu jeito.',
+      'Início': 'Área de trabalho',
     };
 
     expect(
@@ -163,12 +165,13 @@ void main() {
 
   testWidgets('permite navegar pelo teclado', (tester) async {
     await _openApp(tester, _MemoryAppearanceRepository());
-    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
-    await tester.pumpAndSettle();
-    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
-    await tester.pumpAndSettle();
-    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
-    await tester.pumpAndSettle();
+    for (var step = 0; step < 6; step++) {
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pumpAndSettle();
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      if (find.text('Biblioteca de downloads').evaluate().isNotEmpty) break;
+    }
     expect(find.text('Biblioteca de downloads'), findsOneWidget);
   });
 
@@ -180,12 +183,7 @@ void main() {
       _MemoryAppearanceRepository(),
       size: const Size(1920, 1080),
     );
-    await tester.tap(
-      find.descendant(
-        of: find.byType(NavigationRail),
-        matching: find.text('Configurações'),
-      ),
-    );
+    await tester.tap(find.byIcon(Icons.settings_outlined));
     await tester.pumpAndSettle();
 
     tester.view.physicalSize = const Size(760, 500);
@@ -247,7 +245,7 @@ void main() {
   ) async {
     final repository = _MemoryAppearanceRepository();
     await _openApp(tester, repository);
-    await tester.tap(find.text('Configurações'));
+    await tester.tap(find.byIcon(Icons.settings_outlined));
     await tester.pumpAndSettle();
 
     final dispatcher = tester.binding.platformDispatcher;
@@ -277,7 +275,7 @@ void main() {
       ..preference = AppearancePreference.light
       ..failSave = true;
     await _openApp(tester, repository);
-    await tester.tap(find.text('Configurações'));
+    await tester.tap(find.byIcon(Icons.settings_outlined));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Escuro'));
     await tester.pumpAndSettle();
@@ -291,7 +289,7 @@ void main() {
   ) async {
     final repository = _MemoryAppearanceRepository()..failRead = true;
     await _openApp(tester, repository);
-    await tester.tap(find.text('Configurações'));
+    await tester.tap(find.byIcon(Icons.settings_outlined));
     await tester.pumpAndSettle();
     expect(find.text('Não foi possível carregar o tema.'), findsOneWidget);
 

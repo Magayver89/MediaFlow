@@ -20,11 +20,15 @@ Aplicativo desktop Windows x64 em Flutter/Dart para download autorizado, convers
 
 **P04-R3 READY FOR ACCEPTANCE.** A candidata corrige os quatro apontamentos da homologação unificada. [Relatório da P04-R3](docs/evidence/p04-r3-workspace-fixes/REPORT.md) · [Medições de desempenho](docs/evidence/p04-r2-performance/REPORT.md)
 
+**P04-R4 BLOCKED.** A conferência interativa do protótipo local permanece pendente. [Evidências da P04-R4](docs/evidence/p04-r4-modern-workspace-native-download/REPORT.md)
+
 Em **Configurações → Desempenho e conversão**, o diagnóstico mostra GPUs e testa cada encoder com um clipe sintético. O modo Automático prefere remux quando possível. Quando é preciso recodificar, ele prioriza encoders de hardware que passaram no teste para o perfil e resolução. O perfil padrão é Equilibrado. [Desempenho da P04-R2](docs/evidence/p04-r2-performance/REPORT.md)
 
 Em **Início**, consulte links e acumule vídeos individuais e playlists na lista restaurada pelo SQLite. Selecione os itens e ajuste as opções de saída e destinos. Clique em **Iniciar download (N)** para autorizar e iniciar diretamente os itens elegíveis. O aplicativo abre um diálogo somente quando um conflito exige decisão. A publicação continua sequencial, em NTFS local. **Limpar lista** preserva arquivos e histórico, e a reconsulta pode reapresentar tarefas pendentes para nova autorização.
 
 Em **Downloads**, pesquise arquivos publicados e consulte sua integridade, localização e tentativas. Configure motores e preferências em **Configurações**. As opções de legendas ficam registradas para a P05.
+
+A área de trabalho organiza a seleção por playlist e mantém as ações de início e limpeza acessíveis enquanto a lista rola. Configure a saída de cada playlist pelo menu do grupo. A configuração individual prevalece sobre a da playlist, que prevalece sobre a global. Ao escolher **Original — sem conversão**, a extensão faz parte do plano. O arquivo único conserva o SHA-256 da origem e as faixas separadas são unificadas por cópia de streams. MP4 continua como padrão.
 
 ## Desenvolvimento no Windows x64
 
@@ -51,7 +55,7 @@ flutter build windows --no-pub
 
 O alvo de compilação é `build/windows/x64/runner/Release/MediaFlow.exe`. Gere o ícone após obter as dependências em um novo checkout e após qualquer alteração aprovada no SVG.
 
-O workflow Windows x64 publica o diretório Release como artefato `MediaFlow-Windows-x64-P04-R3`. O pacote inclui um manifesto com o commit do build e o SHA-256 de cada arquivo. As suítes no CI usam perfis Windows temporários. [Workflow Windows x64](.github/workflows/p01-windows.yml) · [Verificação de isolamento](scripts/test-isolated-windows.ps1)
+O workflow Windows x64 está configurado para publicar o diretório Release como artefato `MediaFlow-Windows-x64-P04-R4`. O pacote inclui um manifesto com o commit do build e o SHA-256 de cada arquivo. As suítes no CI usam perfis Windows temporários. [Workflow Windows x64](.github/workflows/p01-windows.yml) · [Verificação de isolamento](scripts/test-isolated-windows.ps1)
 
 [Baixar MediaFlow-Windows-x64-P04-R3](https://github.com/Magayver89/MediaFlow/actions/runs/48686122403/artifacts/16474494412) · [Manifesto SHA-256](docs/evidence/p04-r3-workspace-fixes/SHA256.json)
 

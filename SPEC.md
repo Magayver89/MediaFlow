@@ -49,3 +49,9 @@ Diagnosticar versões e presença de yt-dlp, FFmpeg, FFprobe, Deno, acesso, disc
 
 ## R12 — Distribuição e aceite
 Instalador e portátil Windows x64, dependências resolvidas de forma explícita. Revisar licenças dos componentes e disponibilidade comercial do nome antes de distribuir. Testar build Windows, instalador, conversões, recuperação, legendas, UX e acesso com conteúdo autorizado. Nenhuma promessa de funcionamento irrestrito no YouTube.
+
+## R13 — Área de trabalho e modo Original na P04-R4
+
+A área de trabalho agrupa ocorrências por ID de playlist e mantém vídeos individuais em um grupo separado. Pesquisa, expansão e seleção são independentes. Um grupo recolhido participa da seleção e exibe o progresso de suas tarefas. A barra fixa apresenta a contagem e as ações de execução e limpeza. A saída segue a precedência item, playlist e global, e a autorização congela o plano da tarefa.
+
+MP4 permanece como padrão. O modo Original preserva os codecs da mídia disponibilizada pelo YouTube e é independente da resolução escolhida. Arquivo único conserva os bytes. Faixas separadas usam cópia de streams em MP4, WebM ou Matroska. O plano fixa a extensão antes da reserva. Mudanças da origem exigem revalidação. Os nomes seguem o título original com a extensão efetiva, sujeitos às regras de sanitização e conflito de R07. A biblioteca mostra formato efetivo, modo solicitado, codecs e proveniência. Legendas em Original são registradas como arquivos separados para a P05. [Contrato visual](docs/design/p04-r4/README.md)

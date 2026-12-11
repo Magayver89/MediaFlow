@@ -208,3 +208,9 @@ Dependências fixadas, formatação, análise e Release PE x64 passaram. Os resu
 A revisão cobre lista só de rascunhos, só de tarefas registradas e mista. Confere seleção sob filtro, limpeza de 49 pendências, limpeza de lote com tarefas protegidas, reconsulta, início direto, clique duplo e troca de alvo depois de autorizar a substituição. A integração nativa mantém a cobertura de consulta, conflito, reprocessamento e andamento da P04-R2. [Relatório e roteiro de homologação](docs/evidence/p04-r3-workspace-fixes/REPORT.md)
 
 Passaram 126/126 testes Flutter, 14/14 nativos Windows, 9/9 de publicação NTFS, 10/10 conversões sintéticas e 1/1 validação do ICO. Formatação, dependências fixadas, análise e Release PE x64 passaram. Quick Sync e libx264 produziram MP4 com mídia sintética. O GitHub Actions concluiu a candidata e a conferência do ZIP validou 15 arquivos internos. [CI Windows x64](https://github.com/Magayver89/MediaFlow/actions/runs/48686122403) · [Resultados estruturados](docs/evidence/p04-r3-workspace-fixes/resultados.json)
+## P04-R4 — Área de trabalho e formato Original
+
+- Comparar o SVG, o HTML interativo e capturas de widgets em 1024 × 768, 1280 × 720 e 1920 × 1080. Verificar navegação, grupos independentes, seleção parcial e oculta, pesquisa, progresso, barra fixa e temas.
+- Testar precedência de opções, migração v7 preenchida, integridade SQLite, limpeza por grupo e vínculos das tarefas legadas.
+- Testar a distinção entre MP4 e Original na reserva, extensões mutáveis, cancelamento, reprocessamento, fontes sem áudio e ausência indevida de áudio. Inspecionar codecs e contêineres com FFprobe e o SHA-256 dos arquivos únicos.
+- Verificar separadamente a regressão Flutter, integração nativa, ICO, publicação NTFS, conversões sintéticas e pacote do GitHub Actions. [Resultados da P04-R4](docs/evidence/p04-r4-modern-workspace-native-download/REPORT.md)

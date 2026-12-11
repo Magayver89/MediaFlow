@@ -1,8 +1,14 @@
 final class Migration {
-  const Migration(this.version, this.name, this.sql);
+  const Migration(
+    this.version,
+    this.name,
+    this.sql, {
+    this.rebuildsTables = false,
+  });
   final int version;
   final String name;
   final String sql;
+  final bool rebuildsTables;
 }
 
 const initialMigrations = [
@@ -220,4 +226,38 @@ CREATE TABLE workspace_hidden_jobs (
 ) STRICT;
 ALTER TABLE planned_jobs ADD COLUMN authorized_conversion TEXT;
 '''),
+  Migration(8, 'native_output_and_playlist_preferences', '''
+CREATE TABLE jobs_new (
+  id INTEGER PRIMARY KEY,
+  youtube_id TEXT NOT NULL REFERENCES videos,
+  playlist_id TEXT REFERENCES playlists,
+  position INTEGER,
+  output_profile TEXT NOT NULL CHECK (length(output_profile) > 0),
+  output_format TEXT NOT NULL CHECK (output_format IN ('mp4', 'mp3', 'original')),
+  quality TEXT NOT NULL CHECK (length(quality) > 0),
+  destination TEXT NOT NULL CHECK (length(destination) > 0),
+  destination_key TEXT NOT NULL CHECK (length(destination_key) > 0),
+  status TEXT NOT NULL CHECK (status IN (
+    'queued', 'querying', 'downloading', 'merging', 'converting', 'validating',
+    'paused', 'interrupted', 'succeeded', 'failed', 'cancelled', 'unavailable')),
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL CHECK (updated_at >= created_at),
+  CHECK ((playlist_id IS NULL) = (position IS NULL)),
+  CHECK (position > 0)
+) STRICT;
+INSERT INTO jobs_new (
+  id, youtube_id, playlist_id, position, output_profile, output_format,
+  quality, destination, destination_key, status, created_at, updated_at
+) SELECT id, youtube_id, playlist_id, position, output_profile, output_format,
+  quality, destination, destination_key, status, created_at, updated_at FROM jobs;
+DROP TABLE jobs;
+ALTER TABLE jobs_new RENAME TO jobs;
+CREATE UNIQUE INDEX jobs_active_identity ON jobs(youtube_id, output_profile, destination_key)
+  WHERE status IN ('queued', 'querying', 'downloading', 'merging', 'converting',
+                   'validating', 'paused', 'interrupted');
+CREATE INDEX jobs_status_created ON jobs(status, created_at);
+CREATE INDEX jobs_video ON jobs(youtube_id);
+CREATE INDEX jobs_playlist ON jobs(playlist_id, position);
+ALTER TABLE workspace_folders ADD COLUMN output TEXT;
+''', rebuildsTables: true),
 ];

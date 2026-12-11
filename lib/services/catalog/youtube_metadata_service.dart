@@ -5,6 +5,7 @@ import 'package:path/path.dart' as p;
 
 import '../../core/windows_path.dart';
 import '../../domain/catalog/metadata.dart';
+import '../../domain/catalog/native_output.dart';
 import '../../domain/catalog/youtube_link.dart';
 import '../../domain/infrastructure/infrastructure_settings.dart';
 import '../engines/engine_manager.dart';
@@ -377,6 +378,12 @@ VideoMetadata _video(Map<String, dynamic> map, {required bool playlist}) {
               ),
           ])
         : null,
+    native: playlist
+        ? null
+        : map['is_live'] == true
+        ? NativeCatalog(const [], hasAudio: true)
+        : NativeCatalog.fromYoutube(formats),
+    artist: _string(map['artist']),
     officialLanguages: _languages(map['subtitles']),
     automaticLanguages: _languages(map['automatic_captions']),
   );

@@ -94,3 +94,8 @@
 - A tabela de visibilidade existente permite ocultar tarefas ainda sem autorização. A reconsulta recupera os registros pendentes. A limpeza preserva a execução, o lote autorizado e as publicações incertas. As migrações 1 a 7 foram mantidas.
 - A substituição no início direto exige nova decisão vinculada à observação. O planejador revalida o conjunto e a publicação repete as garantias NTFS. [Relatório da P04-R3](docs/evidence/p04-r3-workspace-fixes/REPORT.md)
 - **P04-R3 READY FOR ACCEPTANCE.** A árvore validada localmente foi publicada em `a354c9259f85b77cda0f869a9656953daf883b5c`. O GitHub Actions compilou o Release PE x64 e o ZIP e seus 15 arquivos conferiram com o manifesto. As capturas geradas pelos widgets ficaram locais pela regra de versionamento aplicada pela revisão automática. [CI Windows x64](https://github.com/Magayver89/MediaFlow/actions/runs/48686122403) · [Manifesto](docs/evidence/p04-r3-workspace-fixes/SHA256.json)
+## 10/12/2026 — P04-R4
+
+- Contrato visual obtido em `3233abbef1670af640a284a1a7c7e3992d3b9b98`. A expansão fica na sessão da área de trabalho. A lista, seleção de rascunhos e preferências da playlist são persistidas.
+- O formato Original mantém a extensão planejada, valida as faixas e reaproveita as garantias de publicação anteriores. O contrato inicial aceita faixas HTTPS diretas e combinações de codecs suportadas pela implementação. [ADR 0011](docs/decisions/0011-p04-r4-native-output-and-grouped-workspace.md)
+- Os arquivos do protótipo foram confirmados na árvore local. A abertura de `file://` foi barrada pelo navegador desta sessão. [Evidências da P04-R4](docs/evidence/p04-r4-modern-workspace-native-download/REPORT.md)

@@ -9,6 +9,7 @@ import 'package:path/path.dart' as p;
 
 import '../../core/windows_path.dart';
 import '../../domain/catalog/artifact_validation.dart';
+import '../../domain/catalog/native_output.dart';
 import '../../domain/execution/execution.dart';
 import '../../domain/persistence/download_library.dart';
 import '../catalog/windows_planning_paths.dart';
@@ -35,7 +36,7 @@ Future<LibraryFileState> inspectLibraryFile(
   try {
     final path = WindowsPath.parse(file.path, localOnly: true).value;
     final parent = p.windows.dirname(path);
-    if (!{'mp4', 'mp3'}.contains(file.format) ||
+    if (!libraryMediaExtensions.contains(file.format) ||
         p.windows.extension(path).toLowerCase() != '.${file.format}') {
       return LibraryFileState.unknown;
     }

@@ -1,5 +1,11 @@
 # Changelog
 
+## P04-R4 — 10/12/2026
+
+- Área de trabalho com navegação compacta, playlists recolhíveis, seleção coletiva e barra fixa.
+- Preferências por playlist no SQLite e modo Original com extensão reservada, preservação de bytes ou unificação por cópia de streams.
+- Biblioteca com filtros de extensão e modo de saída. A migração 8 preserva os vínculos e reservas existentes. [Evidências da P04-R4](docs/evidence/p04-r4-modern-workspace-native-download/REPORT.md)
+
 ## [Unreleased]
 - P04-R3 corrige seleção individual e coletiva de rascunhos e tarefas registradas e alinha a barra de ações.
 - Limpar lista redefine a visualização, preserva histórico e protege itens autorizados, ativos e publicações incertas. A reconsulta reapresenta a tarefa pendente.

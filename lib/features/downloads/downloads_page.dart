@@ -31,87 +31,116 @@ class DownloadsPage extends ConsumerStatefulWidget {
 class _DownloadsPageState extends ConsumerState<DownloadsPage> {
   String _search = '';
   String _format = '';
+  String _mode = '';
 
   @override
   Widget build(BuildContext context) {
     final entries = ref.watch(libraryEntriesProvider);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(
-          'Biblioteca de downloads',
-          style: Theme.of(context).textTheme.titleLarge,
-        ),
-        const SizedBox(height: 8),
-        TextField(
-          decoration: const InputDecoration(
-            labelText: 'Pesquisar na biblioteca',
-            prefixIcon: Icon(Icons.search),
-          ),
-          onChanged: (value) =>
-              setState(() => _search = value.trim().toLowerCase()),
-        ),
-        const SizedBox(height: 8),
-        Wrap(
-          spacing: 8,
-          children: [
-            for (final option in ['', 'mp4', 'mp3'])
-              ChoiceChip(
-                label: Text(
-                  option.isEmpty ? 'Todos os formatos' : option.toUpperCase(),
-                ),
-                selected: _format == option,
-                onSelected: (_) => setState(() => _format = option),
+    return CustomScrollView(
+      slivers: [
+        SliverToBoxAdapter(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                'Biblioteca de downloads',
+                style: Theme.of(context).textTheme.titleLarge,
               ),
-            IconButton(
-              tooltip: 'Atualizar biblioteca',
-              icon: const Icon(Icons.refresh),
-              onPressed: () {
-                ref.invalidate(libraryEntriesProvider);
-                ref.invalidate(libraryFileStateProvider);
-              },
-            ),
-          ],
+              const SizedBox(height: 8),
+              TextField(
+                decoration: const InputDecoration(
+                  labelText: 'Pesquisar na biblioteca',
+                  prefixIcon: Icon(Icons.search),
+                ),
+                onChanged: (value) =>
+                    setState(() => _search = value.trim().toLowerCase()),
+              ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                children: [
+                  for (final option in ['', 'mp4', 'mp3', 'webm', 'mkv'])
+                    ChoiceChip(
+                      label: Text(
+                        option.isEmpty
+                            ? 'Todos os formatos'
+                            : option.toUpperCase(),
+                      ),
+                      selected: _format == option,
+                      onSelected: (_) => setState(() => _format = option),
+                    ),
+                  DropdownButton<String>(
+                    value: _mode,
+                    onChanged: (value) => setState(() => _mode = value ?? ''),
+                    items: const [
+                      DropdownMenuItem(
+                        value: '',
+                        child: Text('Todos os modos'),
+                      ),
+                      DropdownMenuItem(
+                        value: 'original',
+                        child: Text('Original'),
+                      ),
+                      DropdownMenuItem(value: 'mp4', child: Text('Saída MP4')),
+                      DropdownMenuItem(value: 'mp3', child: Text('Saída MP3')),
+                    ],
+                  ),
+                  IconButton(
+                    tooltip: 'Atualizar biblioteca',
+                    icon: const Icon(Icons.refresh),
+                    onPressed: () {
+                      ref.invalidate(libraryEntriesProvider);
+                      ref.invalidate(libraryFileStateProvider);
+                    },
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+            ],
+          ),
         ),
-        const SizedBox(height: 8),
-        Expanded(
-          child: entries.when(
-            skipLoadingOnRefresh: true,
-            loading: () => const Center(child: CircularProgressIndicator()),
-            error: (_, _) =>
-                const Text('Não foi possível abrir a biblioteca local.'),
-            data: (entries) {
-              final shown = entries
-                  .where(
-                    (entry) =>
-                        (_format.isEmpty || entry.file.format == _format) &&
-                        (_search.isEmpty ||
-                            [
-                              entry.title,
-                              entry.channel,
-                              entry.playlist,
-                              entry.videoId,
-                            ].nonNulls.any(
-                              (value) => value.toLowerCase().contains(_search),
-                            )),
-                  )
-                  .toList();
-              if (shown.isEmpty) {
-                return Text(
+        entries.when(
+          skipLoadingOnRefresh: true,
+          loading: () => const SliverToBoxAdapter(
+            child: Center(child: CircularProgressIndicator()),
+          ),
+          error: (_, _) => const SliverToBoxAdapter(
+            child: Text('Não foi possível abrir a biblioteca local.'),
+          ),
+          data: (entries) {
+            final shown = entries
+                .where(
+                  (entry) =>
+                      (_format.isEmpty || entry.file.format == _format) &&
+                      (_mode.isEmpty || entry.mode == _mode) &&
+                      (_search.isEmpty ||
+                          [
+                            entry.title,
+                            entry.channel,
+                            entry.playlist,
+                            entry.videoId,
+                          ].nonNulls.any(
+                            (value) => value.toLowerCase().contains(_search),
+                          )),
+                )
+                .toList();
+            if (shown.isEmpty) {
+              return SliverToBoxAdapter(
+                child: Text(
                   entries.isEmpty
                       ? 'Nenhum arquivo publicado.'
                       : 'Nenhum arquivo corresponde aos filtros.',
-                );
-              }
-              return ListView.builder(
-                itemCount: shown.length,
-                itemBuilder: (_, index) => _LibraryTile(
-                  key: ValueKey(shown[index].id),
-                  entry: shown[index],
                 ),
               );
-            },
-          ),
+            }
+            return SliverList.builder(
+              itemCount: shown.length,
+              itemBuilder: (_, index) => _LibraryTile(
+                key: ValueKey(shown[index].id),
+                entry: shown[index],
+              ),
+            );
+          },
         ),
       ],
     );
@@ -224,6 +253,9 @@ class _LibraryTile extends ConsumerWidget {
                 ?entry.channel,
                 ?entry.playlist,
                 entry.file.format.toUpperCase(),
+                _processing(entry),
+                ?entry.videoCodec,
+                ?entry.audioCodec,
                 'Solicitada: ${_requested(entry.requested)}',
                 if (entry.height != null) '${entry.height}p efetivos',
                 if (entry.bitrate != null) '${entry.bitrate} kbps efetivos',
@@ -232,7 +264,6 @@ class _LibraryTile extends ConsumerWidget {
                 _date(context, entry.createdAt),
               ].join(' · '),
             ),
-            SelectableText(entry.file.path),
             Text(
               state?.label ??
                   (status.hasError
@@ -273,11 +304,23 @@ String _duration(int ms) {
 }
 
 String _requested(String value) => switch (value) {
-  'original' => 'Original',
+  'original' => 'Melhor disponível',
   'high' => 'Alta',
   'medium' => 'Média',
   'low' => 'Baixa',
   _ => '$value kbps',
+};
+
+String _processing(LibraryEntry entry) => switch (entry.mode) {
+  'original' =>
+    entry.streamCopy ? 'Original, com unificação' : 'Original, sem conversão',
+  'mp4' => switch (entry.encoder) {
+    'copy' => 'MP4 por remux',
+    'libx264' => 'MP4 por CPU',
+    'h264_qsv' || 'h264_nvenc' || 'h264_amf' => 'MP4 por GPU',
+    _ => 'Processamento MP4 desconhecido',
+  },
+  _ => 'MP3',
 };
 
 String _statusLabel(String value) => switch (value) {

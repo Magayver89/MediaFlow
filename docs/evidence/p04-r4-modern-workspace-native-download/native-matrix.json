@@ -1,0 +1,71 @@
+{
+  "fixture": {
+    "seconds": 3,
+    "width": 320,
+    "height": 240,
+    "fps": 24
+  },
+  "baselineMp4Medium": {
+    "elapsedMs": 317,
+    "bytes": 165634
+  },
+  "silentVideo": "verified",
+  "cases": [
+    {
+      "video": "h264",
+      "audio": "aac",
+      "extension": "mp4",
+      "streamCopy": true,
+      "elapsedMs": 299,
+      "bytes": 133134,
+      "sha256": "00aeb7d16c7beb7cd8fe38a2e3a0f3bd49d89cdb71ebc3be3568797b67aeccc6"
+    },
+    {
+      "video": "vp9",
+      "audio": "opus",
+      "extension": "webm",
+      "streamCopy": true,
+      "elapsedMs": 201,
+      "bytes": 138517,
+      "sha256": "527ff6f0d87f6999d5666d4a6306e0e90d0bfbd1227b2e137202042cddcfd87a"
+    },
+    {
+      "video": "av1",
+      "audio": "opus",
+      "extension": "webm",
+      "streamCopy": true,
+      "elapsedMs": 136,
+      "bytes": 96634,
+      "sha256": "6ed6a7ecee2fb4648cfcd1991e6ed57fbeaa97db19f7491fbab17362dba98de7"
+    },
+    {
+      "video": "h264",
+      "audio": "opus",
+      "extension": "mkv",
+      "streamCopy": true,
+      "elapsedMs": 63,
+      "bytes": 133251,
+      "sha256": "b47c5c76a2da21d653ff8a230697402ad5c165be2c6585efdaca5c210677d91c"
+    },
+    {
+      "video": "h264",
+      "audio": "aac",
+      "extension": "mp4",
+      "streamCopy": false,
+      "elapsedMs": 3,
+      "bytes": 133134,
+      "sha256": "00aeb7d16c7beb7cd8fe38a2e3a0f3bd49d89cdb71ebc3be3568797b67aeccc6",
+      "fixtureSha256": "00aeb7d16c7beb7cd8fe38a2e3a0f3bd49d89cdb71ebc3be3568797b67aeccc6"
+    },
+    {
+      "video": "vp9",
+      "audio": "opus",
+      "extension": "webm",
+      "streamCopy": false,
+      "elapsedMs": 1,
+      "bytes": 138517,
+      "sha256": "527ff6f0d87f6999d5666d4a6306e0e90d0bfbd1227b2e137202042cddcfd87a",
+      "fixtureSha256": "527ff6f0d87f6999d5666d4a6306e0e90d0bfbd1227b2e137202042cddcfd87a"
+    }
+  ]
+}

@@ -1,4 +1,5 @@
 import '../catalog/artifact_validation.dart';
+import '../catalog/native_output.dart';
 import '../persistence/job_repository.dart';
 import '../../core/windows_path.dart';
 import 'conversion_preferences.dart';
@@ -84,6 +85,9 @@ enum ExecutionIssue {
   conversion(
     'Falha ao converter a mídia. Os arquivos de origem disponíveis foram preservados.',
   ),
+  nativeMerge(
+    'Falha ao unificar sem conversão. Os arquivos de origem disponíveis foram preservados.',
+  ),
   encoderUnavailable(
     'O encoder escolhido não passou na verificação. Confira Desempenho e conversão.',
   ),
@@ -163,6 +167,7 @@ final class ExecutionPlan {
     this.replacement,
     this.reuseSource,
     this.reuseObservation,
+    this.native,
   });
 
   final int id;
@@ -178,11 +183,17 @@ final class ExecutionPlan {
   final ArtifactStamp? replacement;
   final WindowsPath? reuseSource;
   final ArtifactStamp? reuseObservation;
+  final NativePlan? native;
 }
 
 typedef ExecutionTask = ({
   int id,
   String title,
+  String? playlistId,
+  String? playlistTitle,
+  int? position,
+  String? channel,
+  int? durationMs,
   String profile,
   String? plannedPath,
   String? publishedPath,

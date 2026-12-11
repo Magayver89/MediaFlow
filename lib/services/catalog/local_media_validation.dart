@@ -83,6 +83,9 @@ final class LocalMediaValidation implements MediaValidation {
             ? ArtifactValidity.invalid
             : ArtifactValidity.unknown;
       }
+      if (!await matchesEbmlContainer(artifact.value, record.format)) {
+        return ArtifactValidity.invalid;
+      }
       if (record.ambiguous) return ArtifactValidity.unknown;
       if (record.sha256 == null || record.physicalKey == null) {
         // Um arquivo estruturalmente válido pode pertencer a outro vídeo.
@@ -118,6 +121,56 @@ final class LocalMediaValidation implements MediaValidation {
   }
 }
 
+/// FFprobe chama o demuxer compartilhado de matroska,webm. O DocType EBML
+/// distingue os dois contêineres com uma leitura limitada ao cabeçalho.
+Future<bool> matchesEbmlContainer(String path, String extension) async {
+  if (extension != 'webm' && extension != 'mkv') return true;
+  final handle = await File(path).open();
+  final List<int> header;
+  try {
+    header = await handle.read(4096);
+  } finally {
+    await handle.close();
+  }
+  var position = 0;
+  int? readVint({required bool keepMarker, required int maximumWidth}) {
+    if (position >= header.length) return null;
+    final first = header[position++];
+    var width = 1;
+    var marker = 128;
+    while (marker > 0 && first & marker == 0) {
+      marker >>= 1;
+      width++;
+    }
+    if (width > maximumWidth || position + width - 1 > header.length) {
+      return null;
+    }
+    var value = keepMarker ? first : first & (marker - 1);
+    for (var i = 1; i < width; i++) {
+      value = (value << 8) | header[position++];
+    }
+    return value;
+  }
+
+  if (readVint(keepMarker: true, maximumWidth: 4) != 0x1a45dfa3) return false;
+  final size = readVint(keepMarker: false, maximumWidth: 4);
+  if (size == null || size > header.length - position) return false;
+  final end = position + size;
+  while (position < end) {
+    final id = readVint(keepMarker: true, maximumWidth: 4);
+    final length = readVint(keepMarker: false, maximumWidth: 4);
+    if (id == null || length == null || length > end - position) return false;
+    if (id == 0x4282) {
+      final type = String.fromCharCodes(
+        header.sublist(position, position + length),
+      );
+      return type == (extension == 'webm' ? 'webm' : 'matroska');
+    }
+    position += length;
+  }
+  return false;
+}
+
 /// Inspeção estrutural. O resultado depende da resposta do FFprobe e dos
 /// critérios declarados, sem testar a decodificação integral do arquivo.
 ArtifactValidity validateProbe(
@@ -144,7 +197,11 @@ ArtifactValidity validateProbe(
       )) {
     return ArtifactValidity.unknown;
   }
-  if (!containers.split(',').contains(expected.format)) {
+  final aliases = containers.split(',');
+  final expectedContainer = expected.format == 'mkv'
+      ? 'matroska'
+      : expected.format;
+  if (!aliases.contains(expectedContainer)) {
     return ArtifactValidity.invalid;
   }
   if (expected.format == 'mp4') {
@@ -198,7 +255,7 @@ ArtifactValidity validateProbe(
     return ArtifactValidity.unknown;
   }
   final moving = video.where((stream) => picture(stream) == 0).toList();
-  if ((expected.format == 'mp4' && moving.isEmpty) ||
+  if ((expected.format != 'mp3' && moving.isEmpty) ||
       (expected.format == 'mp3' && (audio.isEmpty || moving.isNotEmpty)) ||
       (expected.audio == AudioExpectation.required && audio.isEmpty) ||
       (expected.audio == AudioExpectation.absent && audio.isNotEmpty)) {
@@ -221,7 +278,7 @@ ArtifactValidity validateProbe(
   )) {
     return ArtifactValidity.unknown;
   }
-  if (expected.format == 'mp4' &&
+  if (expected.format != 'mp3' &&
       !moving.any(
         (stream) =>
             _integer(stream['height'])! > 0 &&

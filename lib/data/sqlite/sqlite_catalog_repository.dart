@@ -2,10 +2,13 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:isolate';
 
+import 'package:path/path.dart' as p;
+
 import '../../core/windows_path.dart';
 import '../../domain/catalog/artifact_validation.dart';
 import '../../domain/catalog/catalog_repository.dart';
 import '../../domain/catalog/metadata.dart';
+import '../../domain/catalog/native_output.dart';
 import '../../domain/catalog/planning.dart';
 import 'media_database.dart';
 import 'sqlite_library_repository.dart';
@@ -149,7 +152,10 @@ final class SqliteCatalogRepository implements BatchCatalogRepository {
               (row) => (
                 videoId: row['youtube_id'] as String,
                 outputIdentity: row['output_profile'] as String,
-                format: row['output_format'] as String,
+                format: _publishedFormat(
+                  row['output_format'] as String,
+                  row['path'] as String?,
+                ),
                 destination: WindowsPath.parse(row['destination'] as String),
                 destinationKey: row['destination_key'] as String,
                 artifact: row['path'] == null
@@ -162,10 +168,15 @@ final class SqliteCatalogRepository implements BatchCatalogRepository {
                 sha256: row['sha256'] as String?,
                 ambiguous: row['ambiguous'] == 1,
                 expectation: MediaExpectation(
-                  format: row['output_format'] as String,
+                  format: _publishedFormat(
+                    row['output_format'] as String,
+                    row['path'] as String?,
+                  ),
                   bytes: row['bytes'] as int?,
                   height: row['height'] as int?,
-                  bitrateKbps: row['bitrate'] as int?,
+                  bitrateKbps: row['output_format'] == 'original'
+                      ? null
+                      : row['bitrate'] as int?,
                   durationMs: row['duration_ms'] as int?,
                   videoCodec: row['video_codec'] as String?,
                   audioCodec: row['audio_codec'] as String?,
@@ -366,6 +377,11 @@ final class SqliteCatalogRepository implements BatchCatalogRepository {
                 plan.folderKey,
                 jsonEncode({
                   ...output.toJson(),
+                  if (output.profile.format == 'original')
+                    'native': chooseNative(
+                      output.profile.quality!,
+                      plan.item.video.native,
+                    )!.toJson(),
                   'file': plan.file!.value,
                   'playlistFolderDecision': folderDecision.name,
                   'knownResolution': output.resolutionFor(plan.item.video),
@@ -426,12 +442,19 @@ final class SqliteCatalogRepository implements BatchCatalogRepository {
 const _active =
     "'queued','querying','downloading','merging','converting','validating','paused','interrupted'";
 
+String _publishedFormat(String mode, String? path) =>
+    mode == 'original' && path != null
+    ? p.windows.extension(path).replaceFirst('.', '').toLowerCase()
+    : mode;
+
 String encodeCatalogMetadata(VideoMetadata data) => jsonEncode({
   'title': data.title,
   'channel': data.channel,
   'durationMs': data.durationMs,
   'thumbnail': data.thumbnail?.toString(),
   'availability': data.availability.name,
+  'native': data.native?.toJson(),
+  'artist': data.artist,
   'formats': data.formats
       ?.map(
         (f) => {
@@ -455,6 +478,8 @@ VideoMetadata decodeCatalogMetadata(String? id, String text) {
     title: json['title'] as String?,
     channel: json['channel'] as String?,
     durationMs: json['durationMs'] as int?,
+    native: NativeCatalog.read(json['native']),
+    artist: json['artist'] as String?,
     thumbnail: thumbnail == null ? null : Uri.parse(thumbnail),
     availability: Availability.values.byName(json['availability'] as String),
     formats: (json['formats'] as List?)?.map((value) {

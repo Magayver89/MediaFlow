@@ -115,6 +115,7 @@ final class _Workspace implements WorkspaceRepository {
   Future<WorkspaceRemoval> remove({
     int? rowId,
     int? jobId,
+    ({String? playlistId})? group,
     Set<int> authorized = const {},
   }) async {
     final hidden = registeredJobs.difference(authorized);
@@ -170,6 +171,11 @@ ExecutionTask _task(
 }) => (
   id: id,
   title: 'Tarefa $id',
+  playlistId: null,
+  playlistTitle: null,
+  position: null,
+  channel: null,
+  durationMs: null,
   profile: 'MP4 · Original',
   stage: stage,
   plannedPath: null,
@@ -350,7 +356,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Marcar todos'));
       await tester.pumpAndSettle();
-      expect(find.textContaining('2 selecionados'), findsOneWidget);
+      expect(find.text('2 selecionados'), findsOneWidget);
       final field = find.widgetWithText(
         TextField,
         'Pesquisar por título ou canal',
@@ -359,7 +365,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.textContaining('Vídeo Alfa'), findsNothing);
       expect(find.textContaining('Vídeo Beta'), findsOneWidget);
-      expect(find.textContaining('2 selecionados'), findsOneWidget);
+      expect(find.text('2 selecionados'), findsOneWidget);
       await tester.enterText(field, 'privado');
       await tester.pumpAndSettle();
       final item = tester.widget<CheckboxListTile>(
@@ -386,6 +392,8 @@ void main() {
       await tester.tap(find.text('Marcar todos'));
       await tester.pumpAndSettle();
       expect(find.text('Iniciar download (2)'), findsOneWidget);
+      await tester.tap(find.text('Vídeos individuais'));
+      await tester.pumpAndSettle();
       expect(
         tester.widget<CheckboxListTile>(_checkbox('Tarefa 1')).value,
         isTrue,
@@ -582,34 +590,28 @@ void main() {
   });
 
   testWidgets(
-    'barra mantém altura e centros alinhados em janelas compacta e larga',
+    'mantém as ações fixas e os controles alinhados nas três resoluções',
     (tester) async {
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.resetDevicePixelRatio);
       addTearDown(tester.view.resetPhysicalSize);
-      tester.view.physicalSize = const Size(600, 480);
       await _open(tester, _Service(), tasks: [_task(1)]);
-      for (final size in [const Size(600, 480), const Size(1440, 900)]) {
+      for (final size in [
+        const Size(1024, 768),
+        const Size(1280, 720),
+        const Size(1920, 1080),
+      ]) {
         tester.view.physicalSize = size;
         await tester.pumpAndSettle();
-        final main = tester.getRect(find.byKey(_startKey));
-        final options = tester.getRect(
-          find.widgetWithText(TextButton, 'Opções globais'),
+        final start = tester.getRect(find.byKey(_startKey));
+        final clear = tester.getRect(find.text('Limpar lista'));
+        final output = tester.getCenter(find.byTooltip('Opções globais'));
+        final destination = tester.getCenter(
+          find.byTooltip(r'Destino: C:\Validação'),
         );
-        final destination = tester.getRect(
-          find.widgetWithText(TextButton, 'Destino'),
-        );
-        expect(main.height, greaterThanOrEqualTo(48));
-        expect(options.height, main.height);
-        expect(destination.height, main.height);
-        for (final pair in [(main, options), (options, destination)]) {
-          if (pair.$2.top < pair.$1.bottom) {
-            expect(pair.$1.center.dy, pair.$2.center.dy);
-          } else {
-            expect(size.width, 600);
-            expect(pair.$2.top - pair.$1.bottom, 4);
-          }
-        }
+        expect(output.dy, destination.dy);
+        expect(start.center.dy, closeTo(clear.center.dy, 1));
+        expect(start.bottom, greaterThan(size.height - 30));
         expect(tester.takeException(), isNull);
       }
     },

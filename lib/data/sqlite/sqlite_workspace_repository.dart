@@ -30,6 +30,7 @@ final class SqliteWorkspaceRepository implements WorkspaceRepository {
   Future<WorkspaceSnapshot> load() => _use((database) {
     final db = database.connection;
     final settings = db.select('SELECT * FROM workspace_settings').single;
+    final folders = db.select('SELECT * FROM workspace_folders');
     return WorkspaceSnapshot(
       (
         destination: settings['destination'] as String,
@@ -63,7 +64,7 @@ final class SqliteWorkspaceRepository implements WorkspaceRepository {
           ),
       ],
       {
-        for (final row in db.select('SELECT * FROM workspace_folders'))
+        for (final row in folders)
           row['playlist_id'] as String: (
             destination: row['destination'] as String?,
             name: row['folder_name'] as String?,
@@ -73,6 +74,10 @@ final class SqliteWorkspaceRepository implements WorkspaceRepository {
       {
         for (final row in db.select('SELECT job_id FROM workspace_hidden_jobs'))
           row['job_id'] as int,
+      },
+      playlistOutputs: {
+        for (final row in folders)
+          row['playlist_id'] as String: ?_options(row['output']),
       },
     );
   });
@@ -185,11 +190,24 @@ final class SqliteWorkspaceRepository implements WorkspaceRepository {
       _use((database) {
         database.connection.execute(
           '''
-      INSERT INTO workspace_folders VALUES (?,?,?,?)
+      INSERT INTO workspace_folders(playlist_id,destination,folder_name,decision)
+      VALUES (?,?,?,?)
       ON CONFLICT(playlist_id) DO UPDATE SET
       destination=excluded.destination,folder_name=excluded.folder_name,decision=excluded.decision
     ''',
           [playlistId, folder.destination, folder.name, folder.decision.name],
+        );
+      });
+
+  @override
+  Future<void> savePlaylistOutput(String playlistId, OutputOptions? output) =>
+      _use((database) {
+        database.connection.execute(
+          '''
+          INSERT INTO workspace_folders(playlist_id,decision,output) VALUES (?,'none',?)
+          ON CONFLICT(playlist_id) DO UPDATE SET output=excluded.output
+          ''',
+          [playlistId, output == null ? null : jsonEncode(output.toJson())],
         );
       });
 
@@ -252,6 +270,7 @@ final class SqliteWorkspaceRepository implements WorkspaceRepository {
   Future<WorkspaceRemoval> remove({
     int? rowId,
     int? jobId,
+    ({String? playlistId})? group,
     Set<int> authorized = const {},
   }) {
     final leasePath = p.join(p.dirname(path), 'execution.lock');
@@ -289,13 +308,27 @@ final class SqliteWorkspaceRepository implements WorkspaceRepository {
       SELECT r.id AS row_id, r.job_id, h.job_id IS NOT NULL AS hidden
       FROM workspace_rows r LEFT JOIN workspace_hidden_jobs h ON h.job_id=r.job_id
       WHERE (? IS NULL OR r.id=?) AND (? IS NULL OR r.job_id=?)
+        AND (?=0 OR r.playlist_id IS ?)
       UNION ALL
       SELECT NULL, j.id, h.job_id IS NOT NULL FROM jobs j
       LEFT JOIN workspace_hidden_jobs h ON h.job_id=j.id
       WHERE ? IS NULL AND (? IS NULL OR j.id=?)
+        AND (?=0 OR j.playlist_id IS ?)
         AND NOT EXISTS (SELECT 1 FROM workspace_rows WHERE job_id=j.id)
     ''',
-          [rowId, rowId, jobId, jobId, rowId, jobId, jobId],
+          [
+            rowId,
+            rowId,
+            jobId,
+            jobId,
+            group == null ? 0 : 1,
+            group?.playlistId,
+            rowId,
+            jobId,
+            jobId,
+            group == null ? 0 : 1,
+            group?.playlistId,
+          ],
         );
         var removed = 0;
         var kept = 0;
@@ -320,7 +353,11 @@ final class SqliteWorkspaceRepository implements WorkspaceRepository {
         }
         if (rowId == null && jobId == null) {
           db.execute(
-            'DELETE FROM workspace_folders WHERE playlist_id NOT IN (SELECT playlist_id FROM workspace_rows WHERE playlist_id IS NOT NULL)',
+            '''
+            DELETE FROM workspace_folders WHERE (?=0 OR playlist_id IS ?)
+            AND playlist_id NOT IN (SELECT playlist_id FROM workspace_rows WHERE playlist_id IS NOT NULL)
+            ''',
+            [group == null ? 0 : 1, group?.playlistId],
           );
         }
         return (removed: removed, protected: kept);

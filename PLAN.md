@@ -42,5 +42,9 @@ A limpeza usa a tabela de visibilidade da migração 7. O controlador protege os
 - P07: clipboard opt-in, bandeja/notificação, acessibilidade e acabamento.
 - P08: testes integrados Windows, instalador/portátil, licenças e homologação.
 
+### Área de trabalho agrupada e formato Original na P04-R4
+
+A migração 8 amplia o modo de saída de `jobs` e registra preferências da playlist. O planejador consulta detalhes somente quando uma seleção Original precisa completar a descrição da origem. O executor contrasta o plano congelado com os formatos atuais antes de baixar para staging. O caminho é reservado com a extensão efetiva e a publicação reutiliza as proteções NTFS e a confirmação SQLite existentes. [ADR 0011](docs/decisions/0011-p04-r4-native-output-and-grouped-workspace.md)
+
 ## Gates
 Cada fase exige testes relevantes, documentação e evidência. CI com format/analyze/test e build Windows quando runner disponível. Testes externos separados dos determinísticos; usar mídia própria ou autorizada. P08 exige execução em Windows real e nenhum problema crítico aberto. Escopo funcional não muda sem aprovação.

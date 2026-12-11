@@ -1,9 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../domain/settings/appearance_preference.dart';
 import '../features/downloads/downloads_page.dart';
 import '../features/home/home_page.dart';
 import '../features/settings/settings_page.dart';
+import '../features/settings/appearance_controller.dart';
 import '../widgets/brand_mark.dart';
+import 'app_theme.dart';
 
 enum _Section {
   home('Início', Icons.home_outlined, Icons.home_rounded, HomePage()),
@@ -37,6 +41,7 @@ class AppShell extends StatefulWidget {
 
 class _AppShellState extends State<AppShell> {
   var _section = _Section.home;
+  var _railExpanded = false;
 
   void _select(int index) => setState(() => _section = _Section.values[index]);
 
@@ -46,7 +51,9 @@ class _AppShellState extends State<AppShell> {
       builder: (context, constraints) {
         final width = constraints.maxWidth;
         final expanded =
-            width >= 960 && MediaQuery.textScalerOf(context).scale(16) < 24;
+            _railExpanded &&
+            width >= 820 &&
+            MediaQuery.textScalerOf(context).scale(16) < 24;
         final page = Stack(
           fit: StackFit.expand,
           children: [
@@ -64,7 +71,10 @@ class _AppShellState extends State<AppShell> {
 
         if (width < 600) {
           return Scaffold(
-            appBar: AppBar(title: const Text('MediaFlow')),
+            appBar: AppBar(
+              title: const Text('MediaFlow'),
+              actions: const [_ThemeControl()],
+            ),
             drawer: Drawer(
               semanticLabel: 'Navegação principal',
               child: ListView(
@@ -101,16 +111,31 @@ class _AppShellState extends State<AppShell> {
             children: [
               NavigationRail(
                 extended: expanded,
-                minWidth: 80,
+                minWidth: 68,
                 minExtendedWidth: 190,
                 scrollable: true,
+                trailingAtBottom: true,
                 labelType: NavigationRailLabelType.none,
                 selectedIndex: _section.index,
                 onDestinationSelected: _select,
                 backgroundColor: Theme.of(
                   context,
                 ).colorScheme.surfaceContainerLowest,
-                leading: _RailBrand(expanded: expanded),
+                leading: const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 12),
+                  child: BrandMark(size: 34),
+                ),
+                trailing: Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: IconButton(
+                    tooltip: expanded
+                        ? 'Recolher navegação'
+                        : 'Expandir navegação',
+                    onPressed: () =>
+                        setState(() => _railExpanded = !_railExpanded),
+                    icon: const Icon(Icons.menu),
+                  ),
+                ),
                 destinations: [
                   for (final section in _Section.values)
                     NavigationRailDestination(
@@ -125,7 +150,14 @@ class _AppShellState extends State<AppShell> {
                 ],
               ),
               const VerticalDivider(width: 1),
-              Expanded(child: page),
+              Expanded(
+                child: Column(
+                  children: [
+                    const _TopBar(),
+                    Expanded(child: page),
+                  ],
+                ),
+              ),
             ],
           ),
         );
@@ -134,35 +166,98 @@ class _AppShellState extends State<AppShell> {
   }
 }
 
-class _RailBrand extends StatelessWidget {
-  const _RailBrand({required this.expanded});
-
-  final bool expanded;
+class _TopBar extends StatelessWidget {
+  const _TopBar();
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: EdgeInsets.fromLTRB(
-        expanded ? 20 : 0,
-        20,
-        expanded ? 20 : 0,
-        24,
+    final theme = Theme.of(context);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surfaceContainerLow,
+        border: Border(
+          bottom: BorderSide(color: theme.colorScheme.outlineVariant),
+        ),
       ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const BrandMark(size: 40),
-          if (expanded) ...[
-            const SizedBox(width: 10),
-            Text(
-              'MediaFlow',
-              style: Theme.of(
-                context,
-              ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 10),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text.rich(
+                    TextSpan(
+                      text: 'Media',
+                      children: [
+                        TextSpan(
+                          text: 'Flow',
+                          style: TextStyle(
+                            color: theme.brightness == Brightness.dark
+                                ? AppTheme.flow
+                                : theme.colorScheme.secondary,
+                          ),
+                        ),
+                      ],
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  Text(
+                    'Sua mídia, do seu jeito.',
+                    style: theme.textTheme.bodySmall,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
+              ),
             ),
+            const _ThemeControl(),
           ],
-        ],
+        ),
       ),
+    );
+  }
+}
+
+class _ThemeControl extends ConsumerWidget {
+  const _ThemeControl();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final state = ref.watch(appearanceProvider).asData?.value;
+    final preference = state?.preference ?? AppearancePreference.system;
+    return PopupMenuButton<AppearancePreference>(
+      tooltip: 'Tema',
+      enabled: state != null && !state.saving,
+      icon: Icon(switch (preference) {
+        AppearancePreference.system => Icons.monitor_outlined,
+        AppearancePreference.light => Icons.light_mode_outlined,
+        AppearancePreference.dark => Icons.dark_mode_outlined,
+      }),
+      initialValue: preference,
+      onSelected: (preference) async {
+        try {
+          await ref.read(appearanceProvider.notifier).save(preference);
+        } catch (_) {
+          if (!context.mounted) return;
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Não foi possível salvar o tema.')),
+          );
+        }
+      },
+      itemBuilder: (_) => const [
+        PopupMenuItem(
+          value: AppearancePreference.system,
+          child: Text('Sistema'),
+        ),
+        PopupMenuItem(value: AppearancePreference.light, child: Text('Claro')),
+        PopupMenuItem(value: AppearancePreference.dark, child: Text('Escuro')),
+      ],
     );
   }
 }
@@ -200,6 +295,9 @@ class _SectionContent extends StatelessWidget {
   Widget build(BuildContext context) {
     final size = MediaQuery.sizeOf(context);
     final margin = size.width < 600 || size.height < 620 ? 12.0 : 24.0;
+    if (section == _Section.home) {
+      return section.page;
+    }
     final title = Semantics(
       headingLevel: 1,
       child: Text(

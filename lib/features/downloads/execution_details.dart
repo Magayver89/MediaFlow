@@ -35,7 +35,10 @@ class ExecutionDetails extends StatelessWidget {
                   ? 'Aguardando execução autorizada'
                   : 'Aguardando autorização'
             else
-              ?stage?.label,
+              ?(stage == ExecutionStage.merging &&
+                      task?.profile.startsWith('Original') == true
+                  ? 'Unificando sem conversão'
+                  : stage?.label),
             if (task?.height case final height?) '${height}p efetivos',
             if (task?.bitrate case final bitrate?) '$bitrate kbps efetivos',
             if (task?.subtitlesPending == true) 'Legendas pendentes para a P05',
@@ -103,7 +106,11 @@ class ExecutionDetails extends StatelessWidget {
             if (retry != null)
               TextButton(
                 onPressed: retry,
-                child: const Text('Tentar converter novamente'),
+                child: Text(
+                  task?.profile.startsWith('Original') == true
+                      ? 'Tentar unificar novamente'
+                      : 'Tentar converter novamente',
+                ),
               ),
           ],
         ),

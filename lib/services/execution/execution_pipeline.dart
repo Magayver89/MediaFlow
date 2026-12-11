@@ -5,6 +5,7 @@ import 'package:path/path.dart' as p;
 
 import '../../core/windows_path.dart';
 import '../../domain/catalog/artifact_validation.dart';
+import '../../domain/catalog/native_output.dart';
 import '../../domain/execution/execution.dart';
 import '../../domain/execution/conversion_preferences.dart';
 import '../../domain/infrastructure/infrastructure_settings.dart';
@@ -122,6 +123,7 @@ final class ExecutionPipeline implements ExecutionService {
       );
     }
     final plan = claimed.plan;
+    final native = plan.native;
     final attempt = claimed.attempt;
     WindowsStage? workspace;
     var hasIntent = false;
@@ -195,6 +197,7 @@ final class ExecutionPipeline implements ExecutionService {
         await _settings.load(),
         reuse: plan.reuseSource != null,
         offline: claimed.sources != null,
+        needsFfmpeg: native == null || native.streamCopy,
       );
       final media = FfMedia(_runner);
       final stage = await publication.createStage(plan);
@@ -212,7 +215,7 @@ final class ExecutionPipeline implements ExecutionService {
       final MediaExpectation expected;
       late final WindowsPath staged;
       if (plan.reuseSource case final origin?) {
-        staged = path('copia.${plan.profile.format}');
+        staged = path('copia.${native?.extension ?? plan.profile.format}');
         await workspace.checkCapacity(
           plan.reuseObservation!.bytes + (16 << 20),
         );
@@ -234,21 +237,23 @@ final class ExecutionPipeline implements ExecutionService {
             (height == null || height > _cap(plan.profile))) {
           throw const ExecutionFailure(ExecutionIssue.reuse);
         }
-        expected = MediaExpectation(
-          format: plan.profile.format,
-          height: height,
-          durationMs: read.durationMs,
-          bitrateKbps: plan.profile.bitrate,
-          videoCodec: height == null ? null : 'h264',
-          audioCodec: read.audio == null
-              ? null
-              : plan.profile.format == 'mp3'
-              ? 'mp3'
-              : 'aac',
-          audio: read.audio == null
-              ? AudioExpectation.absent
-              : AudioExpectation.required,
-        );
+        expected = native == null
+            ? MediaExpectation(
+                format: plan.profile.format,
+                height: height,
+                durationMs: read.durationMs,
+                bitrateKbps: plan.profile.bitrate,
+                videoCodec: height == null ? null : 'h264',
+                audioCodec: read.audio == null
+                    ? null
+                    : plan.profile.format == 'mp3'
+                    ? 'mp3'
+                    : 'aac',
+                audio: read.audio == null
+                    ? AudioExpectation.absent
+                    : AudioExpectation.required,
+              )
+            : _nativeExpectation(native, read.durationMs);
         finalMedia = await _validate(
           stage,
           media,
@@ -270,7 +275,25 @@ final class ExecutionPipeline implements ExecutionService {
         if (preserved == null) {
           final yt = YtDlpTransfer(_runner);
           final catalog = await yt.query(engines, plan, signal);
-          selection = chooseSource(plan.profile, catalog.formats);
+          if (native == null) {
+            selection = chooseSource(plan.profile, catalog.formats);
+          } else {
+            final current = chooseNative(plan.profile.quality!, catalog.native);
+            if (current == null || !native.matches(current)) {
+              throw const ExecutionFailure(
+                ExecutionIssue.changed,
+                'Os formatos de origem mudaram. Reveja a seleção e o destino antes de autorizar novamente.',
+              );
+            }
+            selection = (
+              primary: _transferTrack(native.primary),
+              audio: native.companion == null
+                  ? null
+                  : _transferTrack(native.companion!),
+              hasAudio: native.audioCodec != null,
+              warning: null,
+            );
+          }
           metadata = catalog.metadata;
           sourceDuration = catalog.durationMs;
           if (selection.warning != null) warnings.add(selection.warning!);
@@ -355,6 +378,7 @@ final class ExecutionPipeline implements ExecutionService {
           }
         }
         late WindowsPath converted;
+        ArtifactStamp? nativeInputStamp;
         expected = await stage.withVerifiedFile(primaryFile, (
           primaryStamp,
         ) async {
@@ -401,6 +425,9 @@ final class ExecutionPipeline implements ExecutionService {
                                 secondary.durationMs,
                               )));
             if (!compatible ||
+                (native != null &&
+                    (!_trackMatches(native.primary, primary) ||
+                        !_trackMatches(native.companion, secondary))) ||
                 (sourceDuration != null &&
                     !_durationCompatible(primary.durationMs, sourceDuration))) {
               throw ExecutionFailure(
@@ -431,6 +458,27 @@ final class ExecutionPipeline implements ExecutionService {
             if (!keepOriginal) {
               owned[primaryFile] = primaryStamp;
               if (companionFile != null) owned[companionFile] = companionStamp!;
+            }
+            if (native != null) {
+              if (companionFile == null) {
+                converted = primaryFile;
+                nativeInputStamp = primaryStamp;
+              } else {
+                await phase(ExecutionStage.merging);
+                converted = path('midia.${native.extension}');
+                await media.joinNative(
+                  engines.ffmpeg!,
+                  native,
+                  primaryFile,
+                  original,
+                  companionFile,
+                  companion!,
+                  converted,
+                  signal,
+                  ticks,
+                );
+              }
+              return _nativeExpectation(native, original.durationMs);
             }
             if (companionFile != null) await phase(ExecutionStage.merging);
             await phase(ExecutionStage.converting);
@@ -586,6 +634,15 @@ final class ExecutionPipeline implements ExecutionService {
             expected: companionCopy,
           );
         }, expected: primaryCopy);
+        if (nativeInputStamp != null && keepOriginal) {
+          converted = path('copia.${native!.extension}');
+          nativeInputStamp = await stage.copyVerified(
+            primaryFile,
+            nativeInputStamp!,
+            converted,
+            cancellation: signal,
+          );
+        }
         await phase(ExecutionStage.validating);
         final base = await _validate(
           stage,
@@ -594,22 +651,25 @@ final class ExecutionPipeline implements ExecutionService {
           converted,
           expected,
           signal,
+          requiredStamp: nativeInputStamp,
         );
         if (!keepOriginal) owned[converted] = base.$2;
-        final decorated = await _decorate(
-          stage,
-          converted,
-          base,
-          plan,
-          metadata,
-          media,
-          engines,
-          path,
-          remember,
-          expected,
-          signal,
-          warnings,
-        );
+        final decorated = native != null
+            ? (converted, base)
+            : await _decorate(
+                stage,
+                converted,
+                base,
+                plan,
+                metadata,
+                media,
+                engines,
+                path,
+                remember,
+                expected,
+                signal,
+                warnings,
+              );
         staged = decorated.$1;
         finalMedia = decorated.$2;
       }
@@ -782,12 +842,45 @@ Future<(ProbedMedia, ArtifactStamp)> _validate(
 }) => stage.withVerifiedFile(file, (stamp) async {
   final probed = await tool.inspect(ffprobe, file, signal);
   if (stamp.bytes <= 0 ||
+      !await matchesEbmlContainer(file.value, expected.format) ||
       validateProbe(probed.json, expected, diskBytes: stamp.bytes) !=
           ArtifactValidity.valid) {
     throw const ExecutionFailure(ExecutionIssue.validation);
   }
   return (probed, stamp);
 }, expected: requiredStamp);
+
+SourceFormat _transferTrack(NativeTrack track) => (
+  id: track.id,
+  height: track.height,
+  bytes: track.bytes,
+  video: track.videoCodec != null,
+  audio: track.audioCodec != null,
+  videoCodec: track.videoCodec,
+  audioCodec: track.audioCodec,
+  audioRate: track.audioRate,
+  videoRate: track.videoRate,
+);
+
+bool _trackMatches(NativeTrack? planned, SourceTrack? actual) =>
+    planned == null || actual == null
+    ? planned == null && actual == null
+    : planned.id == actual.formatId &&
+          planned.height == actual.height &&
+          planned.videoCodec == actual.videoCodec &&
+          planned.audioCodec == actual.audioCodec;
+
+MediaExpectation _nativeExpectation(NativePlan plan, int durationMs) =>
+    MediaExpectation(
+      format: plan.extension,
+      height: plan.primary.height,
+      durationMs: durationMs,
+      videoCodec: plan.primary.videoCodec,
+      audioCodec: plan.audioCodec,
+      audio: plan.audioCodec == null
+          ? AudioExpectation.absent
+          : AudioExpectation.required,
+    );
 
 SourceTrack _track(ProbedMedia media, ArtifactStamp stamp, String format) {
   if (stamp.bytes <= 0 ||

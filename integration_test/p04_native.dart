@@ -9,13 +9,16 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mediaflow/core/database_startup.dart';
 import 'package:mediaflow/core/mediaflow_app.dart';
 import 'package:mediaflow/data/file_appearance_repository.dart';
+import 'package:mediaflow/data/sqlite/sqlite_catalog_repository.dart';
 import 'package:mediaflow/data/sqlite/sqlite_infrastructure_settings.dart';
+import 'package:mediaflow/data/sqlite/sqlite_workspace_repository.dart';
 import 'package:mediaflow/domain/execution/execution.dart';
 import 'package:mediaflow/domain/execution/conversion_preferences.dart';
 import 'package:mediaflow/features/catalog/catalog_panel.dart';
 import 'package:mediaflow/features/catalog/catalog_providers.dart';
 import 'package:mediaflow/domain/catalog/metadata.dart';
 import 'package:mediaflow/domain/catalog/youtube_link.dart';
+import 'package:mediaflow/domain/settings/appearance_preference.dart';
 import 'package:mediaflow/services/catalog/youtube_metadata_service.dart';
 import 'package:mediaflow/features/downloads/execution_controller.dart';
 import 'package:mediaflow/features/downloads/downloads_page.dart';
@@ -25,6 +28,179 @@ import 'package:mediaflow/services/process/process_runner.dart';
 import 'package:path/path.dart' as p;
 
 void registerP04NativeTests() {
+  testWidgets('confere hierarquia e barra fixa nas três resoluções da P04-R4', (
+    tester,
+  ) async {
+    final root = await Directory.systemTemp.createTemp('mediaflow-p04r4-ui-');
+    addTearDown(() => root.delete(recursive: true));
+    final database = p.join(root.path, 'isolated.db');
+    final catalog = SqliteCatalogRepository(database);
+    final workspace = SqliteWorkspaceRepository(database);
+    final appearance = FileAppearanceRepository(root);
+    await appearance.save(AppearancePreference.dark);
+    final boundary = GlobalKey();
+    final directory = Platform.environment['MEDIAFLOW_P04R4_SCREENSHOTS'];
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    tester.view.devicePixelRatio = 1;
+    Future<void> tap(Finder target) async {
+      await tester.ensureVisible(target);
+      await tester.tap(target);
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> capture(Size size, String name) async {
+      expect(tester.takeException(), isNull);
+      if (directory == null) return;
+      final frame =
+          await (boundary.currentContext!.findRenderObject()!
+                  as RenderRepaintBoundary)
+              .toImage();
+      try {
+        expect(
+          (frame.width, frame.height),
+          (size.width.toInt(), size.height.toInt()),
+        );
+        final bytes = (await frame.toByteData(format: ui.ImageByteFormat.png))!;
+        await File(
+          p.join(directory, '${frame.width}x${frame.height}-$name.png'),
+        ).writeAsBytes(
+          bytes.buffer.asUint8List(bytes.offsetInBytes, bytes.lengthInBytes),
+          flush: true,
+        );
+      } finally {
+        frame.dispose();
+      }
+    }
+
+    const sizes = [Size(1024, 768), Size(1280, 720), Size(1920, 1080)];
+    tester.view.physicalSize = sizes.first;
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          infrastructureSettingsProvider.overrideWithValue(
+            SqliteInfrastructureSettings(database),
+          ),
+          appearanceRepositoryProvider.overrideWithValue(appearance),
+          executionTasksProvider.overrideWith((ref) async => []),
+          defaultCatalogDestinationProvider.overrideWith((ref) async => null),
+        ],
+        child: RepaintBoundary(key: boundary, child: const MediaFlowApp()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    for (final size in sizes) {
+      tester.view.physicalSize = size;
+      await tester.pumpAndSettle();
+      await capture(size, 'vazia-escuro');
+    }
+    for (final (position, name, id) in [
+      (1, 'Aulas de fotografia', 'PL-foto'),
+      (2, 'Aulas de fotografia', 'PL-foto-2'),
+    ]) {
+      await workspace.append(
+        await catalog.saveMetadata(
+          CatalogResult(
+            [
+              (
+                position: 2,
+                video: VideoMetadata(
+                  id: 'alph0video$position',
+                  title: 'Composição visual $position',
+                  channel: 'Canal de teste',
+                  durationMs: 846000,
+                ),
+              ),
+              (
+                position: 1,
+                video: VideoMetadata(
+                  id: 'alph1video$position',
+                  title: 'Luz e enquadramento $position',
+                  channel: 'Canal de teste',
+                  durationMs: 612000,
+                ),
+              ),
+            ],
+            playlistId: id,
+            title: name,
+          ),
+        ),
+      );
+    }
+    await workspace.append(
+      await catalog.saveMetadata(
+        const CatalogResult([
+          (
+            position: 1,
+            video: VideoMetadata(
+              id: 'Beta000test',
+              title: 'Vídeo individual de teste',
+              durationMs: 211000,
+            ),
+          ),
+        ]),
+      ),
+    );
+    final scope = ProviderScope.containerOf(
+      tester.element(find.byType(MediaFlowApp)),
+    );
+    scope.invalidate(workspaceProvider);
+    await tester.pumpAndSettle();
+    final first = find.byKey(const ValueKey('workspace-group-PL-foto'));
+    final second = find.byKey(const ValueKey('workspace-group-PL-foto-2'));
+    final firstTitle = find.descendant(
+      of: first,
+      matching: find.text('Aulas de fotografia'),
+    );
+    final firstCheck = find.descendant(
+      of: first,
+      matching: find.byType(Checkbox),
+    );
+    final start = find.byKey(const ValueKey('workspace-start'));
+    for (final size in sizes) {
+      tester.view.physicalSize = size;
+      await tester.pumpAndSettle();
+      expect(first, findsOneWidget);
+      expect(second, findsOneWidget);
+      expect(find.text('Vídeos individuais'), findsOneWidget);
+      expect(find.text('Composição visual 1'), findsNothing);
+      await capture(size, 'grupos-recolhidos-escuro');
+      await tap(firstCheck);
+      expect(tester.widget<Checkbox>(firstCheck).value, isTrue);
+      expect(find.text('Composição visual 1'), findsNothing);
+      await tap(firstTitle);
+      expect(find.text('Composição visual 1'), findsOneWidget);
+      expect(find.text('Composição visual 2'), findsNothing);
+      await capture(size, 'grupo-expandido-escuro');
+      await tap(find.widgetWithText(CheckboxListTile, 'Composição visual 1'));
+      expect(tester.widget<Checkbox>(firstCheck).value, isNull);
+      expect(tester.getRect(start).bottom, greaterThan(size.height - 25));
+      await capture(size, 'selecao-parcial-escuro');
+      await tap(find.byTooltip('Opções globais'));
+      final format = find.widgetWithText(
+        DropdownButtonFormField<String>,
+        'Formato de saída',
+      );
+      await tap(format);
+      await tap(find.text('Original — sem conversão').last);
+      await capture(size, 'formato-original-escuro');
+      await tester.tapAt(const Offset(2, 2));
+      await tester.pumpAndSettle();
+      await tap(find.byTooltip('Downloads'));
+      expect(find.text('Biblioteca de downloads'), findsOneWidget);
+      await capture(size, 'biblioteca-escuro');
+      await tap(find.byTooltip('Início'));
+      expect(find.text('Composição visual 1'), findsOneWidget);
+      await tap(find.byTooltip('Tema'));
+      await tap(find.text('Claro'));
+      await capture(size, 'selecao-parcial-claro');
+      await tap(find.byTooltip('Tema'));
+      await tap(find.text('Escuro'));
+      await tap(firstTitle);
+      await tap(find.text('Desmarcar todos'));
+    }
+  });
+
   for (final retry in [false, true]) {
     testWidgets(
       retry
@@ -62,6 +238,11 @@ void registerP04NativeTests() {
                       channel: 'Canal de teste',
                       playlist: 'Playlist de teste',
                       requested: 'low',
+                      mode: 'mp4',
+                      videoCodec: 'h264',
+                      audioCodec: 'aac',
+                      encoder: 'libx264',
+                      streamCopy: false,
                       durationMs: 4000,
                       height: 480,
                       bitrate: null,
@@ -120,9 +301,28 @@ void registerP04NativeTests() {
 
         await mount();
         expect(service.runs, isEmpty);
+        Future<void> details() async {
+          if (find.byTooltip('Ações de Clipe de teste').evaluate().isEmpty) {
+            await tester.tap(find.text('Vídeos individuais'));
+            await tester.pumpAndSettle();
+          }
+          await tester.tap(find.byTooltip('Ações de Clipe de teste'));
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('Ver detalhes'));
+          await tester.pumpAndSettle();
+        }
+
         final button = find.text(
           retry ? 'Tentar converter novamente' : 'Iniciar tarefa',
         );
+        if (retry) {
+          await details();
+        } else {
+          await tester.tap(find.text('Vídeos individuais'));
+          await tester.pumpAndSettle();
+          await tester.tap(find.byTooltip('Ações de Clipe de teste'));
+          await tester.pumpAndSettle();
+        }
         await tester.ensureVisible(button);
         await tester.tap(button);
         await tester.pumpAndSettle();
@@ -133,6 +333,7 @@ void registerP04NativeTests() {
           await tester.tap(find.text('Voltar'));
           await tester.pumpAndSettle();
           expect(service.runs, isEmpty);
+          await details();
           await tester.tap(button);
           await tester.pumpAndSettle();
           await tester.tap(find.text('Converter'));
@@ -145,6 +346,34 @@ void registerP04NativeTests() {
           find.textContaining(retry ? 'Convertendo' : 'Baixando vídeo'),
           findsWidgets,
         );
+        await tester.tap(find.text('Vídeos individuais'));
+        await tester.pumpAndSettle();
+        final activeGroup = find.byKey(
+          const ValueKey('workspace-group-individual'),
+        );
+        expect(
+          find.descendant(
+            of: activeGroup,
+            matching: find.byType(LinearProgressIndicator),
+          ),
+          findsOneWidget,
+        );
+        expect(find.text('Clipe de teste'), findsNothing);
+        for (final size in [
+          const Size(1024, 768),
+          const Size(1280, 720),
+          const Size(1920, 1080),
+        ]) {
+          tester.view.physicalSize = size;
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull);
+          await capture(
+            '${size.width.toInt()}x${size.height.toInt()}-${retry ? "conversao" : "download"}.png',
+          );
+        }
+        tester.view.physicalSize = const Size(1200, 900);
+        await tester.pumpAndSettle();
+        await details();
         expect(
           find.textContaining('Legendas pendentes para a P05'),
           findsOneWidget,
@@ -164,13 +393,15 @@ void registerP04NativeTests() {
           retry ? 'reprocessamento-progresso.png' : 'download-progresso.png',
         );
 
+        await tester.tap(find.text('Fechar'));
+        await tester.pumpAndSettle();
         if (!retry) {
           await tester.tap(find.text('Limpar lista'));
           await tester.pumpAndSettle();
           await tester.tap(find.widgetWithText(FilledButton, 'Limpar lista'));
           await tester.pumpAndSettle();
           expect(service.signal?.isCancelled, isFalse);
-          await tester.tap(find.text('Downloads').first);
+          await tester.tap(find.byTooltip('Downloads'));
           await tester.pumpAndSettle();
           expect(find.text('Biblioteca de downloads'), findsOneWidget);
           expect(find.text('Clipe sintético publicado'), findsOneWidget);
@@ -190,7 +421,7 @@ void registerP04NativeTests() {
             find.text('Nenhum arquivo corresponde aos filtros.'),
             findsOneWidget,
           );
-          await tester.tap(find.text('Início').first);
+          await tester.tap(find.byTooltip('Início'));
           await tester.pumpAndSettle();
           expect(service.signal?.isCancelled, isFalse);
           await tester.enterText(
@@ -199,7 +430,7 @@ void registerP04NativeTests() {
           );
           await tester.tap(find.text('Consultar'));
           await tester.pumpAndSettle();
-          expect(find.text('Consulta durante a execução'), findsOneWidget);
+          expect(find.textContaining('1 novos na lista'), findsOneWidget);
           expect(service.runs, hasLength(1));
           final cancel = find.text('Cancelar lote');
           await tester.tap(cancel);
@@ -208,7 +439,7 @@ void registerP04NativeTests() {
         }
         service.finish();
         await tester.pumpAndSettle();
-        expect(find.textContaining('1 concluídos'), findsWidgets);
+        await details();
         expect(find.textContaining('480p efetivos'), findsOneWidget);
         expect(find.text('Arquivo publicado'), findsOneWidget);
         expect(button, findsNothing);
@@ -217,6 +448,7 @@ void registerP04NativeTests() {
         await tester.pumpAndSettle();
         await mount();
         expect(service.runs, hasLength(1));
+        await details();
         expect(find.text('Arquivo publicado'), findsOneWidget);
       },
     );
@@ -234,6 +466,11 @@ final class _ExecutionFixture implements ExecutionService {
   ExecutionTask get task => (
     id: 1,
     title: 'Clipe de teste',
+    playlistId: null,
+    playlistTitle: null,
+    position: null,
+    channel: null,
+    durationMs: null,
     profile: 'MP4 · Baixa',
     plannedPath: r'D:\Validação\Clipe de teste.mp4',
     publishedPath: _done.isCompleted

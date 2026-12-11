@@ -1,0 +1,322 @@
+{
+  "algorithm": "SHA-256",
+  "designReferenceCommit": "3233abbef1670af640a284a1a7c7e3992d3b9b98",
+  "design": [
+    {
+      "path": "docs/design/p04-r4/prototype.html",
+      "bytes": 18915,
+      "sha256": "7C24337414A37E34485403D2F180B032AED287ECBDF6B5EAE50E0C983C529807"
+    },
+    {
+      "path": "docs/design/p04-r4/README.md",
+      "bytes": 5833,
+      "sha256": "F2D0D52CB0F281EA58FC7CFD6A327AFB6BDF6B7A4E382D4133C8B2E15289610C"
+    },
+    {
+      "path": "docs/design/p04-r4/workspace-dark.svg",
+      "bytes": 11874,
+      "sha256": "BD7B4154A8F986D3DFCCA7AECEB3E4FF6E7D293AA0AE3DBA2A5B835B1B0C5B1B"
+    }
+  ],
+  "evidence": [
+    {
+      "path": "docs/evidence/p04-r4-modern-workspace-native-download/ACCEPTANCE.md",
+      "bytes": 892,
+      "sha256": "743019BB8FD3133FAE9021FC535A30DE7A4F10A5AC977B112DE31DB052A737BB"
+    },
+    {
+      "path": "docs/evidence/p04-r4-modern-workspace-native-download/native-matrix.json",
+      "bytes": 1832,
+      "sha256": "16C12C4DBBFF4BCFB6BAD7EC3CAD10C42BBBEE6A152C14DB1B67F19849B94BA6"
+    },
+    {
+      "path": "docs/evidence/p04-r4-modern-workspace-native-download/REPORT.md",
+      "bytes": 4620,
+      "sha256": "D261A8615D60695FEBDF62B60F6BAE5838CCAC96B263936A72E0C849FBC95704"
+    }
+  ],
+  "localCaptures": [
+    {
+      "path": "docs/evidence/p04-r4-modern-workspace-native-download/capturas/1024x768-biblioteca-escuro.png",
+      "bytes": 31912,
+      "sha256": "23BB41CFD7D13669169AE6D98FCE1F496AD7C28AD78BB32EDB3B57D5C96736B4"
+    },
+    {
+      "path": "docs/evidence/p04-r4-modern-workspace-native-download/capturas/1024x768-conversao.png",
+      "bytes": 52212,
+      "sha256": "1A07E43F41A472E01E2DA32F5517793DC14B5872C3B43FD8B5F2870E2FB23596"
+    },
+    {
+      "path": "docs/evidence/p04-r4-modern-workspace-native-download/capturas/1024x768-download.png",
+      "bytes": 52302,
+      "sha256": "76EBC9A0C8A6430268A3C93EF4EC87DFD8CB28149C94F36563CA6C8F04615F23"
+    },
+    {
+      "path": "docs/evidence/p04-r4-modern-workspace-native-download/capturas/1024x768-formato-original-escuro.png",
+      "bytes": 76979,
+      "sha256": "7FA1DD88368C4C2464984F3C1FC10BEBD69D9B19CC173799D18E493B272DBC24"
+    },
+    {
+      "path": "docs/evidence/p04-r4-modern-workspace-native-download/capturas/1024x768-grupo-expandido-escuro.png",
+      "bytes": 70849,
+      "sha256": "8259F30AD98F10D233A1A76A6B327BF286B01807BBC8EC3F4D7734926481F712"
+    },
+    {
+      "path": "docs/evidence/p04-r4-modern-workspace-native-download/capturas/1024x768-grupos-recolhidos-escuro.png",
+      "bytes": 60820,
+      "sha256": "6A545F0729D8CF1A79B07CA6D5AC24C4C9261561110BAA1AA99A11CF2C3057CC"
+    },
+    {
+      "path": "docs/evidence/p04-r4-modern-workspace-native-download/capturas/1024x768-selecao-parcial-claro.png",
+      "bytes": 69163,
+      "sha256": "9C6A2395D13ACD914D0F19DC5CD039D0E17E7BCC95F6600CB6F919D1165AFF83"
+    },
+    {
+      "path": "docs/evidence/p04-r4-modern-workspace-native-download/capturas/1024x768-selecao-parcial-escuro.png",
+      "bytes": 70506,
+      "sha256": "8A1BD09D8507FD3BA30EA7CF40A436D1F1FCB18B9D2C5A3A0A6A3AC9667439D7"
+    },
+    {
+      "path": "docs/evidence/p04-r4-modern-workspace-native-download/capturas/1024x768-vazia-escuro.png",
+      "bytes": 45543,
+      "sha256": "9947FFEF4F438FF603BA4DC83B9A03995B8BC4BF3866C787DE3D2F5E9C81FB7F"
+    },
+    {
+      "path": "docs/evidence/p04-r4-modern-workspace-native-download/capturas/1280x720-biblioteca-escuro.png",
+      "bytes": 32424,
+      "sha256": "2B9F3EF1DAA3B478A0953BAA00086007ED7AC64D27DFCFCFEF72B967AB4E43C0"
+    },
+    {
+      "path": "docs/evidence/p04-r4-modern-workspace-native-download/capturas/1280x720-conversao.png",
+      "bytes": 53513,
+      "sha256": "1B51752D9103EFFFE9301C95391E8FBBC0C7EF33981DC6997ABE9650C3BF1021"
+    },
+    {
+      "path": "docs/evidence/p04-r4-modern-workspace-native-download/capturas/1280x720-download.png",
+      "bytes": 53601,
+      "sha256": "A2E37A4F069B3C08EF6B30E2B03947AB24CF5023BF4A4AA2980DFA10250E36E5"
+    },
+    {
+      "path": "docs/evidence/p04-r4-modern-workspace-native-download/capturas/1280x720-formato-original-escuro.png",
+      "bytes": 82668,
+      "sha256": "9F2213702D7CDB16A828C4FE9E0B9BEE42D26A37D56010B61D2EEC7F2BD17AF1"
+    },
+    {
+      "path": "docs/evidence/p04-r4-modern-workspace-native-download/capturas/1280x720-grupo-expandido-escuro.png",
+      "bytes": 72040,
+      "sha256": "B78202E7789ADDB0A428E0F976800301243D2E756ED733A0DCE7CFC5DECD3C33"
+    },
+    {
+      "path": "docs/evidence/p04-r4-modern-workspace-native-download/capturas/1280x720-grupos-recolhidos-escuro.png",
+      "bytes": 63486,
+      "sha256": "75DC7DCFFC1D21B2DB455A91ECA01E9FE0963D5633D373C0FF53B467CA3C0806"
+    },
+    {
+      "path": "docs/evidence/p04-r4-modern-workspace-native-download/capturas/1280x720-selecao-parcial-claro.png",
+      "bytes": 70164,
+      "sha256": "5B27BC89E787A7AA51FA091AF5CA33BBCECEFF141698E041EF35A10BC17FF0F6"
+    },
+    {
+      "path": "docs/evidence/p04-r4-modern-workspace-native-download/capturas/1280x720-selecao-parcial-escuro.png",
+      "bytes": 71927,
+      "sha256": "45797A5BC0328FF50901E0FBDD5FC927BDF4FB72C5ED67BB5CFD5D7B392DF1F1"
+    },
+    {
+      "path": "docs/evidence/p04-r4-modern-workspace-native-download/capturas/1280x720-vazia-escuro.png",
+      "bytes": 46717,
+      "sha256": "9F52E067F73F289A382F5533F406323CBB879B63C364685A835C7B5B28D4114E"
+    },
+    {
+      "path": "docs/evidence/p04-r4-modern-workspace-native-download/capturas/1920x1080-biblioteca-escuro.png",
+      "bytes": 38148,
+      "sha256": "2C6BA7AF27DA4D0A25C1766F2C103F31942C628D2DC66E8B55D9AE145FBB6FEB"
+    },
+    {
+      "path": "docs/evidence/p04-r4-modern-workspace-native-download/capturas/1920x1080-conversao.png",
+      "bytes": 57395,
+      "sha256": "9076A836B91C7DED05EA86B0400910F931238337A8DEA2894526E7ADE70C4267"
+    },
+    {
+      "path": "docs/evidence/p04-r4-modern-workspace-native-download/capturas/1920x1080-download.png",
+      "bytes": 57483,
+      "sha256": "F323539121B7A6697C7C672CB40D74BADC32C2DFAD495E8096E9A34A1A3F18FD"
+    },
+    {
+      "path": "docs/evidence/p04-r4-modern-workspace-native-download/capturas/1920x1080-formato-original-escuro.png",
+      "bytes": 99124,
+      "sha256": "B19B65A2E411D1929232E05576EF1D63FE5812DCFDCDFFC3E7A9C2847B5E6DF2"
+    },
+    {
+      "path": "docs/evidence/p04-r4-modern-workspace-native-download/capturas/1920x1080-grupo-expandido-escuro.png",
+      "bytes": 77427,
+      "sha256": "FE6A5BE3428DD658DA9CA540F1981D1367A62600E56F79BF9FFBE560C2B78072"
+    },
+    {
+      "path": "docs/evidence/p04-r4-modern-workspace-native-download/capturas/1920x1080-grupos-recolhidos-escuro.png",
+      "bytes": 68018,
+      "sha256": "BD9E0661D7E45BB677733AB6FF83380919D923C3E2F113B0A420C41A5BF88B7D"
+    },
+    {
+      "path": "docs/evidence/p04-r4-modern-workspace-native-download/capturas/1920x1080-selecao-parcial-claro.png",
+      "bytes": 75430,
+      "sha256": "13ACDC6D95FF0892470B99E20203565C8EB058978FA6B2E59F054D39D8E1CFB3"
+    },
+    {
+      "path": "docs/evidence/p04-r4-modern-workspace-native-download/capturas/1920x1080-selecao-parcial-escuro.png",
+      "bytes": 76771,
+      "sha256": "9C0F6C579E405A49F6D6162570FDCE4A815C0A0BD0BD1D63975CA34227AADE9E"
+    },
+    {
+      "path": "docs/evidence/p04-r4-modern-workspace-native-download/capturas/1920x1080-vazia-escuro.png",
+      "bytes": 50455,
+      "sha256": "3018FA9B3EE92601A8CAB4EF03CDF7CEC2A4638609AFD3E05A17E79B937AE6A2"
+    },
+    {
+      "path": "docs/evidence/p04-r4-modern-workspace-native-download/capturas/biblioteca-local.png",
+      "bytes": 42244,
+      "sha256": "C0C6A58506BD61984BDAD301FE52BEBD4FC45B71D9FBEE1FE6765C16F4B250B1"
+    },
+    {
+      "path": "docs/evidence/p04-r4-modern-workspace-native-download/capturas/download-progresso.png",
+      "bytes": 63134,
+      "sha256": "0988C14F5645E87574C0654D1D0C2EC8DEE30F8B5989973993923550C40C3A9D"
+    },
+    {
+      "path": "docs/evidence/p04-r4-modern-workspace-native-download/capturas/link-misto.png",
+      "bytes": 56180,
+      "sha256": "F9D1CFCA87B1EF95FABB6DAE6DC8FF9CD8223CA571A2CC3B840E111BDED5A9EC"
+    },
+    {
+      "path": "docs/evidence/p04-r4-modern-workspace-native-download/capturas/opcoes-globais.png",
+      "bytes": 64676,
+      "sha256": "74AF62F3F46603FE0EAF41AE1CCD7AD4884EC12119711EECF3A954DDEEA7DC85"
+    },
+    {
+      "path": "docs/evidence/p04-r4-modern-workspace-native-download/capturas/playlist-filtrada.png",
+      "bytes": 58437,
+      "sha256": "C4E04F16E068F71F70844DA737D3AAB3FE9141D0DB36A4E7A816182540AF9EB4"
+    },
+    {
+      "path": "docs/evidence/p04-r4-modern-workspace-native-download/capturas/reprocessamento-confirmacao.png",
+      "bytes": 58347,
+      "sha256": "5DE98D0334544E651FC9FC96CDCBB5832368BB409A2DD36AD40050FC4AC3CA2E"
+    },
+    {
+      "path": "docs/evidence/p04-r4-modern-workspace-native-download/capturas/reprocessamento-progresso.png",
+      "bytes": 65153,
+      "sha256": "ECE786F9A6D00C33192C2FF8C385FA78161998F15DA005666650E130C2D9B37D"
+    }
+  ],
+  "localRelease": {
+    "architecture": "PE x64",
+    "product": "MediaFlow",
+    "version": "0.1.0+1",
+    "files": [
+      {
+        "path": "data/app.so",
+        "bytes": 8586128,
+        "sha256": "BB769117D66277853BE414FE83BC6A5C855E6A3A75B03CD3FCD37BF633F9589E"
+      },
+      {
+        "path": "data/flutter_assets/AssetManifest.bin",
+        "bytes": 174,
+        "sha256": "95C932846048ABAF939829D68CF863353C5871E075904800DE08E5CEA55A335A"
+      },
+      {
+        "path": "data/flutter_assets/assets/logos/mediaflow.svg",
+        "bytes": 606,
+        "sha256": "7F8165B26EB92B1253D652424E8E74871988935A5E0930559363457DC3EEB652"
+      },
+      {
+        "path": "data/flutter_assets/FontManifest.json",
+        "bytes": 82,
+        "sha256": "28B1EB2B3D2E1AD60B8C8B0F9100B1CCBF492F7FA97F5BEBB51EA97E73926E7D"
+      },
+      {
+        "path": "data/flutter_assets/fonts/MaterialIcons-Regular.otf",
+        "bytes": 1645184,
+        "sha256": "D9865B671A09D683D13A863089D8825E0F61A37696CE5D7D448BC8023AA62453"
+      },
+      {
+        "path": "data/flutter_assets/NativeAssetsManifest.json",
+        "bytes": 131,
+        "sha256": "4AC70F7D67ABB2FFC105D2CABFDEE68C9AA138D132107E5BE4949C539F7CE379"
+      },
+      {
+        "path": "data/flutter_assets/NOTICES.Z",
+        "bytes": 105081,
+        "sha256": "8C0A1EE103A7A41AA7A2156860FD61A84219F309C7ACAC401AEEC32A7CBE91D6"
+      },
+      {
+        "path": "data/flutter_assets/packages/material_ui/shaders/ink_sparkle.frag",
+        "bytes": 21856,
+        "sha256": "1FE8436A743884CB65078FE8C7B38E18F5365F2A2961270916F426FD13C604AF"
+      },
+      {
+        "path": "data/flutter_assets/shaders/ink_sparkle.frag",
+        "bytes": 21856,
+        "sha256": "1FE8436A743884CB65078FE8C7B38E18F5365F2A2961270916F426FD13C604AF"
+      },
+      {
+        "path": "data/flutter_assets/shaders/stretch_effect.frag",
+        "bytes": 17624,
+        "sha256": "62A899FF4E168AC6CA888CE7C2F40E5D3FBF8CA20A1C3DED781A116A6D7907E2"
+      },
+      {
+        "path": "data/icudtl.dat",
+        "bytes": 862304,
+        "sha256": "998367809A821D595928089C197B3F7959F0420F81F79D4D0DAEE53378492ED5"
+      },
+      {
+        "path": "flutter_windows.dll",
+        "bytes": 21284352,
+        "sha256": "3168C546AEB0B0E6A77ABC97E0DE95B45D13ADA150FAAAD6DE75E79ACAF3B050"
+      },
+      {
+        "path": "MediaFlow.exe",
+        "bytes": 132608,
+        "sha256": "EF25889CCB1DA2373E14F9FFF8C87C5BA2A5C4A73F7D541C9F56B3BDBC07780E"
+      },
+      {
+        "path": "MediaFlowProcessHost.exe",
+        "bytes": 19968,
+        "sha256": "FA917903DEBDC45CB1AC8A5CC9E2C51C79CAA4CA3EAE0A4229EABDD1A2173EB3"
+      },
+      {
+        "path": "sqlite3.dll",
+        "bytes": 1709056,
+        "sha256": "2BF39F2AADAFDC59A90B260F582A8FCCEBC5B89EB94175FDBAA9148C1E1F084D"
+      }
+    ]
+  },
+  "isolatedRuns": [
+    {
+      "suite": "Unit",
+      "testExitCode": 0,
+      "sentinelsChecked": 4,
+      "isolatedProfileUnchanged": true,
+      "originalProfileUnchanged": true
+    },
+    {
+      "suite": "Icon",
+      "testExitCode": 0,
+      "sentinelsChecked": 4,
+      "isolatedProfileUnchanged": true,
+      "originalProfileUnchanged": true
+    },
+    {
+      "suite": "Publication",
+      "testExitCode": 0,
+      "sentinelsChecked": 4,
+      "isolatedProfileUnchanged": true,
+      "originalProfileUnchanged": true
+    },
+    {
+      "suite": "Native",
+      "testExitCode": 0,
+      "sentinelsChecked": 4,
+      "isolatedProfileUnchanged": true,
+      "originalProfileUnchanged": true
+    }
+  ]
+}

@@ -6,6 +6,7 @@ import 'package:path/path.dart' as p;
 
 import '../../core/windows_path.dart';
 import '../../domain/catalog/artifact_validation.dart';
+import '../../domain/catalog/native_output.dart';
 import '../../domain/catalog/youtube_link.dart';
 import '../../domain/execution/execution.dart';
 import '../../domain/execution/conversion_preferences.dart';
@@ -36,6 +37,7 @@ typedef MediaMetadata = ({
 });
 typedef SourceCatalog = ({
   List<SourceFormat> formats,
+  NativeCatalog? native,
   int? durationMs,
   MediaMetadata metadata,
 });
@@ -52,6 +54,7 @@ final class ExecutionEngines {
     InfrastructureSettings settings, {
     required bool reuse,
     bool offline = false,
+    bool needsFfmpeg = true,
   }) async {
     Future<WindowsPath> requiredEngine(EngineKind kind) async {
       final probe = await manager.resolveEngine(kind, settings);
@@ -61,7 +64,7 @@ final class ExecutionEngines {
 
     return ExecutionEngines(
       await requiredEngine(EngineKind.ffprobe),
-      reuse ? null : await requiredEngine(EngineKind.ffmpeg),
+      reuse || !needsFfmpeg ? null : await requiredEngine(EngineKind.ffmpeg),
       reuse || offline ? null : await requiredEngine(EngineKind.ytDlp),
       reuse || offline
           ? null
@@ -158,6 +161,9 @@ final class YtDlpTransfer {
       );
       return (
         formats: formats,
+        native: value['is_live'] == true
+            ? NativeCatalog(const [], hasAudio: true)
+            : NativeCatalog.fromYoutube(value['formats']),
         durationMs: seconds != null && seconds > 0
             ? (seconds * 1000).round()
             : null,
@@ -216,6 +222,7 @@ final class YtDlpTransfer {
           '--no-mtime',
           '--no-overwrites',
           '--no-continue',
+          if (plan.native != null) ...['--fixup', 'never'],
           '--concurrent-fragments',
           '2',
           '--newline',
@@ -339,6 +346,45 @@ final class FfMedia {
       preferences.preferRemux &&
       source.video?.codec == 'h264' &&
       {'yuv420p', 'yuvj420p'}.contains(source.video?.pixelFormat);
+
+  Future<void> joinNative(
+    WindowsPath ffmpeg,
+    NativePlan plan,
+    WindowsPath input,
+    ProbedMedia video,
+    WindowsPath audio,
+    ProbedMedia companion,
+    WindowsPath output,
+    ProcessCancellation signal,
+    void Function(MediaCounters) progress,
+  ) => _ffmpeg(
+    ffmpeg,
+    output,
+    [
+      '-protocol_whitelist',
+      'file',
+      '-i',
+      input.value,
+      '-protocol_whitelist',
+      'file',
+      '-i',
+      audio.value,
+      '-map',
+      '0:${video.video!.index}',
+      '-map',
+      '1:${companion.audio!.index}',
+      '-c:v',
+      'copy',
+      '-c:a',
+      'copy',
+      '-f',
+      plan.extension == 'mkv' ? 'matroska' : plan.extension,
+    ],
+    signal,
+    video.durationMs,
+    progress,
+    preserveMetadata: true,
+  );
 
   Future<void> convert(
     WindowsPath ffmpeg,
@@ -485,6 +531,7 @@ final class FfMedia {
     int durationMs,
     void Function(MediaCounters) progress, {
     EncoderCandidate? hardware,
+    bool preserveMetadata = false,
   }) async {
     final clock = Stopwatch()..start();
     final cancellation = ProcessCancellation();
@@ -523,10 +570,12 @@ final class FfMedia {
             '-progress',
             'pipe:1',
             ...params,
-            '-map_metadata',
-            '-1',
-            '-map_chapters',
-            '-1',
+            if (!preserveMetadata) ...[
+              '-map_metadata',
+              '-1',
+              '-map_chapters',
+              '-1',
+            ],
             output.value,
           ],
           timeout: const Duration(hours: 24),
@@ -568,7 +617,10 @@ final class FfMedia {
             : 'Falha ao inicializar ou executar o encoder.',
       );
     }
-    _requireSuccess(report, ExecutionIssue.conversion);
+    _requireSuccess(
+      report,
+      preserveMetadata ? ExecutionIssue.nativeMerge : ExecutionIssue.conversion,
+    );
   }
 
   static List<String> _input(WindowsPath path) => [

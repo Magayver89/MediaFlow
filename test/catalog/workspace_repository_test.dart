@@ -303,7 +303,7 @@ void main() {
         for (var id = 1; id <= 50; id++) id,
       });
       final applied = MediaDatabase.open(file);
-      expect(applied.versions.schemaVersion, 7);
+      expect(applied.versions.schemaVersion, 8);
       expect(
         applied.connection
             .select('SELECT status FROM jobs WHERE id<=50 ORDER BY id')
@@ -358,6 +358,110 @@ void main() {
       expect((await library.attempts(1)).single.encoder, 'h264_qsv');
     },
   );
+
+  test(
+    'migração v8 preserva vínculos e reservas de um banco v7 preenchido',
+    () async {
+      final previous = MediaDatabase.open(
+        file,
+        migrations: mediaMigrations.take(7).toList(),
+      );
+      final db = previous.connection;
+      db.execute(
+        "INSERT INTO videos VALUES ('aBcDeFg1234','Legado','Canal',4000)",
+      );
+      db.execute("INSERT INTO playlists VALUES ('PL-v7','Aula')");
+      db.execute("INSERT INTO playlist_items VALUES ('PL-v7',3,'aBcDeFg1234')");
+      db.execute(
+        "INSERT INTO jobs VALUES (77,'aBcDeFg1234','PL-v7',3,'[1]','mp4','original',?,?,'queued',1,1)",
+        [r'C:\Aula', r'c:\aula'],
+      );
+      db.execute(
+        "INSERT INTO workspace_rows(id,playlist_id,playlist_title,original_position,youtube_id,metadata,selected,job_id) VALUES (7,'PL-v7','Aula',3,'aBcDeFg1234','{\"availability\":\"available\"}',0,77)",
+      );
+      db.execute(
+        "INSERT INTO workspace_folders VALUES ('PL-v7',?,'Pasta salva','none')",
+        [r'C:\Aula'],
+      );
+      db.execute("INSERT INTO workspace_hidden_jobs VALUES (77)");
+      db.execute(
+        '''
+      INSERT INTO planned_jobs(job_id,file_key,folder_key,options,conflict,original_title)
+      VALUES (77,?,?,'{}','none','Legado')
+      ''',
+        [r'c:\aula\legado.mp4', r'c:\aula'],
+      );
+      previous.close();
+      final migrated = MediaDatabase.open(file);
+      try {
+        final current = migrated.connection;
+        expect(migrated.versions.schemaVersion, 8);
+        expect(
+          current.select('PRAGMA integrity_check').single.values.single,
+          'ok',
+        );
+        expect(current.select('PRAGMA foreign_key_check'), isEmpty);
+        expect(current.select('PRAGMA foreign_keys').single.values.single, 1);
+        expect(
+          current
+              .select('SELECT file_key FROM planned_jobs')
+              .single
+              .values
+              .single,
+          r'c:\aula\legado.mp4',
+        );
+      } finally {
+        migrated.close();
+      }
+      final snapshot = await workspace.load();
+      expect(snapshot.rows.single.id, 7);
+      expect(snapshot.rows.single.jobId, 77);
+      expect(snapshot.hiddenJobs, {77});
+      expect(snapshot.folders['PL-v7']?.name, 'Pasta salva');
+      final task = (await SqliteExecutionRepository(file.path).tasks()).single;
+      expect((task.id, task.playlistId, task.position), (77, 'PL-v7', 3));
+    },
+  );
+
+  test('precedência individual, playlist e global e remoção por ID', () async {
+    await append(playlist('PL-a', 'Nome comum', name: 'Clipe A'));
+    await append(
+      playlist('PL-b', 'Nome comum', video: 'aBcDeFg1235', name: 'Clipe B'),
+    );
+    await append(standalone);
+    final native = OutputOptions(
+      profile: const OutputProfile.original(VideoQuality.high),
+      subtitles: true,
+    );
+    final audio = OutputOptions(profile: OutputProfile.audio(192));
+    await workspace.savePlaylistOutput('PL-a', native);
+    var snapshot = await workspace.load();
+    final first = snapshot.rows.first;
+    expect(snapshot.outputFor(first).identity, native.identity);
+    expect(snapshot.outputFor(snapshot.rows[1]).profile.format, 'mp4');
+    await workspace.edit(
+      first.id,
+      output: audio,
+      destination: null,
+      decision: null,
+      reuse: false,
+    );
+    snapshot = await workspace.load();
+    expect(
+      snapshot
+          .requests(defaultDestination: r'C:\Destino', all: true)
+          .first
+          .global
+          .identity,
+      native.identity,
+    );
+    expect(snapshot.outputFor(snapshot.rows.first).identity, audio.identity);
+    expect((await workspace.remove(group: (playlistId: 'PL-a'))).removed, 1);
+    expect((await workspace.load()).rows.map((row) => row.playlistId), [
+      'PL-b',
+      null,
+    ]);
+  });
 
   test(
     'limpa 49 pendentes e reexpõe exatamente o plano existente na reconsulta',

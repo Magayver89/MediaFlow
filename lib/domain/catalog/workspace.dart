@@ -38,13 +38,18 @@ final class WorkspaceSnapshot {
     this.settings,
     this.rows,
     this.folders,
-    this.hiddenJobs,
-  );
+    this.hiddenJobs, {
+    this.playlistOutputs = const {},
+  });
 
   final WorkspaceSettings settings;
   final List<WorkspaceRow> rows;
   final Map<String, WorkspaceFolder> folders;
   final Set<int> hiddenJobs;
+  final Map<String, OutputOptions> playlistOutputs;
+
+  OutputOptions outputFor(WorkspaceRow row) =>
+      row.output ?? playlistOutputs[row.playlistId] ?? settings.output;
 
   List<PlanningRequest> requests({
     required String defaultDestination,
@@ -107,7 +112,7 @@ final class WorkspaceSnapshot {
             title: title,
           ),
           destination: destination,
-          global: settings.output,
+          global: playlistOutputs[playlist] ?? settings.output,
           selected: {
             for (final row in rows)
               if (selectedIds?.contains(row.id) ?? row.selected) row.id,
@@ -140,6 +145,7 @@ abstract interface class WorkspaceRepository {
   Future<void> updateVideo(VideoMetadata video);
   Future<void> saveSettings(WorkspaceSettings settings);
   Future<void> saveFolder(String playlistId, WorkspaceFolder folder);
+  Future<void> savePlaylistOutput(String playlistId, OutputOptions? output);
   Future<void> select(Set<int> selected);
   Future<void> edit(
     int id, {
@@ -152,6 +158,7 @@ abstract interface class WorkspaceRepository {
   Future<WorkspaceRemoval> remove({
     int? rowId,
     int? jobId,
+    ({String? playlistId})? group,
     Set<int> authorized = const {},
   });
 }

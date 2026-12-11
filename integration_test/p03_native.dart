@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mediaflow/core/database_startup.dart';
@@ -172,29 +173,25 @@ void registerP03NativeTests() {
       expect(fixture.requests, [QueryKind.playlist]);
 
       await tap(find.text('Marcar todos'));
-      expect(find.textContaining('2 selecionados'), findsOneWidget);
+      expect(find.text('2 selecionados'), findsOneWidget);
       await enter('Pesquisar por título ou canal', 'Canal Beta');
       expect(find.textContaining('Vídeo de teste A'), findsNothing);
       expect(find.textContaining('Vídeo de teste B'), findsOneWidget);
-      expect(find.textContaining('2 selecionados'), findsOneWidget);
+      expect(find.text('2 selecionados'), findsOneWidget);
       await capture('playlist-filtrada.png');
       await enter('Pesquisar por título ou canal', '');
 
-      await tap(find.text('Opções globais'));
+      await tap(find.byTooltip('Opções globais'));
       await tap(
-        find.widgetWithText(
-          DropdownButtonFormField<VideoQuality>,
-          'Qualidade MP4',
-        ),
+        find.widgetWithText(DropdownButtonFormField<VideoQuality>, 'Qualidade'),
       );
       await tap(find.text('Média (até 720p)').last);
       await capture('opcoes-globais.png');
       await tap(find.text('Aplicar opções'));
 
-      final second = find.widgetWithText(Card, '2. Vídeo de teste B');
-      await tap(
-        find.descendant(of: second, matching: find.text('Opções do item')),
-      );
+      await tap(find.text('Playlist de teste'));
+      await tap(find.byTooltip('Ações de Vídeo de teste B'));
+      await tap(find.text('Opções do item'));
       await tap(
         find.widgetWithText(
           DropdownButtonFormField<String>,
@@ -203,7 +200,7 @@ void registerP03NativeTests() {
       );
       await tap(find.text('MP3').last);
       await tap(find.text('Aplicar opções'));
-      await tap(find.text('Destino'));
+      await tap(find.byTooltip('Destino: Escolher pasta'));
       await enter('Pasta de destino', destination.path);
       await tap(find.text('Salvar destino'));
 
@@ -218,7 +215,7 @@ void registerP03NativeTests() {
       await tap(find.text('Voltar e ajustar'));
       final firstItem = find.widgetWithText(
         CheckboxListTile,
-        '1. Vídeo de teste A',
+        'Vídeo de teste A',
       );
       await tap(firstItem);
       expect(find.text('Iniciar download (1)'), findsOneWidget);
@@ -245,18 +242,22 @@ void registerP03NativeTests() {
       expect(execution.runs, hasLength(2));
 
       Future<void> checkWorkspace() async {
-        expect(find.text('1. Vídeo de teste A'), findsOneWidget);
-        expect(find.text('2. Vídeo de teste B'), findsOneWidget);
-        expect(find.text('Iniciar tarefa'), findsNWidgets(2));
+        expect(find.text('Vídeo de teste A'), findsOneWidget);
+        expect(find.text('Vídeo de teste B'), findsOneWidget);
+        await tap(find.byTooltip('Ações de Vídeo de teste B'));
+        expect(find.text('Iniciar tarefa'), findsOneWidget);
+        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+        await tester.pumpAndSettle();
       }
 
       await checkWorkspace();
-      await tap(find.text('Downloads').first);
+      await tap(find.byTooltip('Downloads'));
       expect(find.text('Biblioteca de downloads'), findsOneWidget);
       expect(find.text('Nenhum arquivo publicado.'), findsOneWidget);
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pumpAndSettle();
       await mount();
+      await tap(find.text('Playlist de teste'));
       await checkWorkspace();
       expect(execution.runs, hasLength(2));
       final db = MediaDatabase.open(database);

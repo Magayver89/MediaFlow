@@ -94,6 +94,20 @@ final class MediaDatabase {
   void close() => connection.close();
 
   void _migrate(List<Migration> migrations) {
+    final observedVersion = _pragma('user_version');
+    final rebuild = migrations.any(
+      (migration) =>
+          migration.version > observedVersion && migration.rebuildsTables,
+    );
+    if (rebuild) connection.execute('PRAGMA foreign_keys = OFF');
+    try {
+      _applyMigrations(migrations);
+    } finally {
+      if (rebuild) connection.execute('PRAGMA foreign_keys = ON');
+    }
+  }
+
+  void _applyMigrations(List<Migration> migrations) {
     transaction(() {
       final version = _pragma('user_version');
       final identity = _pragma('application_id');
@@ -139,6 +153,16 @@ final class MediaDatabase {
           throw const DatabaseFailure(DatabaseProblem.incompatible);
         }
         connection.execute(migration.sql);
+        if (migration.rebuildsTables &&
+            (connection.select('PRAGMA foreign_key_check').isNotEmpty ||
+                connection
+                        .select('PRAGMA integrity_check')
+                        .single
+                        .values
+                        .single !=
+                    'ok')) {
+          throw const DatabaseFailure(DatabaseProblem.corrupt);
+        }
         connection.execute(
           'INSERT INTO schema_migrations(version, name, applied_at) VALUES (?, ?, ?)',
           [nextVersion, migration.name, DateTime.now().millisecondsSinceEpoch],
