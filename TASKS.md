@@ -80,8 +80,10 @@ A homologação da P04-R2 identificou quatro correções e ficou pendente. [Rela
 - [x] Consolidação P04-R4-C01. Persistir autorizações, validar lotes de 50 e avançar após HTTP 429 individual.
 - [x] Consolidação P04-R4-C02. Remover staging vazio com identidade comprovada.
 - [x] Consolidação P04-R4-C03. Sincronizar a biblioteca e liberar novas reservas após ausência confirmada.
-- [ ] Validar o pacote integrado MediaFlow-Windows-x64-P04-R4-Final.
+- [x] Validar o pacote integrado MediaFlow-Windows-x64-P04-R4-Final. [CI Windows](https://github.com/Magayver89/MediaFlow/actions/runs/48829999127) · [Artefato](https://github.com/Magayver89/MediaFlow/actions/runs/48829999127/artifacts/16546573784)
 - [ ] Homologação manual da candidata consolidada. [Roteiro](docs/evidence/p04-r4-final-corrections/ACCEPTANCE.md)
+
+**P04-R4 READY FOR ACCEPTANCE.** A P05 aguarda homologação formal da candidata consolidada.
 
 - [ ] P05-T01 Legendas oficiais/automáticas, idioma, SRT/VTT, faixa MP4, download posterior.
   - Persistir legendas independentemente da existência de MP4 ou MP3.

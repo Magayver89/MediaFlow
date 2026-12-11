@@ -59,6 +59,8 @@ O alvo de compilação é `build/windows/x64/runner/Release/MediaFlow.exe`. Gere
 
 O workflow Windows x64 publica o diretório Release como artefato `MediaFlow-Windows-x64-P04-R4-Final`. O pacote inclui um manifesto com o commit do build e o SHA-256 de cada arquivo. As suítes no CI usam perfis Windows temporários. [Workflow Windows x64](.github/workflows/p01-windows.yml) · [Verificação de isolamento](scripts/test-isolated-windows.ps1)
 
+**P04-R4 READY FOR ACCEPTANCE.** A consolidação reúne retomada explícita da fila, avanço após HTTP 429, limpeza de staging e sincronização da biblioteca. [Baixar a candidata Windows x64](https://github.com/Magayver89/MediaFlow/actions/runs/48829999127/artifacts/16546573784) · [Relatório](docs/evidence/p04-r4-final-corrections/REPORT.md) · [Manifesto SHA-256](docs/evidence/p04-r4-final-corrections/SHA256.json)
+
 [Baixar MediaFlow-Windows-x64-P04-R4](https://github.com/Magayver89/MediaFlow/actions/runs/48699460305/artifacts/16480502555) · [Manifesto SHA-256](docs/evidence/p04-r4-modern-workspace-native-download/SHA256.json)
 
 [Baixar MediaFlow-Windows-x64-P04-R3](https://github.com/Magayver89/MediaFlow/actions/runs/48686122403/artifacts/16474494412) · [Manifesto SHA-256](docs/evidence/p04-r3-workspace-fixes/SHA256.json)

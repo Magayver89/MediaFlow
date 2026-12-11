@@ -224,3 +224,4 @@ Passaram 126/126 testes Flutter, 14/14 nativos Windows, 9/9 de publicação NTFS
 - Validar inativação de mídia ausente em MP4, MP3, WebM e MKV, preservação de conteúdo alterado e nova publicação com o mesmo nome.
 - Validar migração 9 sobre SQLite v8 com rollback e checagens de integridade. [Evidências](docs/evidence/p04-r4-final-corrections/REPORT.md)
 - Regressão local aprovada com 160 testes Flutter, 15 nativos, 9 de publicação NTFS, 10 conversões sintéticas e 1 ICO. Build Release local PE x64. As quatro sentinelas foram conferidas nas suítes isoladas. [Resultados](docs/evidence/p04-r4-final-corrections/resultados.json)
+- O CI Windows passou no commit `7033ee842863c5ca933eafac9bfcdc9fe29985a6`. O ZIP baixado, o manifesto interno, os 15 arquivos e a arquitetura PE x64 foram verificados. [CI](https://github.com/Magayver89/MediaFlow/actions/runs/48829999127) · [Manifesto](docs/evidence/p04-r4-final-corrections/SHA256.json)

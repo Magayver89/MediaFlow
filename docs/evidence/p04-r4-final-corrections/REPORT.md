@@ -1,8 +1,8 @@
 # P04-R4 — Consolidação de fila, limpeza e biblioteca
 
-**P04-R4 BLOCKED**
+**P04-R4 READY FOR ACCEPTANCE**
 
-Validação local concluída. A verificação do CI e do ZIP da candidata permanece em andamento.
+Validação local e CI Windows concluídos. O GitHub Actions compilou o commit `7033ee842863c5ca933eafac9bfcdc9fe29985a6`. A homologação manual da candidata atual permanece pendente. [CI Windows](https://github.com/Magayver89/MediaFlow/actions/runs/48829999127) · [Pacote MediaFlow-Windows-x64-P04-R4-Final](https://github.com/Magayver89/MediaFlow/actions/runs/48829999127/artifacts/16546573784)
 
 O proprietário relatou a interrupção aparente após cinco vídeos, diretórios de staging vazios e arquivos excluídos ainda presentes na biblioteca. A investigação usou a base `45258d4a311f827ac5a471c633eb745f745330ad`, bancos isolados e transferências simuladas. A revisão do banco real depende de autorização específica. As contagens e o motivo da interrupção da playlist do proprietário permanecem sem comprovação direta.
 
@@ -53,3 +53,11 @@ Foram geradas 40 capturas de widgets com dados sintéticos. As três resoluçõe
 As duas tentativas da primeira execução falharam na instalação do Flutter porque o runner não encontrou `unzip`. O commit seguinte acrescentou um extrator compatível que usa o `tar.exe` nativo do Windows quando `unzip` está ausente. A versão do Flutter e a referência fixada da Action foram mantidas. O teste local extraiu um ZIP sintético com espaços no caminho e verificou a rejeição de argumentos fora do contrato. [Execução inicial](https://github.com/Magayver89/MediaFlow/actions/runs/48826636762)
 
 Com o Flutter instalado, cinco testes de renomeação e publicação retornaram falhas no runner Windows Server 2022 associadas a compartilhamento de handles. A correção restabelece o handle de publicação anterior e solicita acesso de exclusão somente depois dela. A limpeza reconfirma a identidade no novo handle, sob proteção dos diretórios ancestrais. [Execução de diagnóstico](https://github.com/Magayver89/MediaFlow/actions/runs/48827655356)
+
+## Pacote hospedado
+
+O CI Windows passou nas suítes obrigatórias e publicou um único artefato desta consolidação. Baixei o ZIP e confirmei seu SHA-256 contra o digest do GitHub. O manifesto interno identifica o commit compilado e corresponde aos 15 arquivos. O executável, o host de processos, o SQLite e a DLL do Flutter foram verificados como PE x64. [CI Windows](https://github.com/Magayver89/MediaFlow/actions/runs/48829999127) · [Artefato](https://github.com/Magayver89/MediaFlow/actions/runs/48829999127/artifacts/16546573784)
+
+- SHA-256 do ZIP hospedado `34e4c271bddade93765ca551b462c603e817bd72d237b72ac95367dbe5762a84`.
+- SHA-256 de `MediaFlow.exe` hospedado `0EE437A9E98A20F90B419E9D9CA8CEF4D8285428B0E323E4AF75A9B66C561DB7`.
+- O [manifesto SHA-256](SHA256.json) inclui os hashes do build local, do build hospedado, dos arquivos de evidência e das capturas locais.

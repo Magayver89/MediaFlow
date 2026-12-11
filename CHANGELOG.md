@@ -6,6 +6,7 @@
 - HTTP 429 é registrado no vídeo afetado e a fila segue para o próximo item autorizado.
 - Exclusão não recursiva de staging vazio por handle e manutenção de diretórios com identidade registrada.
 - Biblioteca ativa sincronizada com o volume atestado. A ausência confirmada libera o caminho e preserva as tentativas e atestações.
+- Candidata integrada Windows x64 validada pelo CI. [MediaFlow-Windows-x64-P04-R4-Final](https://github.com/Magayver89/MediaFlow/actions/runs/48829999127/artifacts/16546573784) · [Evidências](docs/evidence/p04-r4-final-corrections/REPORT.md)
 
 ## P04-R4 — 10/12/2026
 
