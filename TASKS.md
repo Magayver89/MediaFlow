@@ -72,9 +72,10 @@ A homologação da P04-R2 identificou quatro correções e ficou pendente. [Rela
 - [x] P04-R4-03 Planejar extensão, preservar bytes ou unificar por cópia de streams e registrar a publicação no SQLite.
 - [x] P04-R4 Validar o CI Windows x64 e conferir o ZIP e os 15 arquivos do pacote publicado.
 - [x] P04-R4 Conferir o protótipo HTML interativo no navegador local. O proprietário confirmou os cenários.
+- [x] P04-R4 Corrigir o espaçamento e a flexão dos contadores, executar a regressão e conferir o pacote atualizado.
 - [ ] P04-R4 Homologação formal pelo proprietário.
 
-**P04-R4 BLOCKED.** A P05 aguarda homologação formal. [Evidências da P04-R4](docs/evidence/p04-r4-modern-workspace-native-download/REPORT.md)
+**P04-R4 READY FOR ACCEPTANCE.** A P05 aguarda homologação formal. [Evidências da P04-R4](docs/evidence/p04-r4-modern-workspace-native-download/REPORT.md)
 
 - [ ] P05-T01 Legendas oficiais/automáticas, idioma, SRT/VTT, faixa MP4, download posterior.
   - Persistir legendas independentemente da existência de MP4 ou MP3.

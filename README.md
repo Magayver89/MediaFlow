@@ -20,7 +20,7 @@ Aplicativo desktop Windows x64 em Flutter/Dart para download autorizado, convers
 
 **P04-R3 READY FOR ACCEPTANCE.** A candidata corrige os quatro apontamentos da homologação unificada. [Relatório da P04-R3](docs/evidence/p04-r3-workspace-fixes/REPORT.md) · [Medições de desempenho](docs/evidence/p04-r2-performance/REPORT.md)
 
-**P04-R4 BLOCKED.** O proprietário confirmou os fluxos do protótipo. A candidata com os ajustes finais aguarda o CI. [Evidências da P04-R4](docs/evidence/p04-r4-modern-workspace-native-download/REPORT.md)
+**P04-R4 READY FOR ACCEPTANCE.** O proprietário confirmou os fluxos do protótipo. A candidata com os ajustes finais passou no CI e aguarda homologação manual. [Evidências da P04-R4](docs/evidence/p04-r4-modern-workspace-native-download/REPORT.md)
 
 Em **Configurações → Desempenho e conversão**, o diagnóstico mostra GPUs e testa cada encoder com um clipe sintético. O modo Automático prefere remux quando possível. Quando é preciso recodificar, ele prioriza encoders de hardware que passaram no teste para o perfil e resolução. O perfil padrão é Equilibrado. [Desempenho da P04-R2](docs/evidence/p04-r2-performance/REPORT.md)
 
@@ -57,7 +57,7 @@ O alvo de compilação é `build/windows/x64/runner/Release/MediaFlow.exe`. Gere
 
 O workflow Windows x64 está configurado para publicar o diretório Release como artefato `MediaFlow-Windows-x64-P04-R4`. O pacote inclui um manifesto com o commit do build e o SHA-256 de cada arquivo. As suítes no CI usam perfis Windows temporários. [Workflow Windows x64](.github/workflows/p01-windows.yml) · [Verificação de isolamento](scripts/test-isolated-windows.ps1)
 
-[Baixar MediaFlow-Windows-x64-P04-R4](https://github.com/Magayver89/MediaFlow/actions/runs/48695647821/artifacts/16479366520) · [Manifesto SHA-256](docs/evidence/p04-r4-modern-workspace-native-download/SHA256.json)
+[Baixar MediaFlow-Windows-x64-P04-R4](https://github.com/Magayver89/MediaFlow/actions/runs/48699460305/artifacts/16480502555) · [Manifesto SHA-256](docs/evidence/p04-r4-modern-workspace-native-download/SHA256.json)
 
 [Baixar MediaFlow-Windows-x64-P04-R3](https://github.com/Magayver89/MediaFlow/actions/runs/48686122403/artifacts/16474494412) · [Manifesto SHA-256](docs/evidence/p04-r3-workspace-fixes/SHA256.json)
 
