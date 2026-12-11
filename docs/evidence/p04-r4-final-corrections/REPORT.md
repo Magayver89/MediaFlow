@@ -16,7 +16,7 @@ Os ensaios sintéticos cobriram a seleção de 50 e 63 itens com playlists recol
 
 ## Staging e biblioteca
 
-Ao confirmar a publicação, o executor remove arquivos temporários que ainda correspondem aos comprovantes e solicita ao Windows a exclusão do diretório pelo handle original. Origem mantida, arquivo desconhecido, backup e publicação incerta preservam o staging. A ação de manutenção usa o bloqueio da execução. Pastas antigas sem identidade persistida permanecem no destino.
+Ao confirmar a publicação, o executor remove arquivos temporários que ainda correspondem aos comprovantes. Em seguida, mantém os ancestrais protegidos, reabre o staging sem seguir redirecionamentos e solicita ao Windows a exclusão pelo handle cuja identidade acabou de conferir. Origem mantida, arquivo desconhecido, backup e publicação incerta preservam o staging. A ação de manutenção usa o bloqueio da execução. Pastas antigas sem identidade persistida permanecem no destino.
 
 Para arquivos publicados, a sincronização confronta o volume e a identidade do registro. Se a ausência for confirmada novamente sob exclusividade, a transação inativa o artefato, solta a associação do caminho e torna a ocorrência novamente elegível. A biblioteca ativa e o filtro de histórico separam esses registros. Os ensaios com MP4, MP3, WebM e MKV verificaram a preservação de arquivo movido, a diferença entre alteração e substituição e a reabertura da seleção após a ausência. Um ensaio MP4 publicou novamente com o mesmo nome e preservou a tentativa anterior. Nenhum arquivo físico é excluído pelo sincronizador.
 
@@ -47,3 +47,9 @@ Foram geradas 40 capturas de widgets com dados sintéticos. As três resoluçõe
 - A confirmação anterior do proprietário diz respeito à interação com o protótipo. Os testes desta consolidação usam dados sintéticos, SQLite e NTFS locais. As transferências de fila foram simuladas. Os testes separados de conversão e Original usaram FFmpeg e FFprobe com fontes sintéticas.
 - O cenário de unidade desconectada foi exercitado por divergência da atestação do volume em Windows. A remoção física de um dispositivo USB ficou para a homologação.
 - A rotina preserva staging anterior à migração 9 quando a tentativa carece de prova de identidade física. A homologação manual da candidata integrada permanece pendente. [Roteiro](ACCEPTANCE.md)
+
+## Preparação do CI Windows
+
+As duas tentativas da primeira execução falharam na instalação do Flutter porque o runner não encontrou `unzip`. O commit seguinte acrescentou um extrator compatível que usa o `tar.exe` nativo do Windows quando `unzip` está ausente. A versão do Flutter e a referência fixada da Action foram mantidas. O teste local extraiu um ZIP sintético com espaços no caminho e verificou a rejeição de argumentos fora do contrato. [Execução inicial](https://github.com/Magayver89/MediaFlow/actions/runs/48826636762)
+
+Com o Flutter instalado, cinco testes de renomeação e publicação retornaram falhas no runner Windows Server 2022 associadas a compartilhamento de handles. A correção restabelece o handle de publicação anterior e solicita acesso de exclusão somente depois dela. A limpeza reconfirma a identidade no novo handle, sob proteção dos diretórios ancestrais. [Execução de diagnóstico](https://github.com/Magayver89/MediaFlow/actions/runs/48827655356)

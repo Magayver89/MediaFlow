@@ -68,10 +68,10 @@ void main() {
       final identity = stage.physicalKey;
       final other = File(stage.file('arquivo-desconhecido.txt').value);
       await other.writeAsString('preservar');
+      expect(stage.removeEmpty('file-id:incompatível'), isFalse);
       expect(stage.removeEmpty(identity), isFalse);
       expect(await other.readAsString(), 'preservar');
       await other.delete();
-      expect(stage.removeEmpty('file-id:incompatível'), isFalse);
       final path = stage.directory.path;
       stage.close();
       expect(
@@ -79,6 +79,14 @@ void main() {
         isFalse,
       );
       expect(Directory(path).existsSync(), isTrue);
+      final moved = Directory(
+        path,
+      ).renameSync(p.join(parent.value, 'staging-movido'));
+      final replacement = Directory(path)..createSync();
+      expect(removeRecordedEmptyStage(path, parent.value, identity), isFalse);
+      expect(replacement.existsSync(), isTrue);
+      replacement.deleteSync();
+      moved.renameSync(path);
       expect(removeRecordedEmptyStage(path, parent.value, identity), isTrue);
       expect(Directory(path).existsSync(), isFalse);
     },

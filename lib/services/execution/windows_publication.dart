@@ -238,7 +238,7 @@ final class WindowsPublication {
       final temporary = await Directory(
         authorized.value,
       ).createTemp('.mediaflow-');
-      locks.add(_pinDirectory(temporary.path, deletable: true));
+      locks.add(_pinDirectory(temporary.path));
       return WindowsStage._(plan, temporary, locks, onCheckpoint);
     } catch (error) {
       for (final lock in locks.reversed) {
@@ -262,12 +262,17 @@ final class WindowsStage {
 
   String get physicalKey => using((arena) => _physicalKey(_locks.last, arena));
 
-  /// O kernel só aceita a disposição de exclusão para diretórios vazios.
-  /// O próprio handle que protegeu a tentativa recebe a disposição.
+  /// Encerra o staging e tenta removê-lo. Os ancestrais continuam protegidos
+  /// durante a troca do handle e a identidade é reconfirmada no novo handle.
   bool removeEmpty(String expected) {
     if (_closed || expected != physicalKey) return false;
     _checkPinnedDirectories();
-    return _deleteEmptyDirectory(_locks.last);
+    _close(_locks.removeLast());
+    try {
+      return _removeMatchingEmptyDirectory(directory.path, expected);
+    } finally {
+      close();
+    }
   }
 
   WindowsPath file(String name) {
@@ -795,14 +800,21 @@ bool removeRecordedEmptyStage(
       path = p.windows.join(path, part);
       handles.add(_pinDirectory(path));
     }
-    final handle = _pinDirectory(stage.value, deletable: true);
-    handles.add(handle);
-    return using((arena) => _physicalKey(handle, arena)) == expected &&
-        _deleteEmptyDirectory(handle);
+    return _removeMatchingEmptyDirectory(stage.value, expected);
   } finally {
     for (final handle in handles.reversed) {
       _close(handle);
     }
+  }
+}
+
+bool _removeMatchingEmptyDirectory(String path, String expected) {
+  final handle = _pinDirectory(path, deletable: true);
+  try {
+    return using((arena) => _physicalKey(handle, arena)) == expected &&
+        _deleteEmptyDirectory(handle);
+  } finally {
+    _close(handle);
   }
 }
 

@@ -3,8 +3,8 @@
   "baseline": "45258d4a311f827ac5a471c633eb745f745330ad",
   "evidence": {
     "REPORT.md": {
-      "bytes": 5985,
-      "sha256": "e1517c3e19a67afaef1f4f08f775266ef1a0f8fce59289944f70f235bab075f8"
+      "bytes": 7099,
+      "sha256": "b0c2aa53e2d0f7873a0f7e07a11a0138a0c2b94c6e155882145c6141b50aa0e7"
     },
     "ACCEPTANCE.md": {
       "bytes": 2170,
@@ -22,7 +22,7 @@
       {
         "path": "data/app.so",
         "bytes": 8700816,
-        "sha256": "A7E4D9457B2E69C16D34DB3F66B0D31291CEEDE8D35C4D3E4599EF86472FACC5"
+        "sha256": "EF474D8F5D769A6731F3244C009CE16974CCBF07BEEB6C3185D0BF4972EAAED5"
       },
       {
         "path": "data/flutter_assets/AssetManifest.bin",
@@ -82,7 +82,7 @@
       {
         "path": "MediaFlow.exe",
         "bytes": 132608,
-        "sha256": "2BD328C74D4F4AB5DBE0BA35ECB657FBFDF8E0BEEE6B40B58E60B50E368C5D69"
+        "sha256": "271686719AB25B017D24BF45D4F66B3E62C00490E5A2D29A745A6094D70F0CDF"
       },
       {
         "path": "MediaFlowProcessHost.exe",
@@ -284,8 +284,8 @@
     },
     {
       "path": "build/p04r4-final-corrections-widgets-da0aefc34e794e2ab93a27b7a00795ad/playlist-filtrada.png",
-      "bytes": 58003,
-      "sha256": "1b87c9e67a38011a11620ba2228d0ad91c23f7fef4b3c79f315a1ef1745dfa80"
+      "bytes": 58030,
+      "sha256": "f8ff13d3735f6e40a7efc1522197f7fa23f21b9473ba046bd544c215dee718b8"
     },
     {
       "path": "build/p04r4-final-corrections-widgets-da0aefc34e794e2ab93a27b7a00795ad/reprocessamento-confirmacao.png",
