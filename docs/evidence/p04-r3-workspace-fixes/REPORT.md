@@ -29,3 +29,11 @@ A limpeza de 49 tarefas pendentes foi exercitada em um banco SQLite isolado. Out
 O pipeline com origem sintética local produziu MP4 nos modos Automático, com `h264_qsv`, e Qualidade, com `libx264`. Os resultados exercitam a regressão funcional. Os testes determinísticos de cache e fallback também passaram. [Resultados sanitizados](resultados.json) · [Limites de hardware da P04-R2](../p04-r2-performance/REPORT.md)
 
 As capturas com dados sintéticos ficam na pasta local `capturas/` desta evidência. Elas mostram a seleção filtrada, o andamento após início direto e o progresso de conversão simulado na interface. A revisão automática bloqueou o versionamento do PNG gerado. Os hashes das três capturas locais constam no manifesto. [Manifesto SHA-256](SHA256.json)
+
+## GitHub Actions e pacote
+
+O CI compilou e validou a árvore de `a354c9259f85b77cda0f869a9656953daf883b5c`. O manifesto interno cobre 15 arquivos. A conferência confirmou a arquitetura PE x64 do executável e o SHA-256 do ZIP informado pelo GitHub. [CI Windows x64](https://github.com/Magayver89/MediaFlow/actions/runs/48686122403) · [Pacote MediaFlow-Windows-x64-P04-R3](https://github.com/Magayver89/MediaFlow/actions/runs/48686122403/artifacts/16474494412) · [Manifesto SHA-256](SHA256.json)
+
+**SHA-256 do ZIP** `f25370a3be5eeeeabda6291ae14bdf896ede64eb629819ef7243369bdd5d9e70`.
+
+**P04-R3 READY FOR ACCEPTANCE.** A homologação manual e a autorização da P05 aguardam o proprietário. [Roteiro de homologação](ACCEPTANCE.md)

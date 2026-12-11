@@ -62,9 +62,10 @@ A homologação da P04-R2 identificou quatro correções e ficou pendente. [Rela
 - [x] P04-R3-02 Limpeza visual preserva arquivos, reservas e histórico. Reconsulta restaura a tarefa pendente existente.
 - [x] P04-R3-03 Início direto da seleção ou de uma tarefa, com diálogo específico para conflito.
 - [x] P04-R3-04 Barra responsiva alinhada e contagem no botão principal.
+- [x] P04-R3 Compilar, validar e conferir o pacote do CI Windows x64. [Manifesto](docs/evidence/p04-r3-workspace-fixes/SHA256.json)
 - [ ] P04-R3 Homologação manual do proprietário.
 
-A P05 aguarda homologação formal. [Evidências da P04-R3](docs/evidence/p04-r3-workspace-fixes/REPORT.md)
+**P04-R3 READY FOR ACCEPTANCE.** A P05 aguarda homologação formal. [Evidências da P04-R3](docs/evidence/p04-r3-workspace-fixes/REPORT.md)
 
 - [ ] P05-T01 Legendas oficiais/automáticas, idioma, SRT/VTT, faixa MP4, download posterior.
   - Persistir legendas independentemente da existência de MP4 ou MP3.

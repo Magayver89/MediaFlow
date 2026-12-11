@@ -206,3 +206,5 @@ Dependências fixadas, formatação, análise e Release PE x64 passaram. Os resu
 ## Correções da homologação P04-R3 — 10/12/2026
 
 A revisão cobre lista só de rascunhos, só de tarefas registradas e mista. Confere seleção sob filtro, limpeza de 49 pendências, limpeza de lote com tarefas protegidas, reconsulta, início direto, clique duplo e troca de alvo depois de autorizar a substituição. A integração nativa mantém a cobertura de consulta, conflito, reprocessamento e andamento da P04-R2. [Relatório e roteiro de homologação](docs/evidence/p04-r3-workspace-fixes/REPORT.md)
+
+Passaram 126/126 testes Flutter, 14/14 nativos Windows, 9/9 de publicação NTFS, 10/10 conversões sintéticas e 1/1 validação do ICO. Formatação, dependências fixadas, análise e Release PE x64 passaram. Quick Sync e libx264 produziram MP4 com mídia sintética. O GitHub Actions concluiu a candidata e a conferência do ZIP validou 15 arquivos internos. [CI Windows x64](https://github.com/Magayver89/MediaFlow/actions/runs/48686122403) · [Resultados estruturados](docs/evidence/p04-r3-workspace-fixes/resultados.json)
