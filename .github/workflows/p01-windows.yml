@@ -18,6 +18,25 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           persist-credentials: false
+      - name: Disponibilizar extrator ZIP para o Flutter
+        shell: bash
+        run: |
+          if command -v unzip >/dev/null 2>&1; then
+            exit 0
+          fi
+          test -x "$(cygpath -u "$WINDIR")/System32/tar.exe"
+          zip_tools="$(mktemp -d "$(cygpath -u "$RUNNER_TEMP")/mediaflow-zip.XXXXXX")"
+          cat >"$zip_tools/unzip" <<'SH'
+          #!/usr/bin/env bash
+          set -euo pipefail
+          if [[ $# -ne 5 || "$1" != -q || "$2" != -o || "$4" != -d ]]; then
+            echo 'Parâmetros de extração ZIP inesperados.' >&2
+            exit 2
+          fi
+          exec "$(cygpath -u "$WINDIR")/System32/tar.exe" -xf "$(cygpath -wa "$3")" -C "$(cygpath -wa "$5")"
+          SH
+          chmod +x "$zip_tools/unzip"
+          cygpath -wa "$zip_tools" >> "$GITHUB_PATH"
       - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
           channel: stable
