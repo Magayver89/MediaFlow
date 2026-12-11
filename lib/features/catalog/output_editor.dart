@@ -86,10 +86,12 @@ class _OutputEditorState extends State<OutputEditor> {
             });
           },
         ),
-        if (_format == 'original')
+        if (_format == 'original') ...[
           const Text(
             'Preserva os codecs disponibilizados pelo YouTube. O arquivo único mantém seus bytes e as faixas separadas são unificadas sem recodificação.',
           ),
+          const SizedBox(height: 14),
+        ],
         if (_format != 'mp3') ...[
           _choose('Qualidade', _quality, const {
             VideoQuality.original: 'Melhor disponível',

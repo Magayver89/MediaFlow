@@ -20,7 +20,7 @@ Aplicativo desktop Windows x64 em Flutter/Dart para download autorizado, convers
 
 **P04-R3 READY FOR ACCEPTANCE.** A candidata corrige os quatro apontamentos da homologação unificada. [Relatório da P04-R3](docs/evidence/p04-r3-workspace-fixes/REPORT.md) · [Medições de desempenho](docs/evidence/p04-r2-performance/REPORT.md)
 
-**P04-R4 BLOCKED.** A conferência interativa do protótipo local permanece pendente. [Evidências da P04-R4](docs/evidence/p04-r4-modern-workspace-native-download/REPORT.md)
+**P04-R4 BLOCKED.** O proprietário confirmou os fluxos do protótipo. A candidata com os ajustes finais aguarda o CI. [Evidências da P04-R4](docs/evidence/p04-r4-modern-workspace-native-download/REPORT.md)
 
 Em **Configurações → Desempenho e conversão**, o diagnóstico mostra GPUs e testa cada encoder com um clipe sintético. O modo Automático prefere remux quando possível. Quando é preciso recodificar, ele prioriza encoders de hardware que passaram no teste para o perfil e resolução. O perfil padrão é Equilibrado. [Desempenho da P04-R2](docs/evidence/p04-r2-performance/REPORT.md)
 

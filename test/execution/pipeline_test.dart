@@ -37,6 +37,7 @@ void main() {
   late ExecutionPipeline pipeline;
   late FixtureMediaRunner runner;
   late DownloadPlanner planner;
+  late int gpuInventoryCalls;
 
   setUp(() async {
     scratch = await Directory.systemTemp.createTemp('mediaflow-pipeline-test-');
@@ -47,6 +48,7 @@ void main() {
     library = SqliteCatalogRepository(database);
     repository = SqliteExecutionRepository(database);
     runner = FixtureMediaRunner();
+    gpuInventoryCalls = 0;
     final engineDirectory = await Directory(
       p.join(scratch.path, 'engines'),
     ).create();
@@ -65,16 +67,19 @@ void main() {
       p.join(scratch.path, 'execution.lock'),
       encoderDiagnostics: EncoderDiagnostics(
         runner,
-        inventory: (_) async => const [
-          (
-            vendor: '10de',
-            model: 'GPU de teste',
-            driver: 'fixture',
-            kind: 'Dedicada',
-            pciModel: null,
-            hardwareId: 'PCI:fixture',
-          ),
-        ],
+        inventory: (_) async {
+          gpuInventoryCalls++;
+          return const [
+            (
+              vendor: '10de',
+              model: 'GPU de teste',
+              driver: 'fixture',
+              kind: 'Dedicada',
+              pciModel: null,
+              hardwareId: 'PCI:fixture',
+            ),
+          ];
+        },
       ),
     );
     planner = DownloadPlanner(
@@ -281,8 +286,12 @@ void main() {
       );
       final result = await run([id], keep: false);
       expect(result.single.stage, ExecutionStage.failed);
-      final attempt = (await repository.tasks()).single.retryAttempt;
+      final failed = (await repository.tasks()).single;
+      final attempt = failed.retryAttempt;
       expect(attempt, isNotNull);
+      final video = File(p.join(failed.stagingPath!, 'origem.input'));
+      final audio = File(p.join(failed.stagingPath!, 'faixa.input'));
+      final bytes = [await video.readAsBytes(), await audio.readAsBytes()];
       final downloads = runner.requests
           .where((request) => request.arguments.contains('--format'))
           .length;
@@ -319,6 +328,9 @@ void main() {
       final entry = (await SqliteDownloadLibrary(database).entries()).single;
       expect(entry.streamCopy, isTrue);
       expect(entry.encoder, isNull);
+      expect(gpuInventoryCalls, 0);
+      expect(await video.readAsBytes(), bytes[0]);
+      expect(await audio.readAsBytes(), bytes[1]);
     },
   );
 

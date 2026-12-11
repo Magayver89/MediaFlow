@@ -19,6 +19,7 @@ import 'package:mediaflow/features/catalog/catalog_providers.dart';
 import 'package:mediaflow/domain/catalog/metadata.dart';
 import 'package:mediaflow/domain/catalog/youtube_link.dart';
 import 'package:mediaflow/domain/settings/appearance_preference.dart';
+import 'package:mediaflow/domain/persistence/job_repository.dart';
 import 'package:mediaflow/services/catalog/youtube_metadata_service.dart';
 import 'package:mediaflow/features/downloads/execution_controller.dart';
 import 'package:mediaflow/features/downloads/downloads_page.dart';
@@ -183,6 +184,17 @@ void registerP04NativeTests() {
       );
       await tap(format);
       await tap(find.text('Original — sem conversão').last);
+      final explanation = find.textContaining(
+        'Preserva os codecs disponibilizados',
+      );
+      final quality = find.widgetWithText(
+        DropdownButtonFormField<VideoQuality>,
+        'Qualidade',
+      );
+      expect(
+        tester.getTopLeft(quality).dy - tester.getBottomLeft(explanation).dy,
+        inInclusiveRange(12, 16),
+      );
       await capture(size, 'formato-original-escuro');
       await tester.tapAt(const Offset(2, 2));
       await tester.pumpAndSettle();

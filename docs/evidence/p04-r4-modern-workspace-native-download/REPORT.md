@@ -2,7 +2,7 @@
 
 **P04-R4 BLOCKED**
 
-O checkout foi atualizado para a referência oficial `3233abbef1670af640a284a1a7c7e3992d3b9b98`, preservando as capturas locais da P04-R3. Os três arquivos foram conferidos pelo conteúdo e pelos objetos Git. O navegador desta sessão recusou o protocolo `file://`. A conferência interativa local permanece pendente. [Contrato e referências](../../design/p04-r4/README.md)
+O checkout contém a referência oficial `3233abbef1670af640a284a1a7c7e3992d3b9b98`. Os três arquivos foram conferidos pelo conteúdo e pelos objetos Git. A sessão bloqueou a abertura de `file://`. O proprietário executou a conferência no navegador normal do Windows e confirmou todos os cenários solicitados. [Contrato e referências](../../design/p04-r4/README.md)
 
 ## Implementação
 
@@ -42,8 +42,22 @@ O ensaio adicional de vídeo VP9 legitimamente mudo passou. A matriz usou mídia
 
 As capturas Flutter em 1024 × 768, 1280 × 720 e 1920 × 1080 foram geradas em perfil isolado. A inspeção confirmou a ordem dos controles, a barra fixa de largura integral, as linhas compactas, a seleção parcial e o progresso em grupo recolhido. As medidas e a composição foram comparadas com o SVG versionado. A versão Flutter usa menus e diálogos Material 3 para detalhes, opções do grupo e conflitos. A barra inclui a ação de cancelamento quando a execução está ativa.
 
-As 34 capturas usam dados sintéticos, ficam na pasta local `capturas/` e têm hashes no manifesto.
+As 34 capturas usam dados sintéticos e foram publicadas em `capturas/` no commit `89b7cf77f21d75b96c80fcf659eead766d25d1b6`. A revisão conferiu todos os hashes com o manifesto e confirmou que os dois commits posteriores a `bcd65d1` alteraram apenas documentação, manifesto e imagens. O proprietário relatou a inspeção de seis capturas publicadas e considerou a composição próxima da referência.
+
+## Revisão visual final
+
+O proprietário confirmou expansão e recolhimento, seleção individual, coletiva e parcial, pesquisa, alteração de formato, temas, limpeza e início direto simulado no HTML. No Flutter, a integração Windows e os testes de widgets exercitam os controles correspondentes. O início do protótipo é simulado. O do Flutter usa a seleção autorizada e as verificações de conflito existentes.
+
+A janela de opções ganhou 14 px entre a explicação do modo Original e o campo Qualidade. Os contadores do grupo e da barra usam a flexão correspondente ao valor. Os testes incluem o espaçamento nas três resoluções e o texto singular e plural.
+
+A validação consultou a biblioteca SQLite em WebM e MKV. O arquivo com extensão correspondente e atestação íntegra ficou disponível. A ação de abrir foi bloqueada quando a extensão divergiu, o conteúdo mudou ou o arquivo foi substituído fisicamente. As mídias sintéticas WebM e MKV foram decodificadas com FFmpeg. A disponibilidade do reprodutor associado pelo Windows permanece parte da homologação manual.
+
+Na unificação do modo Original, o teste complementado conferiu a preservação das duas origens após falha e reprocessamento, zero novas transferências, zero chamadas ao inventário de GPUs e uso de `copy` para as faixas. As migrações 1 a 8 e o código de publicação NTFS são idênticos aos da base revisada.
+
+A regressão local dos ajustes passou com 139 testes Flutter, 15 nativos, 9 ensaios de publicação NTFS, 10 casos sintéticos de conversão e a validação do ICO. As dependências travadas, a formatação, a análise e o Release PE x64 também passaram. Foram inspecionadas novas capturas dos ajustes. O manifesto registra seis capturas locais representativas nas três resoluções.
 
 ## Pacote do GitHub Actions
 
 O workflow validou o commit `bcd65d1aabd256a8ccee4f63f251ba2323d48b29` e publicou `MediaFlow-Windows-x64-P04-R4`. O ZIP baixado foi comparado ao SHA-256 do GitHub. Os hashes, tamanhos e nomes dos 15 arquivos conferiram com o manifesto interno. A inspeção do cabeçalho de `MediaFlow.exe` confirmou PE x64. [CI Windows](https://github.com/Magayver89/MediaFlow/actions/runs/48695647821) · [Artefato](https://github.com/Magayver89/MediaFlow/actions/runs/48695647821/artifacts/16479366520) · [Manifesto SHA-256](SHA256.json)
+
+O CI da base revisada `89b7cf77f21d75b96c80fcf659eead766d25d1b6` também concluiu com sucesso. [CI da base revisada](https://github.com/Magayver89/MediaFlow/actions/runs/48697483385)

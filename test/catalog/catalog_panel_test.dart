@@ -168,12 +168,13 @@ ExecutionTask _task(
   int id, {
   ExecutionStage stage = ExecutionStage.waiting,
   bool reconcile = false,
+  String? playlist,
 }) => (
   id: id,
   title: 'Tarefa $id',
-  playlistId: null,
-  playlistTitle: null,
-  position: null,
+  playlistId: playlist,
+  playlistTitle: playlist,
+  position: playlist == null ? null : id,
   channel: null,
   durationMs: null,
   profile: 'MP4 · Original',
@@ -250,6 +251,47 @@ final class _ValidFile implements MediaValidation {
 }
 
 void main() {
+  testWidgets('flexiona os contadores por grupo e na barra inferior', (
+    tester,
+  ) async {
+    await _open(
+      tester,
+      _Service(),
+      tasks: [
+        _task(1, playlist: 'Singular'),
+        _task(2, playlist: 'Plural'),
+        _task(3, playlist: 'Plural'),
+        _task(4, playlist: 'Plural', stage: ExecutionStage.done),
+        _task(5, playlist: 'Plural', stage: ExecutionStage.done),
+        _task(6, playlist: 'Concluídas', stage: ExecutionStage.done),
+      ],
+    );
+    final singular = find.byKey(const ValueKey('workspace-group-Singular'));
+    await tester.tap(
+      find.descendant(of: singular, matching: find.byType(Checkbox)),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.text('1 vídeo · 1 selecionado · 0 concluídos · 1 pendente'),
+      findsOneWidget,
+    );
+    expect(find.text('1 selecionado'), findsOneWidget);
+    expect(
+      find.text('1 vídeo · 0 selecionados · 1 concluído · 0 pendentes'),
+      findsOneWidget,
+    );
+    final plural = find.byKey(const ValueKey('workspace-group-Plural'));
+    await tester.tap(
+      find.descendant(of: plural, matching: find.byType(Checkbox)),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.text('4 vídeos · 2 selecionados · 2 concluídos · 2 pendentes'),
+      findsOneWidget,
+    );
+    expect(find.text('3 selecionados'), findsOneWidget);
+  });
+
   testWidgets('escolhe a playlist de um link misto e cancela a consulta', (
     tester,
   ) async {

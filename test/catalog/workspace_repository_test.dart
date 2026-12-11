@@ -692,6 +692,77 @@ void main() {
     },
     skip: !Platform.isWindows,
   );
+
+  for (final extension in ['webm', 'mkv']) {
+    test(
+      'biblioteca reconhece $extension e bloqueia abertura após troca de identidade',
+      () async {
+        await catalog.saveMetadata(standalone);
+        final media = File(p.join(root.path, 'Mídia validada.$extension'));
+        await media.writeAsString(
+          'conteúdo sintético para verificar a guarda NTFS',
+        );
+        final stamp = (await observeArtifact(WindowsPath.parse(media.path)))!;
+        final database = MediaDatabase.open(file);
+        try {
+          database.connection.execute(
+            '''
+          INSERT INTO jobs(id,youtube_id,output_profile,output_format,quality,
+            destination,destination_key,status,created_at,updated_at)
+          VALUES (22,'aBcDeFg1234','original-fixture','original','original',
+            ?,?,'succeeded',1,1)
+          ''',
+            [root.path, WindowsPath.parse(root.path).identity],
+          );
+          database.connection.execute(
+            'INSERT INTO artifacts(id,job_id,path,bytes,height,created_at) VALUES (22,22,?,?,480,2)',
+            [media.path, stamp.bytes],
+          );
+          database.connection.execute(
+            "INSERT INTO artifact_attestations VALUES (22,?,?,3000,'vp9','opus',1)",
+            [stamp.physicalKey, stamp.sha256],
+          );
+        } finally {
+          database.close();
+        }
+        final entry = (await SqliteDownloadLibrary(file.path).entries()).single;
+        expect(
+          (entry.mode, entry.file.format, entry.videoCodec, entry.audioCodec),
+          ('original', extension, 'vp9', 'opus'),
+        );
+        expect(
+          await inspectLibraryFile(entry.file),
+          LibraryFileState.available,
+        );
+        final mismatch = (
+          path: media.path,
+          format: extension == 'mkv' ? 'webm' : 'mkv',
+          bytes: stamp.bytes,
+          physicalKey: stamp.physicalKey,
+          sha256: stamp.sha256,
+          superseded: false,
+        );
+        expect(
+          await inspectLibraryFile(mismatch, open: true),
+          LibraryFileState.unknown,
+        );
+        await media.writeAsString('conteúdo adulterado após a publicação');
+        expect(
+          await inspectLibraryFile(entry.file, open: true),
+          LibraryFileState.changed,
+        );
+        await media.rename(p.join(root.path, 'Mídia anterior.$extension'));
+        await media.writeAsString(
+          'conteúdo sintético para verificar a guarda NTFS',
+        );
+        expect(
+          await inspectLibraryFile(entry.file, open: true),
+          LibraryFileState.replaced,
+        );
+      },
+      skip: !Platform.isWindows,
+    );
+  }
 }
 
 final class _Validator implements MediaValidation {

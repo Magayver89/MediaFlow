@@ -858,8 +858,12 @@ class _CatalogPanelState extends ConsumerState<CatalogPanel> {
           id: id,
           title: title,
           expanded: expanded,
-          summary:
-              '${entries.length} vídeos · $marked selecionados · $done concluídos · ${entries.length - done} pendentes',
+          summary: [
+            _count(entries.length, 'vídeo'),
+            _count(marked, 'selecionado'),
+            _count(done, 'concluído'),
+            _count(entries.length - done, 'pendente'),
+          ].join(' · '),
           value: marked == 0
               ? false
               : marked == eligible
@@ -1110,7 +1114,7 @@ class _CatalogPanelState extends ConsumerState<CatalogPanel> {
                       spacing: 8,
                       children: [
                         Text(
-                          '$selectedCount selecionados',
+                          _count(selectedCount, 'selecionado'),
                           style: theme.textTheme.labelLarge,
                         ),
                         Wrap(
@@ -1649,6 +1653,9 @@ Widget _workspaceAction(String label, VoidCallback? action) => Builder(
 );
 
 String? _nonempty(String value) => value.isEmpty ? null : value;
+
+String _count(int value, String singular) =>
+    '$value $singular${value == 1 ? '' : 's'}';
 
 String _duration(int milliseconds) {
   final seconds = milliseconds ~/ 1000;
