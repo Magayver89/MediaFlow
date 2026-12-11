@@ -62,3 +62,7 @@ A execução da P04 é sequencial e autoriza todos os planos elegíveis da sele�
 O staging de uma publicação concluída pode ser removido por handle quando sua identidade estiver comprovada e o Windows confirmar que está vazio. A manutenção conserva diretórios sem prova. A sincronização da biblioteca inativa somente registros com ausência confirmada no volume atestado e com propriedade do caminho revalidada. Tentativas e atestações permanecem no histórico.
 
 Na P05, os downloads simultâneos serão configuráveis de 1 a 5, com padrão de 1. Conversões terão configuração independente, inicialmente 1. A quantidade de vagas não limita o tamanho da fila. Cada vaga liberada inicia o próximo item autorizado elegível, independentemente da conclusão dos demais itens.
+
+## R15 — Evolução de interface P05
+
+Preservar a composição P04-R4 aprovada. A ação principal alterna Iniciar download (N), Pausar e Continuar fila, com estados de transição quando necessário; Parar é ação independente. A pausa bloqueia novos despachos e preserva pendências; transferências retomáveis somente quando verificadas, e processamento/publicação aguardam ponto seguro. O progresso da playlist é a quantidade de IDs autorizados concluídos com sucesso dividida pelo total autorizado congelado daquele lote/grupo. Exibir número percentual e barra no cabeçalho inclusive recolhido; falhas não contam como sucesso. Preservar progresso individual. [Contrato visual P05](docs/design/p05/README.md).

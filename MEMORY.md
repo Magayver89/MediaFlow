@@ -109,3 +109,7 @@
 - A migração 9 registra autorizações, invalidação por ausência confirmada e identidade de staging. A manutenção conserva pastas antigas sem identidade registrada. [ADR 0012](docs/decisions/0012-p04-r4-queue-and-media-maintenance.md)
 - No Windows Server 2022, o acesso de exclusão é solicitado após a publicação, com reabertura e reconfirmação de identidade sob os ancestrais protegidos. O CI instala a mesma versão Flutter usando o extrator do Windows quando o runner não dispõe de unzip.
 - **P04-R4 READY FOR ACCEPTANCE.** O CI compilou `7033ee842863c5ca933eafac9bfcdc9fe29985a6`. O ZIP e os 15 arquivos conferiram com os manifestos. A homologação manual permanece pendente. [CI](https://github.com/Magayver89/MediaFlow/actions/runs/48829999127) · [Relatório](docs/evidence/p04-r4-final-corrections/REPORT.md)
+
+## 11/12/2026 — Aceite P04 e autorização P05
+- Proprietário aprovou formalmente a P04-R4 final (sete cenários) e autorizou iniciar P05. Candidata `7033ee8`, base documental `5aff6af`. [Aceite](docs/evidence/p04-r4-final-corrections/ACCEPTANCE.md).
+- P05: preservar layout; botão único Iniciar/Pausar/Continuar, Parar independente; percentual por playlist = sucessos/total autorizado congelado, destaque numérico mesmo recolhida; preservar barras individuais. [Contrato](docs/design/p05/README.md). Referência HTML/SVG publicada; validação interativa pendente. Em futuros ajustes visuais, aprovar protótipo e publicar referência no início da fase.

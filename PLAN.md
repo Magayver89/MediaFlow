@@ -55,3 +55,7 @@ A migração 9 acrescenta lotes autorizados ordenados, atestações de staging e
 O executor consome a tentativa de um vídeo com HTTP 429 e segue para o próximo ID do lote. Autenticação, verificação humana e os demais bloqueios globais preservam os IDs pendentes para retomada explícita.
 
 Na P05, prever de 1 a 5 vagas para downloads, com padrão de 1, e um controle independente de conversões, inicialmente uma. A capacidade limita a execução simultânea, e todos os itens elegíveis autorizados permanecem na fila. Com 50 itens e cinco vagas, cinco baixam e 45 aguardam. Cada conclusão libera uma vaga para o próximo, sem esperar o grupo inteiro.
+
+## P05 — Transição autorizada
+
+P04-R4 aprovada formalmente em 11/12/2026. P05 autorizada. Antes de implementar, abrir e comparar [referências visuais P05](docs/design/p05/README.md) com a candidata homologada. Preservar migrações 1–9; introduzir mudanças versionadas, recuperação sob exclusividade, limites independentes, máquina de estados durável e legendas opcionais. P06 permanece bloqueada até aceite formal da P05.

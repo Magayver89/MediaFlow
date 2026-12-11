@@ -81,15 +81,17 @@ A homologação da P04-R2 identificou quatro correções e ficou pendente. [Rela
 - [x] Consolidação P04-R4-C02. Remover staging vazio com identidade comprovada.
 - [x] Consolidação P04-R4-C03. Sincronizar a biblioteca e liberar novas reservas após ausência confirmada.
 - [x] Validar o pacote integrado MediaFlow-Windows-x64-P04-R4-Final. [CI Windows](https://github.com/Magayver89/MediaFlow/actions/runs/48829999127) · [Artefato](https://github.com/Magayver89/MediaFlow/actions/runs/48829999127/artifacts/16546573784)
-- [ ] Homologação manual da candidata consolidada. [Roteiro](docs/evidence/p04-r4-final-corrections/ACCEPTANCE.md)
+- [x] Homologação manual da candidata consolidada. [Roteiro](docs/evidence/p04-r4-final-corrections/ACCEPTANCE.md)
 
-**P04-R4 READY FOR ACCEPTANCE.** A P05 aguarda homologação formal da candidata consolidada.
+**P04-R4 APPROVED. P05 AUTHORIZED (11/12/2026).**
 
+- [x] P05-T00 Publicar referência visual de evolução [P05](docs/design/p05/README.md). Homologação interativa do novo protótipo e comparação Flutter ainda pendentes.
 - [ ] P05-T01 Legendas oficiais/automáticas, idioma, SRT/VTT, faixa MP4, download posterior.
   - Persistir legendas independentemente da existência de MP4 ou MP3.
 - [ ] P05-T02 Fila, limites configuráveis, progresso, pausa/cancelamento/retomada/retry.
   - Configurar de 1 a 5 downloads simultâneos, com padrão de 1, e conversões independentes, inicialmente 1.
   - Preservar toda a seleção elegível autorizada e iniciar o próximo item a cada vaga liberada. Com 50 itens e cinco vagas, manter cinco baixando e 45 aguardando.
+  - Botão dinâmico Iniciar/Pausar/Continuar fila e botão independente Parar. Progresso da playlist por sucessos/total autorizado congelado, percentual numérico e barras individuais intactas.
   - Assumir propriedade exclusiva da fila antes da recuperação e reconciliar os registros do banco com os arquivos físicos.
   - Aplicar alterações de esquema por migrações adicionais versionadas, preservando os dados e a migração inicial.
 - [ ] P05-T03 Histórico avançado e recuperação após fechamento. A biblioteca básica e a abertura verificada de arquivos e pastas fazem parte da P04-R2.
