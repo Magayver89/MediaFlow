@@ -5,6 +5,7 @@
 - Área de trabalho com navegação compacta, playlists recolhíveis, seleção coletiva e barra fixa.
 - Preferências por playlist no SQLite e modo Original com extensão reservada, preservação de bytes ou unificação por cópia de streams.
 - Biblioteca com filtros de extensão e modo de saída. A migração 8 preserva os vínculos e reservas existentes. [Evidências da P04-R4](docs/evidence/p04-r4-modern-workspace-native-download/REPORT.md)
+- Candidata técnica Windows x64 publicada no GitHub Actions. O ZIP e os 15 arquivos internos foram conferidos. [MediaFlow-Windows-x64-P04-R4](https://github.com/Magayver89/MediaFlow/actions/runs/48695647821/artifacts/16479366520)
 
 ## [Unreleased]
 - P04-R3 corrige seleção individual e coletiva de rascunhos e tarefas registradas e alinha a barra de ações.

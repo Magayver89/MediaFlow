@@ -70,7 +70,8 @@ A homologação da P04-R2 identificou quatro correções e ficou pendente. [Rela
 - [x] P04-R4-01 Implementar área de trabalho compacta e barra fixa com as ações principais.
 - [x] P04-R4-02 Agrupar pelo ID persistido e aplicar preferências da playlist e seleção coletiva.
 - [x] P04-R4-03 Planejar extensão, preservar bytes ou unificar por cópia de streams e registrar a publicação no SQLite.
-- [ ] P04-R4 Conferir o protótipo HTML interativo no navegador local e completar a validação de entrega.
+- [x] P04-R4 Validar o CI Windows x64 e conferir o ZIP e os 15 arquivos do pacote publicado.
+- [ ] P04-R4 Conferir o protótipo HTML interativo no navegador local.
 - [ ] P04-R4 Homologação formal pelo proprietário.
 
 **P04-R4 BLOCKED.** A P05 aguarda homologação formal. [Evidências da P04-R4](docs/evidence/p04-r4-modern-workspace-native-download/REPORT.md)

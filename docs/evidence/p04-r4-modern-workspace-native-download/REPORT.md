@@ -42,4 +42,8 @@ O ensaio adicional de vídeo VP9 legitimamente mudo passou. A matriz usou mídia
 
 As capturas Flutter em 1024 × 768, 1280 × 720 e 1920 × 1080 foram geradas em perfil isolado. A inspeção confirmou a ordem dos controles, a barra fixa de largura integral, as linhas compactas, a seleção parcial e o progresso em grupo recolhido. As medidas e a composição foram comparadas com o SVG versionado. A versão Flutter usa menus e diálogos Material 3 para detalhes, opções do grupo e conflitos. A barra inclui a ação de cancelamento quando a execução está ativa.
 
-As capturas usam dados sintéticos, ficam na pasta local `capturas/` e têm hashes no manifesto. A publicação do pacote é responsabilidade do workflow Windows. [Manifesto SHA-256](SHA256.json)
+As 34 capturas usam dados sintéticos, ficam na pasta local `capturas/` e têm hashes no manifesto.
+
+## Pacote do GitHub Actions
+
+O workflow validou o commit `bcd65d1aabd256a8ccee4f63f251ba2323d48b29` e publicou `MediaFlow-Windows-x64-P04-R4`. O ZIP baixado foi comparado ao SHA-256 do GitHub. Os hashes, tamanhos e nomes dos 15 arquivos conferiram com o manifesto interno. A inspeção do cabeçalho de `MediaFlow.exe` confirmou PE x64. [CI Windows](https://github.com/Magayver89/MediaFlow/actions/runs/48695647821) · [Artefato](https://github.com/Magayver89/MediaFlow/actions/runs/48695647821/artifacts/16479366520) · [Manifesto SHA-256](SHA256.json)
