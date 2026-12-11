@@ -294,9 +294,14 @@ void main() {
         ),
       );
       final newJob = added.jobs[draft.id]!;
-      await workspace.remove(authorized: {newJob});
+      expect(await workspace.remove(authorized: {newJob}), (
+        removed: 50,
+        protected: 1,
+      ));
       expect((await workspace.load()).rows.single.jobId, newJob);
-      expect((await workspace.load()).hiddenJobs, {1});
+      expect((await workspace.load()).hiddenJobs, {
+        for (var id = 1; id <= 50; id++) id,
+      });
       final applied = MediaDatabase.open(file);
       expect(applied.versions.schemaVersion, 7);
       expect(
@@ -352,6 +357,172 @@ void main() {
       expect((await library.entries()).single.title, 'Registrado 0');
       expect((await library.attempts(1)).single.encoder, 'h264_qsv');
     },
+  );
+
+  test(
+    'limpa 49 pendentes e reexpõe exatamente o plano existente na reconsulta',
+    () async {
+      final metadata = CatalogResult([
+        for (var i = 1; i <= 49; i++)
+          (
+            position: i,
+            video: VideoMetadata(
+              id: 'fila${i.toString().padLeft(7, '0')}',
+              title: 'Clipe $i',
+            ),
+          ),
+      ]);
+      final input = PlanningRequest(
+        catalog: await catalog.saveMetadata(metadata),
+        destination: WindowsPath.parse(r'C:\Raiz'),
+        global: OutputOptions(),
+        selected: {for (var i = 1; i <= 49; i++) i},
+      );
+      expect(
+        (await planner.confirm(input, await planner.preview(input))).added,
+        49,
+      );
+      final before = await catalog.queued();
+      Iterable<Object> plans(List<QueuedPlan> records) =>
+          records.map((plan) => (plan.id, plan.plannedFile?.value, plan.title));
+      expect((await workspace.remove()), (removed: 49, protected: 0));
+      expect((await workspace.load()).rows, isEmpty);
+      expect(
+        (await workspace.load()).hiddenJobs,
+        before.map((job) => job.id).toSet(),
+      );
+      expect(plans(await catalog.queued()), plans(before));
+
+      final video = metadata.items.first.video;
+      expect(await append(CatalogResult([(position: 1, video: video)])), 1);
+      final reopened = await SqliteWorkspaceRepository(file.path).load();
+      final row = reopened.rows.single;
+      expect(row.jobId, before.first.id);
+      expect(row.selected, isFalse);
+      expect(reopened.hiddenJobs, before.skip(1).map((job) => job.id).toSet());
+      expect(reopened.requests(defaultDestination: r'C:\Raiz'), isEmpty);
+      expect(
+        (await SqliteExecutionRepository(file.path).tasks()).first.runnable,
+        isTrue,
+      );
+      expect(plans(await catalog.queued()), plans(before));
+    },
+  );
+
+  test(
+    'limpeza mista protege lote autorizado, execução e publicação incerta',
+    () async {
+      await append(standalone);
+      final draft = (await workspace.load()).rows.single;
+      final registered = await planner.confirmBatch(
+        await planner.previewBatch(
+          (await workspace.load()).requests(defaultDestination: r'C:\Raiz'),
+        ),
+      );
+      final authorized = registered.jobs[draft.id]!;
+      await append(playlist('PL-limpeza', 'Playlist diferente'));
+      final stored = MediaDatabase.open(file);
+      final db = stored.connection;
+      for (final (id, status) in [
+        (2, 'downloading'),
+        (3, 'interrupted'),
+        (4, 'succeeded'),
+        (5, 'failed'),
+      ]) {
+        db.execute(
+          '''
+        INSERT INTO jobs(id,youtube_id,output_profile,output_format,quality,destination,
+          destination_key,status,created_at,updated_at)
+        VALUES (?,?,'original','mp4','original',?,?,?,1,1)
+      ''',
+          [
+            id,
+            standalone.items.single.video.id,
+            'C:\\Area$id',
+            'c:\\area$id',
+            status,
+          ],
+        );
+      }
+      db.execute("INSERT INTO job_attempts VALUES (20,3,1,'interrupted',1,2)");
+      db.execute(
+        "INSERT INTO execution_runs(attempt_id,stage,intent,updated_at) VALUES (20,'blocked','{}',2)",
+      );
+      final published = File(p.join(root.path, 'publicado.mp4'));
+      await published.writeAsString('arquivo sintético preservado');
+      db.execute(
+        'INSERT INTO artifacts(job_id,path,bytes,height,created_at) VALUES (4,?,?,480,2)',
+        [published.path, await published.length()],
+      );
+      stored.close();
+
+      expect(await workspace.remove(authorized: {authorized}), (
+        removed: 3,
+        protected: 3,
+      ));
+      final snapshot = await workspace.load();
+      expect(snapshot.rows.single.jobId, authorized);
+      expect(snapshot.hiddenJobs, {4, 5});
+      expect(
+        (await SqliteExecutionRepository(file.path).tasks()),
+        hasLength(5),
+      );
+      expect(
+        (await SqliteDownloadLibrary(file.path).entries()).single.jobId,
+        4,
+      );
+      expect(await published.readAsString(), 'arquivo sintético preservado');
+    },
+  );
+
+  test(
+    'substituição só é registrada para a observação explícita e atual',
+    () async {
+      await append(standalone);
+      final path = File(p.join(root.path, 'Vídeo individual.mp4'));
+      await path.writeAsString('alvo original');
+      final realPlanner = DownloadPlanner(
+        catalog,
+        const WindowsPlanningPaths(),
+        const _Validator(),
+      );
+      final row = (await workspace.load()).rows.single;
+      const replace = (choice: ConflictChoice.replace, name: null);
+      await workspace.edit(
+        row.id,
+        output: null,
+        destination: null,
+        decision: replace,
+        reuse: false,
+      );
+      final snapshot = await workspace.load();
+      final initial = await realPlanner.previewBatch(
+        snapshot.requests(defaultDestination: root.path),
+        observeReplacements: true,
+      );
+      final conflict = initial.single.plans.single;
+      expect(conflict.state, PlanState.conflict);
+      expect(conflict.replacementStamp, isNotNull);
+      expect((await realPlanner.confirmBatch(initial)).jobs, isEmpty);
+
+      final requests = snapshot.requests(
+        defaultDestination: root.path,
+        replacements: {
+          row.id: (
+            file: conflict.file!.identity,
+            fileKey: conflict.fileKey!,
+            stamp: conflict.replacementStamp!,
+          ),
+        },
+      );
+      final reviewed = await realPlanner.previewBatch(requests);
+      expect(registrable(reviewed.single.plans.single.state), isTrue);
+      await path.writeAsString('alvo modificado');
+      expect((await realPlanner.confirmBatch(reviewed)).jobs, isEmpty);
+      expect(await path.readAsString(), 'alvo modificado');
+      expect(await catalog.queued(), isEmpty);
+    },
+    skip: !Platform.isWindows,
   );
 
   test('limpar e reconsultar conserva duplicidade histórica', () async {

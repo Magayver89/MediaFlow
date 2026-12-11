@@ -134,24 +134,9 @@ void registerP03NativeTests() {
         await tester.pumpAndSettle();
       }
 
-      Future<void> openPreview() async {
-        final review = find.text('Iniciar download');
-        await tester.ensureVisible(review);
-        await tester.tap(review);
-        final title = find.text('Prévia dos arquivos');
-        for (
-          var attempt = 0;
-          attempt < 100 && title.evaluate().isEmpty;
-          attempt++
-        ) {
-          await tester.pump(const Duration(milliseconds: 50));
-        }
-        expect(title, findsOneWidget);
-        await tester.pump(const Duration(milliseconds: 350));
-      }
-
       Future<void> capture(String file) async {
         final path =
+            Platform.environment['MEDIAFLOW_P04R3_SCREENSHOTS'] ??
             Platform.environment['MEDIAFLOW_P04R2_SCREENSHOTS'] ??
             Platform.environment['MEDIAFLOW_P03_SCREENSHOTS'];
         if (path == null) return;
@@ -186,7 +171,6 @@ void registerP03NativeTests() {
       await tap(find.text('Playlist completa'));
       expect(fixture.requests, [QueryKind.playlist]);
 
-      await tap(find.byTooltip('Controles de seleção'));
       await tap(find.text('Marcar todos'));
       expect(find.textContaining('2 selecionados'), findsOneWidget);
       await enter('Pesquisar por título ou canal', 'Canal Beta');
@@ -223,33 +207,42 @@ void registerP03NativeTests() {
       await enter('Pasta de destino', destination.path);
       await tap(find.text('Salvar destino'));
 
-      await openPreview();
-      Finder previewText(String value) => find.descendant(
-        of: find.byType(AlertDialog),
-        matching: find.textContaining(value),
+      final start = find.byKey(const ValueKey('workspace-start'));
+      await tap(start);
+      expect(find.text('Conflitos na seleção'), findsOneWidget);
+      expect(
+        find.textContaining('Já existe um arquivo com este nome'),
+        findsWidgets,
       );
-      expect(previewText('Conflito de nome'), findsOneWidget);
-      expect(previewText('Vídeo de teste B.mp3'), findsOneWidget);
+      expect(execution.runs, isEmpty);
       await tap(find.text('Voltar e ajustar'));
-
-      final first = find.widgetWithText(Card, '1. Vídeo de teste A');
-      await tap(
-        find.descendant(of: first, matching: find.text('Tratar conflito')),
+      final firstItem = find.widgetWithText(
+        CheckboxListTile,
+        '1. Vídeo de teste A',
       );
+      await tap(firstItem);
+      expect(find.text('Iniciar download (1)'), findsOneWidget);
+      await tap(start);
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(execution.runs, hasLength(1));
+      expect(execution.runs.single, hasLength(1));
+
+      await tap(firstItem);
+      await tap(start);
+      expect(find.text('Conflitos na seleção'), findsOneWidget);
+      await tap(find.text('Resolver'));
+      expect(find.text('Decisão de conflito'), findsOneWidget);
+      expect(find.text('Substituir'), findsOneWidget);
       final alternative = find.widgetWithText(
         TextFormField,
         'Nome alternativo sem a extensão',
       );
       await tester.enterText(alternative, 'A alternativo');
       await tap(find.text('Renomear'));
-      await openPreview();
-      expect(previewText('A alternativo.mp4'), findsOneWidget);
-      expect(previewText('Vídeo de teste B.mp3'), findsOneWidget);
-      expect(previewText(destination.path), findsWidgets);
-      expect(execution.runs, isEmpty);
-      await tap(find.text('Confirmar e iniciar'));
-      expect(find.textContaining('2 adicionados'), findsOneWidget);
-      expect(execution.runs, hasLength(1));
+      await tap(find.text('Iniciar itens elegíveis'));
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(find.textContaining('1 adicionados'), findsOneWidget);
+      expect(execution.runs, hasLength(2));
 
       Future<void> checkWorkspace() async {
         expect(find.text('1. Vídeo de teste A'), findsOneWidget);
@@ -265,17 +258,28 @@ void registerP03NativeTests() {
       await tester.pumpAndSettle();
       await mount();
       await checkWorkspace();
-      expect(execution.runs, hasLength(1));
+      expect(execution.runs, hasLength(2));
       final db = MediaDatabase.open(database);
       try {
         final rows = db.connection.select(
           'SELECT j.id, j.status, j.output_format, p.conflict, p.options '
-          'FROM jobs j JOIN planned_jobs p ON p.job_id=j.id ORDER BY j.id',
+          'FROM jobs j JOIN planned_jobs p ON p.job_id=j.id ORDER BY j.position',
         );
-        expect(execution.runs.single, rows.map((row) => row['id']));
+        expect(execution.runs, [
+          [rows.last['id']],
+          [rows.first['id']],
+        ]);
         expect(rows.map((row) => row['status']), ['queued', 'queued']);
         expect(rows.map((row) => row['output_format']), ['mp4', 'mp3']);
         expect(rows.map((row) => row['conflict']), ['rename', 'none']);
+        final outputPaths = [
+          for (final row in rows)
+            (jsonDecode(row['options'] as String) as Map)['file'] as String,
+        ];
+        expect(outputPaths, [
+          p.join(destination.path, 'Playlist de teste', 'A alternativo.mp4'),
+          p.join(destination.path, 'Playlist de teste', 'Vídeo de teste B.mp3'),
+        ]);
         expect(
           (jsonDecode(rows.first['options'] as String) as Map)['quality'],
           'medium',

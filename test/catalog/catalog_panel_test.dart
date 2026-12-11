@@ -3,7 +3,14 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mediaflow/core/windows_path.dart';
 import 'package:mediaflow/domain/catalog/catalog_repository.dart';
+import 'package:mediaflow/domain/catalog/artifact_validation.dart';
+import 'package:mediaflow/domain/execution/execution.dart';
+import 'package:mediaflow/services/catalog/download_planner.dart';
+import 'package:mediaflow/services/catalog/local_media_validation.dart';
+import 'package:mediaflow/services/catalog/windows_planning_paths.dart';
+import 'package:mediaflow/services/execution/execution_pipeline.dart';
 import 'package:mediaflow/domain/catalog/metadata.dart';
 import 'package:mediaflow/domain/catalog/planning.dart';
 import 'package:mediaflow/domain/catalog/youtube_link.dart';
@@ -34,11 +41,14 @@ final class _Service implements MetadataService {
 }
 
 final class _Repository implements CatalogRepository {
+  _Repository({this.history = const [], this.active = const []});
+  final List<PlannedHistory> history;
+  final List<ActiveReservation> active;
   @override
   Future<CatalogResult> saveMetadata(CatalogResult result) async => result;
   @override
-  Future<PlanningRecords> planningRecords(Set<String> ids) =>
-      throw UnimplementedError();
+  Future<PlanningRecords> planningRecords(Set<String> ids) async =>
+      (history: history, active: active, folders: <FolderReservation>[]);
   @override
   Future<List<QueuedPlan>> queued() async => [];
   @override
@@ -50,13 +60,15 @@ final class _Repository implements CatalogRepository {
 
 final class _Workspace implements WorkspaceRepository {
   final rows = <WorkspaceRow>[];
+  final hiddenJobs = <int>{};
+  final registeredJobs = <int>{};
 
   @override
   Future<WorkspaceSnapshot> load() async => WorkspaceSnapshot(
     (destination: '', output: OutputOptions(), keepOriginal: false),
     rows.toList(),
     {},
-    {},
+    hiddenJobs.toSet(),
   );
 
   @override
@@ -100,23 +112,135 @@ final class _Workspace implements WorkspaceRepository {
   }
 
   @override
+  Future<WorkspaceRemoval> remove({
+    int? rowId,
+    int? jobId,
+    Set<int> authorized = const {},
+  }) async {
+    final hidden = registeredJobs.difference(authorized);
+    final removed = rows.length + hidden.difference(hiddenJobs).length;
+    rows.clear();
+    hiddenJobs.addAll(hidden);
+    return (removed: removed, protected: authorized.length);
+  }
+
+  @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-Future<void> _open(WidgetTester tester, _Service service) async {
+Future<void> _open(
+  WidgetTester tester,
+  _Service service, {
+  _Workspace? workspace,
+  List<ExecutionTask> tasks = const [],
+  _Repository? repository,
+  ExecutionService? execution,
+  bool destinationConfigured = true,
+}) async {
+  final catalog = repository ?? _Repository();
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
         metadataServiceProvider.overrideWithValue(service),
-        catalogRepositoryProvider.overrideWithValue(_Repository()),
-        workspaceRepositoryProvider.overrideWithValue(_Workspace()),
-        executionTasksProvider.overrideWith((ref) async => []),
-        defaultCatalogDestinationProvider.overrideWith((ref) async => null),
+        catalogRepositoryProvider.overrideWithValue(catalog),
+        workspaceRepositoryProvider.overrideWithValue(
+          workspace ?? _Workspace(),
+        ),
+        executionTasksProvider.overrideWith((ref) async => tasks),
+        defaultCatalogDestinationProvider.overrideWith(
+          (ref) async =>
+              destinationConfigured ? WindowsPath.parse(r'C:\Validação') : null,
+        ),
+        downloadPlannerProvider.overrideWithValue(
+          DownloadPlanner(catalog, const _Paths(), const _ValidFile()),
+        ),
+        if (execution != null)
+          executionServiceProvider.overrideWithValue(execution),
       ],
       child: const MaterialApp(home: Scaffold(body: CatalogPanel())),
     ),
   );
   await tester.pumpAndSettle();
+}
+
+ExecutionTask _task(
+  int id, {
+  ExecutionStage stage = ExecutionStage.waiting,
+  bool reconcile = false,
+}) => (
+  id: id,
+  title: 'Tarefa $id',
+  profile: 'MP4 · Original',
+  stage: stage,
+  plannedPath: null,
+  publishedPath: null,
+  stagingPath: null,
+  height: null,
+  bitrate: null,
+  issue: null,
+  detail: null,
+  warnings: const [],
+  runnable: stage == ExecutionStage.waiting,
+  subtitlesPending: false,
+  retryAttempt: null,
+  encoder: null,
+  device: null,
+  requiresReconciliation: reconcile,
+);
+
+const _startKey = ValueKey('workspace-start');
+Finder _checkbox(String title) => find.widgetWithText(CheckboxListTile, title);
+
+final class _Execution implements ExecutionService {
+  final batches = <List<int>>[];
+  @override
+  Future<List<ExecutionResult>> run(
+    List<int> jobs,
+    ProcessCancellation cancellation, {
+    required bool keepOriginal,
+    required void Function(ExecutionProgress) onProgress,
+    required void Function() onChange,
+    int? retryAttempt,
+  }) async {
+    batches.add(jobs.toList());
+    return const [(stage: ExecutionStage.done, issue: null)];
+  }
+}
+
+final class _Paths implements PlanningPaths {
+  const _Paths();
+  @override
+  Future<(WindowsPath, String)> directory(
+    WindowsPath root,
+    String? folder,
+  ) async => (root, root.identity);
+
+  @override
+  Future<PlannedPath> file(
+    WindowsPath root,
+    String? folder,
+    String stem,
+    String extension, {
+    bool explicit = false,
+  }) async {
+    final target = WindowsPath.parse('${root.value}\\$stem.$extension');
+    return (
+      directory: root,
+      file: target,
+      directoryKey: root.identity,
+      fileKey: target.identity,
+      physicalFileKey: null,
+      fileExists: false,
+      adjusted: false,
+    );
+  }
+}
+
+final class _ValidFile implements MediaValidation {
+  const _ValidFile();
+  @override
+  Future<ArtifactValidity> verify(PlannedHistory history) async =>
+      ArtifactValidity.valid;
 }
 
 void main() {
@@ -141,6 +265,43 @@ void main() {
     await tester.tap(find.byTooltip('Cancelar consulta'));
     await tester.pumpAndSettle();
     expect(find.text('Consulta cancelada.'), findsOneWidget);
+  });
+
+  testWidgets('limpar zera a seleção e restaura os campos de link e pesquisa', (
+    tester,
+  ) async {
+    final work = _Workspace()..registeredJobs.add(1);
+    await work.append(
+      const CatalogResult([
+        (
+          position: 1,
+          video: VideoMetadata(id: 'aBcDeFg1234', title: 'Rascunho'),
+        ),
+      ]),
+    );
+    await _open(tester, _Service(), workspace: work, tasks: [_task(1)]);
+    await tester.tap(find.text('Marcar todos'));
+    await tester.pumpAndSettle();
+    final link = find.widgetWithText(TextField, 'Link do YouTube');
+    final search = find.widgetWithText(
+      TextField,
+      'Pesquisar por título ou canal',
+    );
+    await tester.enterText(link, 'https://youtu.be/aBcDeFg1234');
+    await tester.enterText(search, 'Tarefa');
+    await tester.tap(find.text('Limpar lista'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Limpar lista'));
+    await tester.pumpAndSettle();
+    expect(tester.widget<TextField>(link).controller?.text, isEmpty);
+    expect(tester.widget<TextField>(search).controller?.text, isEmpty);
+    expect(find.text('A lista de trabalho está vazia.'), findsOneWidget);
+    expect(
+      find.textContaining('2 removidos da lista · 0 protegidos'),
+      findsOneWidget,
+    );
+    expect(find.text('Iniciar download (0)'), findsOneWidget);
+    expect(find.byType(CheckboxListTile), findsNothing);
   });
 
   testWidgets(
@@ -187,8 +348,6 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Controles de seleção'));
-      await tester.pumpAndSettle();
       await tester.tap(find.text('Marcar todos'));
       await tester.pumpAndSettle();
       expect(find.textContaining('2 selecionados'), findsOneWidget);
@@ -207,6 +366,252 @@ void main() {
         find.byType(CheckboxListTile),
       );
       expect(item.onChanged, isNull);
+    },
+  );
+  testWidgets(
+    'seleciona tarefas registradas elegíveis e ignora as protegidas',
+    (tester) async {
+      await _open(
+        tester,
+        _Service(),
+        tasks: [
+          _task(1),
+          _task(2),
+          _task(3, reconcile: true),
+          _task(4, stage: ExecutionStage.done),
+          _task(5, stage: ExecutionStage.blocked),
+          _task(6, stage: ExecutionStage.downloading),
+        ],
+      );
+      await tester.tap(find.text('Marcar todos'));
+      await tester.pumpAndSettle();
+      expect(find.text('Iniciar download (2)'), findsOneWidget);
+      expect(
+        tester.widget<CheckboxListTile>(_checkbox('Tarefa 1')).value,
+        isTrue,
+      );
+      expect(
+        tester.widget<CheckboxListTile>(_checkbox('Tarefa 2')).value,
+        isTrue,
+      );
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Pesquisar por título ou canal'),
+        'Tarefa 3',
+      );
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<CheckboxListTile>(_checkbox('Tarefa 3')).onChanged,
+        isNull,
+      );
+      await tester.tap(find.text('Selecionar somente novos'));
+      await tester.pumpAndSettle();
+      expect(find.text('Iniciar download (0)'), findsOneWidget);
+      await tester.tap(find.text('Inverter seleção'));
+      await tester.pumpAndSettle();
+      expect(find.text('Iniciar download (2)'), findsOneWidget);
+      await tester.tap(find.text('Desmarcar todos'));
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<FilledButton>(find.byKey(_startKey)).onPressed,
+        isNull,
+      );
+    },
+  );
+
+  testWidgets(
+    'lista mista mantém seleção filtrada e inicia só a tarefa marcada com clique duplo',
+    (tester) async {
+      final work = _Workspace();
+      await work.append(
+        const CatalogResult([
+          (
+            position: 1,
+            video: VideoMetadata(id: 'aBcDeFg1234', title: 'Rascunho'),
+          ),
+        ]),
+      );
+      final execution = _Execution();
+      await _open(
+        tester,
+        _Service(),
+        workspace: work,
+        tasks: [_task(1), _task(2)],
+        execution: execution,
+      );
+      await tester.tap(find.text('Marcar todos'));
+      await tester.pumpAndSettle();
+      expect(find.text('Iniciar download (3)'), findsOneWidget);
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Pesquisar por título ou canal'),
+        'Tarefa 2',
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Iniciar download (3)'), findsOneWidget);
+      expect(find.text('Rascunho'), findsNothing);
+      await tester.tap(_checkbox('Tarefa 2'));
+      await tester.pumpAndSettle();
+      expect(find.text('Iniciar download (2)'), findsOneWidget);
+      await tester.tap(find.text('Inverter seleção'));
+      await tester.pumpAndSettle();
+      expect(find.text('Iniciar download (1)'), findsOneWidget);
+      expect(work.rows.single.selected, isFalse);
+      expect(
+        tester.widget<CheckboxListTile>(_checkbox('Tarefa 2')).value,
+        isTrue,
+      );
+      await tester.tap(find.byKey(_startKey));
+      await tester.tap(find.byKey(_startKey));
+      await tester.pumpAndSettle();
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(execution.batches, [
+        [2],
+      ]);
+    },
+  );
+
+  testWidgets('destino indefinido de rascunho não bloqueia tarefa elegível', (
+    tester,
+  ) async {
+    final work = _Workspace();
+    await work.append(
+      const CatalogResult([
+        (
+          position: 1,
+          video: VideoMetadata(id: 'aBcDeFg1234', title: 'Sem destino'),
+        ),
+      ]),
+    );
+    final execution = _Execution();
+    await _open(
+      tester,
+      _Service(),
+      workspace: work,
+      tasks: [_task(1)],
+      execution: execution,
+      destinationConfigured: false,
+    );
+    await tester.tap(find.text('Marcar todos'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(_startKey));
+    await tester.pumpAndSettle();
+    expect(execution.batches, [
+      [1],
+    ]);
+    expect(find.textContaining('1 com destino inválido'), findsOneWidget);
+    expect(find.byType(AlertDialog), findsNothing);
+  });
+
+  testWidgets('somente novos exclui publicados, pendentes e indisponíveis', (
+    tester,
+  ) async {
+    final work = _Workspace();
+    await work.append(
+      const CatalogResult(
+        [
+          (position: 1, video: VideoMetadata(id: 'aBcDeFg1234', title: 'Novo')),
+          (
+            position: 2,
+            video: VideoMetadata(id: 'aBcDeFg1235', title: 'Publicado'),
+          ),
+          (
+            position: 3,
+            video: VideoMetadata(id: 'aBcDeFg1236', title: 'Duplicado'),
+          ),
+          (
+            position: 4,
+            video: VideoMetadata(
+              id: 'aBcDeFg1237',
+              title: 'Indisponível',
+              availability: Availability.unavailable,
+            ),
+          ),
+        ],
+        playlistId: 'PL-fixture',
+        title: 'Playlist de teste',
+      ),
+    );
+    final destination = WindowsPath.parse(r'C:\Validação');
+    final profile = OutputOptions().identity;
+    final repository = _Repository(
+      history: [
+        (
+          videoId: 'aBcDeFg1235',
+          outputIdentity: profile,
+          destination: destination,
+          destinationKey: destination.identity,
+          bytes: 123,
+          height: 480,
+          bitrate: null,
+          artifact: WindowsPath.parse(r'C:\Validação\Publicado.mp4'),
+          format: 'mp4',
+          physicalKey: null,
+          sha256: null,
+          ambiguous: false,
+          expectation: const MediaExpectation(format: 'mp4'),
+        ),
+      ],
+      active: [
+        (
+          videoId: 'aBcDeFg1236',
+          outputIdentity: profile,
+          destinationKey: destination.identity,
+          destination: destination,
+          fileKey: null,
+          physicalFileKey: null,
+          format: 'mp4',
+        ),
+      ],
+    );
+    await _open(
+      tester,
+      _Service(),
+      workspace: work,
+      tasks: [_task(12)],
+      repository: repository,
+    );
+    await tester.tap(find.text('Marcar todos'));
+    await tester.pumpAndSettle();
+    expect(find.text('Iniciar download (4)'), findsOneWidget);
+    await tester.tap(find.text('Selecionar somente novos'));
+    await tester.pumpAndSettle();
+    expect(find.text('Iniciar download (1)'), findsOneWidget);
+    expect(
+      work.rows.where((row) => row.selected).map((row) => row.video.title),
+      ['Novo'],
+    );
+  });
+
+  testWidgets(
+    'barra mantém altura e centros alinhados em janelas compacta e larga',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
+      tester.view.physicalSize = const Size(600, 480);
+      await _open(tester, _Service(), tasks: [_task(1)]);
+      for (final size in [const Size(600, 480), const Size(1440, 900)]) {
+        tester.view.physicalSize = size;
+        await tester.pumpAndSettle();
+        final main = tester.getRect(find.byKey(_startKey));
+        final options = tester.getRect(
+          find.widgetWithText(TextButton, 'Opções globais'),
+        );
+        final destination = tester.getRect(
+          find.widgetWithText(TextButton, 'Destino'),
+        );
+        expect(main.height, greaterThanOrEqualTo(48));
+        expect(options.height, main.height);
+        expect(destination.height, main.height);
+        for (final pair in [(main, options), (options, destination)]) {
+          if (pair.$2.top < pair.$1.bottom) {
+            expect(pair.$1.center.dy, pair.$2.center.dy);
+          } else {
+            expect(size.width, 600);
+            expect(pair.$2.top - pair.$1.bottom, 4);
+          }
+        }
+        expect(tester.takeException(), isNull);
+      }
     },
   );
 }

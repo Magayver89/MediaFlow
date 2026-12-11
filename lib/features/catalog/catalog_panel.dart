@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -25,11 +26,13 @@ class CatalogPanel extends ConsumerStatefulWidget {
 
 class _CatalogPanelState extends ConsumerState<CatalogPanel> {
   final _link = TextEditingController();
+  final _searchInput = TextEditingController();
   final _markedJobs = <int>{};
   final _plans = <int, PlannedItem>{};
   var _search = '';
   var _busy = false;
-  var _showingPreview = false;
+  var _resolvingConflicts = false;
+  var _startRevision = 0;
   String? _message;
   ProcessCancellation? _query;
 
@@ -37,6 +40,7 @@ class _CatalogPanelState extends ConsumerState<CatalogPanel> {
   void dispose() {
     _query?.cancel();
     _link.dispose();
+    _searchInput.dispose();
     super.dispose();
   }
 
@@ -308,13 +312,18 @@ class _CatalogPanelState extends ConsumerState<CatalogPanel> {
   }
 
   Future<void> _inspect(
-    WorkspaceSnapshot snapshot,
-    List<ExecutionTask> legacy, {
-    bool all = false,
+    WorkspaceSnapshot snapshot, {
+    Set<int> rows = const {},
+    Set<int> jobs = const {},
+    bool verifyAll = false,
     bool onlyNew = false,
-    bool legacyOnly = false,
   }) async {
-    if (_busy || (!all && ref.read(executionControllerProvider).active)) return;
+    if (_busy ||
+        (!verifyAll &&
+            !onlyNew &&
+            ref.read(executionControllerProvider).active)) {
+      return;
+    }
     setState(() {
       _busy = true;
       _message = null;
@@ -323,17 +332,31 @@ class _CatalogPanelState extends ConsumerState<CatalogPanel> {
       final planner = ref.read(downloadPlannerProvider);
       final defaultPath =
           ref.read(defaultCatalogDestinationProvider).value?.value ?? '';
-      final requests = legacyOnly
-          ? const <PlanningRequest>[]
-          : snapshot.requests(defaultDestination: defaultPath, all: all);
-      final groups = await planner.previewBatch(requests, all: all);
+      final invalid = <int, String>{};
+      List<PlanningRequest> requests({
+        Map<int, PathDecision> decisions = const {},
+        Map<int, ReplacementApproval> replacements = const {},
+      }) => snapshot.requests(
+        defaultDestination: defaultPath,
+        all: verifyAll,
+        selectedIds: rows,
+        decisions: decisions,
+        replacements: replacements,
+        onInvalidDestination: (id, notice) => invalid[id] = notice,
+      );
+
+      var groups = await planner.previewBatch(
+        requests(),
+        all: verifyAll,
+        observeReplacements: !verifyAll && !onlyNew,
+      );
       if (!mounted) return;
       final plans = groups.expand((group) => group.plans).toList();
-      setState(
-        () => _plans
-          ..clear()
-          ..addEntries(plans.map((plan) => MapEntry(plan.item.position, plan))),
-      );
+      _showPlans(plans);
+      if (invalid.isNotEmpty) {
+        _message =
+            '${invalid.length} com destino inválido. ${invalid.values.first}';
+      }
       if (onlyNew) {
         await ref.read(workspaceRepositoryProvider).select({
           for (final plan in plans)
@@ -342,35 +365,79 @@ class _CatalogPanelState extends ConsumerState<CatalogPanel> {
         if (!mounted) return;
         _markedJobs.clear();
         await _refresh();
-      }
-      if (!mounted || all) return;
-      if (plans.isEmpty && legacy.isEmpty) {
-        _message = 'Selecione os itens que deseja iniciar.';
         return;
       }
-      setState(() => _showingPreview = true);
-      final selected = await showDialog<bool>(
-        context: context,
-        builder: (context) =>
-            WorkspacePreview(snapshot: snapshot, plans: plans, legacy: legacy),
-      );
-      if (!mounted || selected != true) return;
-      setState(() => _showingPreview = false);
+      if (verifyAll) return;
+
+      final conflicts = plans
+          .where((plan) => plan.state == PlanState.conflict)
+          .toList();
+      if (conflicts.isNotEmpty) {
+        setState(() => _resolvingConflicts = true);
+        final choices = await resolveWorkspaceConflicts(
+          context,
+          conflicts,
+          eligible:
+              jobs.isNotEmpty || plans.any((plan) => registrable(plan.state)),
+        );
+        if (!mounted || choices == null) return;
+        setState(() => _resolvingConflicts = false);
+        if (choices.isNotEmpty) {
+          final replacements = <int, ReplacementApproval>{
+            for (final conflict in conflicts)
+              if (choices[conflict.item.position]?.choice ==
+                      ConflictChoice.replace &&
+                  conflict.replacementStamp != null)
+                conflict.item.position: (
+                  file: conflict.file!.identity,
+                  fileKey: conflict.fileKey!,
+                  stamp: conflict.replacementStamp!,
+                ),
+          };
+          groups = await planner.previewBatch(
+            requests(decisions: choices, replacements: replacements),
+          );
+          if (!mounted) return;
+          _showPlans(groups.expand((group) => group.plans));
+          final store = ref.read(workspaceRepositoryProvider);
+          for (final row in snapshot.rows) {
+            final choice = choices[row.id];
+            if (choice != null && choice.choice != ConflictChoice.replace) {
+              await store.edit(
+                row.id,
+                output: row.output,
+                destination: row.destination,
+                decision: choice,
+                reuse: row.reuse,
+              );
+            }
+          }
+          if (!mounted) return;
+        }
+      }
+
       final controller = ref.read(executionControllerProvider.notifier);
-      final ids = <int>[for (final task in legacy) task.id];
+      final ids = jobs.toSet();
       if (groups.isNotEmpty) {
         final registered = await planner.confirmBatch(groups);
         ids.addAll(registered.jobs.values);
         if (mounted) {
           _message =
               '${registered.summary.added} adicionados · '
-              '${registered.summary.ignored} ignorados · ${registered.summary.blocked} bloqueados.';
+                      '${registered.summary.ignored} ignorados · ${registered.summary.blocked + invalid.length} bloqueados. '
+                      '${invalid.values.firstOrNull ?? ''}'
+                  .trimRight();
         }
       }
       if (ids.isNotEmpty) {
         unawaited(
-          controller.start(ids, keepOriginal: snapshot.settings.keepOriginal),
+          controller.start(
+            ids.toList(),
+            keepOriginal: snapshot.settings.keepOriginal,
+          ),
         );
+      } else if (mounted) {
+        _message = ['Nenhum item foi iniciado.', ?_message].join(' ');
       }
       if (!mounted) return;
       _markedJobs.removeAll(ids);
@@ -388,11 +455,34 @@ class _CatalogPanelState extends ConsumerState<CatalogPanel> {
       if (mounted) {
         setState(() {
           _busy = false;
-          _showingPreview = false;
+          _resolvingConflicts = false;
         });
       }
     }
   }
+
+  VoidCallback _startAction(
+    WorkspaceSnapshot snapshot, {
+    Set<int> rows = const {},
+    Set<int> jobs = const {},
+  }) {
+    final revision = _startRevision;
+    return () {
+      if (_busy ||
+          revision != _startRevision ||
+          ref.read(executionControllerProvider).active) {
+        return;
+      }
+      _startRevision++;
+      unawaited(_inspect(snapshot, rows: rows, jobs: jobs));
+    };
+  }
+
+  void _showPlans(Iterable<PlannedItem> plans) => setState(
+    () => _plans
+      ..clear()
+      ..addEntries(plans.map((plan) => MapEntry(plan.item.position, plan))),
+  );
 
   Future<void> _retry(WorkspaceSnapshot snapshot, ExecutionTask task) async {
     final ok = await workspaceConfirm(
@@ -428,26 +518,77 @@ class _CatalogPanelState extends ConsumerState<CatalogPanel> {
       label: 'Limpar lista',
     );
     if (!mounted || !ok) return;
-    _markedJobs.clear();
     await _remove();
   }
 
   Future<void> _remove({int? row, int? job}) {
     final authorized = ref.read(executionControllerProvider).authorized;
-    return _change(
-      (store) => store.remove(rowId: row, jobId: job, authorized: authorized),
-    );
+    final markedJob =
+        job ??
+        ref
+            .read(workspaceProvider)
+            .value
+            ?.rows
+            .where((item) => item.id == row)
+            .firstOrNull
+            ?.jobId;
+    return _change((store) async {
+      final result = await store.remove(
+        rowId: row,
+        jobId: job,
+        authorized: authorized,
+      );
+      if (!mounted) return;
+      if (row == null && job == null) {
+        _markedJobs.clear();
+        _search = '';
+        _searchInput.clear();
+        _link.clear();
+      } else if (markedJob != null && result.removed > 0) {
+        _markedJobs.remove(markedJob);
+      }
+      _message =
+          '${result.removed} removidos da lista · ${result.protected} protegidos.';
+    });
   }
 
-  Future<void> _select(Set<int> ids) =>
-      _change((store) => store.select(ids), resetPreview: false);
+  Future<void> _select(_Selection previous, _Selection selection) async {
+    if (_busy) return;
+    void markJobs() => _markedJobs
+      ..clear()
+      ..addAll(selection.jobs);
+    if (setEquals(previous.rows, selection.rows)) {
+      setState(markJobs);
+      return;
+    }
+    await _change((store) async {
+      await store.select(selection.rows);
+      if (mounted) markJobs();
+    }, resetPreview: false);
+  }
 
-  bool _protected(ExecutionTask? task, bool authorized) =>
+  void _mark(_Selection selection, int id, bool checked, {required bool job}) {
+    final next = (rows: selection.rows.toSet(), jobs: selection.jobs.toSet());
+    final changed = job ? next.jobs : next.rows;
+    if (checked) {
+      changed.add(id);
+    } else {
+      changed.remove(id);
+    }
+    _select(selection, next);
+  }
+
+  bool _eligible(ExecutionTask? task, ExecutionView run) =>
       task != null &&
-      (authorized ||
-          task.runnable ||
+      task.runnable &&
+      task.stage == ExecutionStage.waiting &&
+      !task.requiresReconciliation &&
+      !run.authorized.contains(task.id);
+
+  bool _protected(ExecutionTask? task, ExecutionView run) =>
+      task != null &&
+      (run.authorized.contains(task.id) ||
           task.stage.running ||
-          task.stage == ExecutionStage.interrupted ||
           task.requiresReconciliation);
 
   @override
@@ -490,7 +631,7 @@ class _CatalogPanelState extends ConsumerState<CatalogPanel> {
               ),
           ],
         ),
-        if (_query != null || (_busy && !_showingPreview))
+        if (_query != null || (_busy && !_resolvingConflicts))
           const Padding(
             padding: EdgeInsets.only(top: 4),
             child: LinearProgressIndicator(),
@@ -536,22 +677,29 @@ class _CatalogPanelState extends ConsumerState<CatalogPanel> {
     final byId = {for (final task in tasks) task.id: task};
     final linked = snapshot.rows.map((row) => row.jobId).nonNulls.toSet();
     final visible = tasks
-        .where((task) => !snapshot.hiddenJobs.contains(task.id))
+        .where(
+          (task) =>
+              !snapshot.hiddenJobs.contains(task.id) || _protected(task, run),
+        )
         .toList();
     final legacy = visible.where((task) => !linked.contains(task.id)).toList();
-    final selectedLegacy = visible
-        .where((task) => task.runnable && _markedJobs.contains(task.id))
-        .toList();
-    final selected = {
-      for (final row in snapshot.rows)
-        if (row.selected) row.id,
+    final eligibleJobs = {
+      for (final task in visible)
+        if (_eligible(task, run)) task.id,
     };
     final candidates = {
       for (final row in snapshot.rows)
-        if (row.jobId == null &&
-            selectable((position: row.position, video: row.video)))
-          row.id,
+        if (selectableWorkspaceRow(row)) row.id,
     };
+    final selection = (
+      rows: {
+        for (final row in snapshot.rows)
+          if (candidates.contains(row.id) && row.selected) row.id,
+      },
+      jobs: _markedJobs.intersection(eligibleJobs),
+    );
+    final selectedCount = selection.rows.length + selection.jobs.length;
+    final anyEligible = candidates.isNotEmpty || eligibleJobs.isNotEmpty;
     final needle = _search.trim().toLowerCase();
     bool matches(List<String?> sources) =>
         needle.isEmpty ||
@@ -583,6 +731,7 @@ class _CatalogPanelState extends ConsumerState<CatalogPanel> {
         children: [
           Expanded(
             child: TextField(
+              controller: _searchInput,
               decoration: const InputDecoration(
                 labelText: 'Pesquisar por título ou canal',
                 prefixIcon: Icon(Icons.search),
@@ -591,76 +740,89 @@ class _CatalogPanelState extends ConsumerState<CatalogPanel> {
               onChanged: (value) => setState(() => _search = value),
             ),
           ),
-          PopupMenuButton<String>(
-            tooltip: 'Controles de seleção',
-            enabled:
-                !_busy && (candidates.isNotEmpty || selectedLegacy.isNotEmpty),
-            icon: const Icon(Icons.checklist),
-            onSelected: (value) {
-              switch (value) {
-                case 'all':
-                  _select(candidates);
-                case 'none':
-                  setState(_markedJobs.clear);
-                  _select({});
-                case 'invert':
-                  _select(candidates.difference(selected));
-                case 'new':
-                  _inspect(snapshot, const [], all: true, onlyNew: true);
-              }
-            },
-            itemBuilder: (context) => const [
-              PopupMenuItem(value: 'all', child: Text('Marcar todos')),
-              PopupMenuItem(value: 'none', child: Text('Desmarcar todos')),
-              PopupMenuItem(value: 'invert', child: Text('Inverter seleção')),
-              PopupMenuItem(
-                value: 'new',
-                child: Text('Selecionar somente novos'),
-              ),
-            ],
+        ],
+      ),
+      Wrap(
+        spacing: 8,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          TextButton(
+            onPressed: !_busy && anyEligible
+                ? () =>
+                      _select(selection, (rows: candidates, jobs: eligibleJobs))
+                : null,
+            child: const Text('Marcar todos'),
+          ),
+          TextButton(
+            onPressed: !_busy && selectedCount > 0
+                ? () => _select(selection, (rows: {}, jobs: {}))
+                : null,
+            child: const Text('Desmarcar todos'),
+          ),
+          TextButton(
+            onPressed: !_busy && anyEligible
+                ? () => _select(selection, (
+                    rows: candidates.difference(selection.rows),
+                    jobs: eligibleJobs.difference(selection.jobs),
+                  ))
+                : null,
+            child: const Text('Inverter seleção'),
+          ),
+          TextButton(
+            onPressed: !_busy && anyEligible
+                ? () => _inspect(snapshot, rows: candidates, onlyNew: true)
+                : null,
+            child: const Text('Selecionar somente novos'),
           ),
         ],
       ),
       Wrap(
         spacing: 8,
-        runSpacing: 2,
+        runSpacing: 4,
+        crossAxisAlignment: WrapCrossAlignment.center,
         children: [
           FilledButton.icon(
-            onPressed:
-                _busy ||
-                    run.active ||
-                    (selected.isEmpty && selectedLegacy.isEmpty)
+            key: const ValueKey('workspace-start'),
+            style: FilledButton.styleFrom(
+              minimumSize: const Size(0, 48),
+              visualDensity: VisualDensity.standard,
+            ),
+            onPressed: _busy || run.active || selectedCount == 0
                 ? null
-                : () => _inspect(snapshot, selectedLegacy),
+                : _startAction(
+                    snapshot,
+                    rows: selection.rows,
+                    jobs: selection.jobs,
+                  ),
             icon: const Icon(Icons.play_arrow),
-            label: const Text('Iniciar download'),
+            label: Text('Iniciar download ($selectedCount)'),
           ),
-          TextButton(
-            onPressed: _busy ? null : () => _output(snapshot, null),
-            child: const Text('Opções globais'),
+          _workspaceAction(
+            'Opções globais',
+            _busy ? null : () => _output(snapshot, null),
           ),
-          TextButton(
-            onPressed: _busy ? null : () => _destination(snapshot),
-            child: const Text('Destino'),
+          _workspaceAction(
+            'Destino',
+            _busy ? null : () => _destination(snapshot),
           ),
-          TextButton(
-            onPressed: !_busy && candidates.isNotEmpty
-                ? () => _inspect(snapshot, const [], all: true)
+          _workspaceAction(
+            'Verificar duplicidade',
+            !_busy && candidates.isNotEmpty
+                ? () => _inspect(snapshot, verifyAll: true)
                 : null,
-            child: const Text('Verificar duplicidade'),
           ),
-          TextButton(
-            onPressed: !_busy && (snapshot.rows.isNotEmpty || legacy.isNotEmpty)
+          _workspaceAction(
+            'Limpar lista',
+            !_busy && (snapshot.rows.isNotEmpty || legacy.isNotEmpty)
                 ? _clear
                 : null,
-            child: const Text('Limpar lista'),
           ),
         ],
       ),
       Text(
         [
           '${snapshot.rows.length + legacy.length} itens',
-          '${selected.length + selectedLegacy.length} selecionados',
+          '$selectedCount selecionados',
           if (duration > 0) '${_duration(duration)} de duração conhecida',
           '${visible.where((task) => visibleStage(task) == ExecutionStage.waiting).length} aguardando',
           '${visible.where((task) => visibleStage(task).running).length} executando',
@@ -702,10 +864,15 @@ class _CatalogPanelState extends ConsumerState<CatalogPanel> {
     final itemCount = shown.length + shownLegacy.length;
     Widget item(BuildContext context, int index) {
       if (index >= shown.length) {
-        return _legacy(snapshot, shownLegacy[index - shown.length], run);
+        return _legacy(
+          snapshot,
+          shownLegacy[index - shown.length],
+          run,
+          selection,
+        );
       }
       final row = shown[index];
-      return _tile(snapshot, row, byId[row.jobId], run, selected);
+      return _tile(snapshot, row, byId[row.jobId], run, selection);
     }
 
     final empty = Text(
@@ -716,7 +883,8 @@ class _CatalogPanelState extends ConsumerState<CatalogPanel> {
     return LayoutBuilder(
       builder: (context, constraints) {
         final compact =
-            constraints.maxHeight < 300 ||
+            constraints.maxHeight < 340 ||
+            constraints.maxWidth < 600 && constraints.maxHeight < 460 ||
             MediaQuery.textScalerOf(context).scale(16) >= 24 &&
                 constraints.maxHeight < 460;
         if (compact) {
@@ -782,6 +950,7 @@ class _CatalogPanelState extends ConsumerState<CatalogPanel> {
     WorkspaceSnapshot snapshot,
     ExecutionTask task,
     ExecutionView run,
+    _Selection selection,
   ) => Card(
     key: ValueKey('job-${task.id}'),
     child: Padding(
@@ -794,29 +963,24 @@ class _CatalogPanelState extends ConsumerState<CatalogPanel> {
             controlAffinity: ListTileControlAffinity.leading,
             title: Text(task.title),
             subtitle: const Text('Tarefa registrada'),
-            value: task.runnable && _markedJobs.contains(task.id),
-            onChanged: _busy || run.active || !task.runnable
+            value: selection.jobs.contains(task.id),
+            onChanged: _busy || !_eligible(task, run)
                 ? null
-                : (value) => setState(() {
-                    if (value == true) {
-                      _markedJobs.add(task.id);
-                    } else {
-                      _markedJobs.remove(task.id);
-                    }
-                  }),
+                : (value) =>
+                      _mark(selection, task.id, value == true, job: true),
           ),
           _taskInfo(snapshot, task, run),
           Wrap(
             spacing: 8,
             children: [
-              if (task.runnable)
+              if (_eligible(task, run))
                 TextButton(
                   onPressed: _busy || run.active
                       ? null
-                      : () => _inspect(snapshot, [task], legacyOnly: true),
+                      : _startAction(snapshot, jobs: {task.id}),
                   child: const Text('Iniciar tarefa'),
                 ),
-              if (!_protected(task, run.authorized.contains(task.id)))
+              if (!_protected(task, run))
                 TextButton(
                   onPressed: _busy ? null : () => _remove(job: task.id),
                   child: const Text('Remover da lista'),
@@ -833,15 +997,13 @@ class _CatalogPanelState extends ConsumerState<CatalogPanel> {
     WorkspaceRow row,
     ExecutionTask? task,
     ExecutionView run,
-    Set<int> selection,
+    _Selection selection,
   ) {
     final video = row.video;
     final plan = _plans[row.id];
     final options = row.output ?? snapshot.settings.output;
-    final authorized = run.authorized.contains(row.jobId);
     final editable = row.jobId == null;
-    final canSelect =
-        editable && selectable((position: row.position, video: video));
+    final canSelect = selectableWorkspaceRow(row);
     final resolution = options.resolutionFor(video);
     final playlist = row.playlistId;
     final folder = snapshot.folders[playlist];
@@ -857,28 +1019,16 @@ class _CatalogPanelState extends ConsumerState<CatalogPanel> {
               contentPadding: EdgeInsets.zero,
               controlAffinity: ListTileControlAffinity.leading,
               value: editable
-                  ? row.selected
-                  : task?.runnable == true && _markedJobs.contains(task?.id),
+                  ? selection.rows.contains(row.id)
+                  : selection.jobs.contains(task?.id),
               onChanged: _busy
                   ? null
                   : canSelect
-                  ? (value) {
-                      final selected = selection.toSet();
-                      if (value == true) {
-                        selected.add(row.id);
-                      } else {
-                        selected.remove(row.id);
-                      }
-                      _select(selected);
-                    }
-                  : task?.runnable == true && !run.active
-                  ? (value) => setState(() {
-                      if (value == true) {
-                        _markedJobs.add(task!.id);
-                      } else {
-                        _markedJobs.remove(task!.id);
-                      }
-                    })
+                  ? (value) =>
+                        _mark(selection, row.id, value == true, job: false)
+                  : _eligible(task, run)
+                  ? (value) =>
+                        _mark(selection, task!.id, value == true, job: true)
                   : null,
               title: Text(
                 '${playlist == null ? "" : "${row.position}. "}${video.title ?? "Título desconhecido"}',
@@ -970,11 +1120,11 @@ class _CatalogPanelState extends ConsumerState<CatalogPanel> {
                           : (value) => _edit(row, reuse: value),
                     ),
                 ],
-                if (!editable && task?.runnable == true)
+                if (!editable && _eligible(task, run))
                   TextButton(
                     onPressed: _busy || run.active
                         ? null
-                        : () => _inspect(snapshot, [task!], legacyOnly: true),
+                        : _startAction(snapshot, jobs: {task!.id}),
                     child: const Text('Iniciar tarefa'),
                   ),
                 if (video.id != null &&
@@ -985,7 +1135,7 @@ class _CatalogPanelState extends ConsumerState<CatalogPanel> {
                         : () => _change((store) => store.duplicate(row.id)),
                     child: const Text('Outra saída'),
                   ),
-                if ((editable || task != null) && !_protected(task, authorized))
+                if ((editable || task != null) && !_protected(task, run))
                   TextButton(
                     onPressed: _busy ? null : () => _remove(row: row.id),
                     child: const Text('Remover da lista'),
@@ -998,6 +1148,17 @@ class _CatalogPanelState extends ConsumerState<CatalogPanel> {
     );
   }
 }
+
+typedef _Selection = ({Set<int> rows, Set<int> jobs});
+
+Widget _workspaceAction(String label, VoidCallback? action) => TextButton(
+  style: TextButton.styleFrom(
+    minimumSize: const Size(0, 48),
+    visualDensity: VisualDensity.standard,
+  ),
+  onPressed: action,
+  child: Text(label),
+);
 
 String? _nonempty(String value) => value.isEmpty ? null : value;
 

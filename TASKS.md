@@ -56,7 +56,15 @@ Consulte o [aceite da P01-R1](docs/evidence/p01-r1-native-validation/ACCEPTANCE.
 - [x] P04-R2 — Validar o CI e conferir o ZIP da candidata unificada. [Manifesto](docs/evidence/p04-r2-unified-workspace/SHA256.json)
 - [ ] P04-R2 — Homologar manualmente a candidata unificada com o proprietário.
 
-**P04-R2 READY FOR ACCEPTANCE.** A P05 aguarda a homologação formal da candidata integrada. [Relatório](docs/evidence/p04-r2-unified-workspace/REPORT.md) · [Roteiro de aceite](docs/evidence/p04-r2-unified-workspace/ACCEPTANCE.md)
+A homologação da P04-R2 identificou quatro correções e ficou pendente. [Relatório da P04-R2](docs/evidence/p04-r2-unified-workspace/REPORT.md)
+
+- [x] P04-R3-01 Seleção coletiva e individual de rascunhos e tarefas elegíveis, com contagem única.
+- [x] P04-R3-02 Limpeza visual preserva arquivos, reservas e histórico. Reconsulta restaura a tarefa pendente existente.
+- [x] P04-R3-03 Início direto da seleção ou de uma tarefa, com diálogo específico para conflito.
+- [x] P04-R3-04 Barra responsiva alinhada e contagem no botão principal.
+- [ ] P04-R3 Homologação manual do proprietário.
+
+A P05 aguarda homologação formal. [Evidências da P04-R3](docs/evidence/p04-r3-workspace-fixes/REPORT.md)
 
 - [ ] P05-T01 Legendas oficiais/automáticas, idioma, SRT/VTT, faixa MP4, download posterior.
   - Persistir legendas independentemente da existência de MP4 ou MP3.

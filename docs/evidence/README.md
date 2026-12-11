@@ -9,5 +9,6 @@
 - [P04-R1 — Reprocessamento e segurança de publicação](p04-r1-review/REPORT.md)
 - [P04-R2 — Avaliação de desempenho e aceleração H.264](p04-r2-performance/REPORT.md)
 - [P04-R2 — Área de trabalho unificada](p04-r2-unified-workspace/REPORT.md)
+- [P04-R3 — Correções da homologação](p04-r3-workspace-fixes/REPORT.md)
 
 Registrar resultados sanitizados por fase, sem cookies, credenciais, mídias ou dados pessoais.

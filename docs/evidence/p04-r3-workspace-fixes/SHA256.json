@@ -1,0 +1,41 @@
+{
+  "algorithm": "SHA-256",
+  "evidenceScope": "Git blob contents",
+  "evidence": [
+    {
+      "path": "ACCEPTANCE.md",
+      "bytes": 1378,
+      "sha256": "a2d09d61b971b29be266214cd0e97bfeffc9b356f431a442476c7825529cce8a"
+    },
+    {
+      "path": "REPORT.md",
+      "bytes": 3568,
+      "sha256": "df3dee614042598d52846dd2d62332c601d26119ce269628c845e8faecbd3ac2"
+    },
+    {
+      "path": "resultados.json",
+      "bytes": 4195,
+      "sha256": "4127d3869609c2642f61103ad3e6c9ef3f9497384150b4eafcaf9f98ee34386d"
+    }
+  ],
+  "localCaptures": {
+    "tracked": false,
+    "files": [
+      {
+        "path": "capturas/download-progresso.png",
+        "bytes": 81289,
+        "sha256": "859d73113d9b74f576ed7d8b933d4ca0112ac5a45dd30f60b35b3139e144d1f5"
+      },
+      {
+        "path": "capturas/playlist-filtrada.png",
+        "bytes": 82767,
+        "sha256": "5fc29053bed47747edb8ea7095293e4569ce55a94ee557665a81b1f7a6aa8460"
+      },
+      {
+        "path": "capturas/reprocessamento-progresso.png",
+        "bytes": 83307,
+        "sha256": "fae88d890b5979f73cfe70e4f46345e4527b6af61bde1293b3bcaa083296bbcb"
+      }
+    ]
+  }
+}

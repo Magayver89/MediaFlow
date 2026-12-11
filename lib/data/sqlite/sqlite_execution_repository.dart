@@ -40,7 +40,6 @@ final class SqliteExecutionRepository implements ExecutionRepository {
       $_select, CASE WHEN superseded.artifact_id IS NULL THEN a.path END AS published,
         superseded.artifact_id AS superseded, a.height, a.bitrate,
         r.stage, r.issue, r.detail, r.staging, r.warnings,
-        r.intent IS NOT NULL AND r.stage<>'done' AS needs_review,
         enc.encoder, enc.device,
         r.attempt_id AS latest_attempt, es.attempt_id AS source_attempt,
         j.status IN ('failed','cancelled') AND
@@ -73,6 +72,7 @@ final class SqliteExecutionRepository implements ExecutionRepository {
     if (source.isEmpty) return null;
     final plan = _plan(source.single);
     if (plan == null ||
+        source.single['needs_review'] == 1 ||
         (retryAttempt == null && source.single['status'] != 'queued')) {
       return null;
     }
@@ -415,7 +415,9 @@ final class SqliteExecutionRepository implements ExecutionRepository {
 const _select = '''
 SELECT j.id,j.youtube_id,j.playlist_id,j.destination,j.destination_key,j.status,
  j.output_format,j.quality,j.output_profile,p.file_key,p.folder_key,p.options,p.conflict,
- p.reuse_path,p.authorized_conversion,coalesce(p.original_title,v.title) AS title
+ p.reuse_path,p.authorized_conversion,coalesce(p.original_title,v.title) AS title,
+ EXISTS (SELECT 1 FROM job_attempts a JOIN execution_runs r ON r.attempt_id=a.id
+   WHERE a.job_id=j.id AND r.intent IS NOT NULL AND r.stage<>'done') AS needs_review
 ''';
 const _from = '''
 FROM jobs j JOIN videos v ON j.youtube_id=v.youtube_id
@@ -511,7 +513,10 @@ ExecutionPlan? _plan(Row row) {
 
 ExecutionTask _task(Row row) {
   final options = _options(row);
-  final runnable = row['status'] == 'queued' && _plan(row) != null;
+  final runnable =
+      row['status'] == 'queued' &&
+      row['needs_review'] != 1 &&
+      _plan(row) != null;
   final saved = row['stage'] as String?;
   final stage = row['status'] == 'interrupted' && row['needs_review'] != 1
       ? ExecutionStage.interrupted

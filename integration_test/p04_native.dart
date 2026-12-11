@@ -29,7 +29,7 @@ void registerP04NativeTests() {
     testWidgets(
       retry
           ? 'Início exige confirmação do reprocessamento e exibe conversão'
-          : 'Início exige confirmação e exibe progresso e resultado',
+          : 'Início inicia tarefa diretamente e exibe progresso e resultado',
       (tester) async {
         final root = await Directory.systemTemp.createTemp('mediaflow-p04-ui-');
         addTearDown(() => root.delete(recursive: true));
@@ -94,6 +94,7 @@ void registerP04NativeTests() {
 
         Future<void> capture(String name) async {
           final directory =
+              Platform.environment['MEDIAFLOW_P04R3_SCREENSHOTS'] ??
               Platform.environment['MEDIAFLOW_P04R2_SCREENSHOTS'] ??
               Platform.environment['MEDIAFLOW_P04R1_SCREENSHOTS'] ??
               Platform.environment['MEDIAFLOW_P04_SCREENSHOTS'];
@@ -125,24 +126,19 @@ void registerP04NativeTests() {
         await tester.ensureVisible(button);
         await tester.tap(button);
         await tester.pumpAndSettle();
-        expect(service.runs, isEmpty);
-        expect(
-          find.text(retry ? 'Converter novamente?' : 'Prévia dos arquivos'),
-          findsOneWidget,
-        );
-        await capture(
-          retry ? 'reprocessamento-confirmacao.png' : 'inicio-confirmacao.png',
-        );
-        await tester.tap(find.text(retry ? 'Voltar' : 'Voltar e ajustar'));
-        await tester.pumpAndSettle();
-        expect(service.runs, isEmpty);
-
-        await tester.tap(button);
-        await tester.pumpAndSettle();
-        await tester.tap(
-          find.text(retry ? 'Converter' : 'Confirmar e iniciar'),
-        );
-        await tester.pumpAndSettle();
+        if (retry) {
+          expect(service.runs, isEmpty);
+          expect(find.text('Converter novamente?'), findsOneWidget);
+          await capture('reprocessamento-confirmacao.png');
+          await tester.tap(find.text('Voltar'));
+          await tester.pumpAndSettle();
+          expect(service.runs, isEmpty);
+          await tester.tap(button);
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('Converter'));
+          await tester.pumpAndSettle();
+        }
+        expect(find.byType(AlertDialog), findsNothing);
         expect(service.runs.single, [1]);
         expect(service.attempts.single, retry ? 7 : null);
         expect(

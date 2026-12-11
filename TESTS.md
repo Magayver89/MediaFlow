@@ -202,3 +202,7 @@ As verificações de navegação passaram a cobrir as três seções atuais. Os 
 As verificações em SQLite usam banco de teste v6 com 50 tarefas, publicações, atestações, origens e preferências. O teste verifica a migração e a limpeza pelo conteúdo preservado. As evidências dos widgets usam fontes e nomes de teste. [Resultados da integração](docs/evidence/p04-r2-unified-workspace/REPORT.md)
 
 Dependências fixadas, formatação, análise e Release PE x64 passaram. Os resultados locais foram 117/117 Flutter, 1/1 ICO, 14/14 integração nativa, 9/9 publicação NTFS e 10/10 conversões sintéticas. O GitHub Actions compilou a candidata integrada e o ZIP baixado conferiu com seu SHA-256 e com os 15 arquivos internos do manifesto. [CI Windows x64](https://github.com/Magayver89/MediaFlow/actions/runs/48463970044) · [Resultados locais](docs/evidence/p04-r2-unified-workspace/resultados.json)
+
+## Correções da homologação P04-R3 — 10/12/2026
+
+A revisão cobre lista só de rascunhos, só de tarefas registradas e mista. Confere seleção sob filtro, limpeza de 49 pendências, limpeza de lote com tarefas protegidas, reconsulta, início direto, clique duplo e troca de alvo depois de autorizar a substituição. A integração nativa mantém a cobertura de consulta, conflito, reprocessamento e andamento da P04-R2. [Relatório e roteiro de homologação](docs/evidence/p04-r3-workspace-fixes/REPORT.md)

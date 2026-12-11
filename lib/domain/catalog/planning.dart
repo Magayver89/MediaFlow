@@ -106,6 +106,11 @@ enum PlanState {
 }
 
 typedef PathDecision = ({ConflictChoice choice, String? name});
+typedef ReplacementApproval = ({
+  String file,
+  String fileKey,
+  ArtifactStamp stamp,
+});
 typedef PlannedItem = ({
   CatalogItem item,
   OutputOptions options,
@@ -143,6 +148,7 @@ final class PlanningRequest {
     required Set<int> selected,
     Map<int, OutputOptions> individual = const {},
     Map<int, PathDecision> decisions = const {},
+    Map<int, ReplacementApproval>? replacements,
     Set<int> reuse = const {},
     Map<int, int> originalPositions = const {},
     this.fromWorkspace = false,
@@ -151,6 +157,9 @@ final class PlanningRequest {
   }) : selected = Set.unmodifiable(selected),
        individual = Map.unmodifiable(individual),
        decisions = Map.unmodifiable(decisions),
+       replacements = replacements == null
+           ? null
+           : Map.unmodifiable(replacements),
        originalPositions = Map.unmodifiable(originalPositions),
        reuse = Set.unmodifiable(reuse);
   final CatalogResult catalog;
@@ -161,6 +170,7 @@ final class PlanningRequest {
   final Set<int> selected;
   final Map<int, OutputOptions> individual;
   final Map<int, PathDecision> decisions;
+  final Map<int, ReplacementApproval>? replacements;
   final Set<int> reuse;
   final Map<int, int> originalPositions;
   final bool fromWorkspace;

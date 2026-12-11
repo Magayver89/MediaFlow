@@ -3,8 +3,6 @@ import 'package:flutter/services.dart';
 
 import '../../core/windows_path.dart';
 import '../../domain/catalog/planning.dart';
-import '../../domain/catalog/workspace.dart';
-import '../../domain/execution/execution.dart';
 
 Future<bool> workspaceConfirm(
   BuildContext context, {
@@ -34,19 +32,29 @@ Future<bool> workspaceConfirm(
 Future<PathDecision?> showPathDecision(
   BuildContext context,
   PathDecision? previous,
-  PlannedItem? plan,
-) {
+  PlannedItem? plan, {
+  bool? allowReplace,
+}) {
   var name = previous?.name ?? '';
   return showDialog<PathDecision>(
     context: context,
     builder: (context) => AlertDialog(
       title: const Text('Decisão de conflito'),
-      content: TextFormField(
-        initialValue: name,
-        decoration: const InputDecoration(
-          labelText: 'Nome alternativo sem a extensão',
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (plan?.file case final file?) SelectableText(file.value),
+            if (plan?.notice case final notice?) Text(notice),
+            TextFormField(
+              initialValue: name,
+              decoration: const InputDecoration(
+                labelText: 'Nome alternativo sem a extensão',
+              ),
+              onChanged: (value) => name = value,
+            ),
+          ],
         ),
-        onChanged: (value) => name = value,
       ),
       actions: [
         TextButton(
@@ -68,8 +76,9 @@ Future<PathDecision?> showPathDecision(
           )),
           child: const Text('Ignorar'),
         ),
-        if (plan?.state == PlanState.conflict ||
-            plan?.state == PlanState.unknown)
+        if (allowReplace ??
+            (plan?.state == PlanState.conflict ||
+                plan?.state == PlanState.unknown))
           OutlinedButton(
             onPressed: () => Navigator.pop(context, (
               choice: ConflictChoice.replace,
@@ -89,88 +98,82 @@ Future<PathDecision?> showPathDecision(
   );
 }
 
-class WorkspacePreview extends StatelessWidget {
-  const WorkspacePreview({
-    super.key,
-    required this.snapshot,
-    required this.plans,
-    required this.legacy,
-  });
-  final WorkspaceSnapshot snapshot;
-  final List<PlannedItem> plans;
-  final List<ExecutionTask> legacy;
-
-  @override
-  Widget build(BuildContext context) {
-    final rows = {for (final row in snapshot.rows) row.id: row};
-    final included =
-        plans.where((plan) => registrable(plan.state)).length + legacy.length;
-    return AlertDialog(
-      title: const Text('Prévia dos arquivos'),
-      content: SizedBox(
-        width: 620,
-        height: 340,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              '$included autorizáveis · ${plans.length + legacy.length - included} fora da execução',
-            ),
-            const SizedBox(height: 8),
-            Expanded(
-              child: ListView.builder(
-                itemCount: plans.length + legacy.length,
-                itemBuilder: (context, index) {
-                  if (index >= plans.length) {
-                    final task = legacy[index - plans.length];
-                    return ListTile(
-                      title: Text(task.title),
-                      subtitle: Text(
-                        [
-                          task.profile,
-                          'Tarefa registrada',
-                          ?task.plannedPath,
-                        ].join(' · '),
-                      ),
+Future<Map<int, PathDecision>?> resolveWorkspaceConflicts(
+  BuildContext context,
+  List<PlannedItem> conflicts, {
+  required bool eligible,
+}) {
+  final decisions = <int, PathDecision>{};
+  return showDialog<Map<int, PathDecision>>(
+    context: context,
+    builder: (context) => StatefulBuilder(
+      builder: (context, update) => AlertDialog(
+        title: const Text('Conflitos na seleção'),
+        content: SizedBox(
+          width: 620,
+          height: 260,
+          child: ListView.builder(
+            itemCount: conflicts.length,
+            itemBuilder: (context, index) {
+              final plan = conflicts[index];
+              final id = plan.item.position;
+              return ListTile(
+                title: Text(plan.item.video.title ?? 'Título desconhecido'),
+                subtitle: Text(
+                  [
+                    ?plan.file?.value,
+                    ?plan.notice,
+                    if (decisions[id] case final choice?)
+                      switch (choice.choice) {
+                        ConflictChoice.replace =>
+                          'Substituição autorizada para o arquivo exibido',
+                        ConflictChoice.rename => 'Novo nome: ${choice.name}',
+                        ConflictChoice.ignore => 'Ignorado',
+                        ConflictChoice.none => '',
+                      },
+                  ].join(' · '),
+                ),
+                trailing: TextButton(
+                  onPressed: () async {
+                    final decision = await showPathDecision(
+                      context,
+                      decisions[id],
+                      plan,
+                      allowReplace: plan.replacementStamp != null,
                     );
-                  }
-                  final plan = plans[index];
-                  return ListTile(
-                    dense: true,
-                    contentPadding: EdgeInsets.zero,
-                    title: SelectableText(
-                      plan.file?.value ??
-                          plan.item.video.title ??
-                          'Título desconhecido',
-                    ),
-                    subtitle: Text(
-                      [
-                        ?rows[plan.item.position]?.playlistTitle,
-                        plan.state.label,
-                        if (!registrable(plan.state)) 'Fora da execução',
-                        ?plan.notice,
-                        if (plan.useReuse) 'Reaproveitamento autorizado',
-                      ].join(' · '),
-                    ),
-                  );
-                },
-              ),
-            ),
-          ],
+                    if (!context.mounted || decision == null) return;
+                    update(() {
+                      if (decision.choice == ConflictChoice.none) {
+                        decisions.remove(id);
+                      } else {
+                        decisions[id] = decision;
+                      }
+                    });
+                  },
+                  child: const Text('Resolver'),
+                ),
+              );
+            },
+          ),
         ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Voltar e ajustar'),
+          ),
+          FilledButton(
+            onPressed: eligible || decisions.isNotEmpty
+                ? () => Navigator.pop(
+                    context,
+                    Map<int, PathDecision>.of(decisions),
+                  )
+                : null,
+            child: const Text('Iniciar itens elegíveis'),
+          ),
+        ],
       ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: const Text('Voltar e ajustar'),
-        ),
-        FilledButton(
-          onPressed: included == 0 ? null : () => Navigator.pop(context, true),
-          child: const Text('Confirmar e iniciar'),
-        ),
-      ],
-    );
-  }
+    ),
+  );
 }
 
 typedef WorkspaceFolderEdit = ({

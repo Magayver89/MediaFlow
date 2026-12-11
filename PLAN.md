@@ -25,6 +25,12 @@ Descobrir adaptadores no Windows e listar encoders do FFmpeg. Exigir codificaç�
 
 A migração 7 separa a lista de trabalho, suas preferências e as tarefas. O planejamento usa chaves de itens de trabalho e valida o conjunto inteiro antes de registrar os itens autorizados. A ligação entre linha de trabalho e tarefa é criada na mesma transação SQLite. O controlador de execução é mantido durante a navegação. A biblioteca local verifica o artefato quando seu cartão entra na área de exibição e novamente antes de abrir o caminho. [ADR 0010](docs/decisions/0010-p04-r2-unified-workspace.md)
 
+### Correções da área de trabalho na P04-R3
+
+A seleção e o envio dos IDs passam pela mesma regra de elegibilidade. O clique inicia a validação, o registro e a execução das tarefas elegíveis. A revalidação do plano e a proteção de publicação continuam obrigatórias. O diálogo de conflito vincula a substituição ao caminho, à identidade física e ao SHA-256 do arquivo observado.
+
+A limpeza usa a tabela de visibilidade da migração 7. O controlador protege os IDs que já foram autorizados na sessão. A limpeza também protege tentativas ativas e publicações incertas registradas. Quando outra instância detém a execução, a limpeza conserva os pendentes cujos IDs de autorização não estão disponíveis. A reconsulta torna tarefas pendentes correspondentes visíveis.
+
 ## Fases
 - P00: documentação/identidade, baseline Git.
 - P01: bootstrap Flutter Windows, tema, navegação, configuração, CI.

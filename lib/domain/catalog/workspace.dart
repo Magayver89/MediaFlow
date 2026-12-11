@@ -28,6 +28,11 @@ typedef WorkspaceSettings = ({
   bool keepOriginal,
 });
 
+typedef WorkspaceRemoval = ({int removed, int protected});
+
+bool selectableWorkspaceRow(WorkspaceRow row) =>
+    row.jobId == null && selectable((position: row.position, video: row.video));
+
 final class WorkspaceSnapshot {
   const WorkspaceSnapshot(
     this.settings,
@@ -44,14 +49,24 @@ final class WorkspaceSnapshot {
   List<PlanningRequest> requests({
     required String defaultDestination,
     bool all = false,
+    Set<int>? selectedIds,
+    Map<int, PathDecision> decisions = const {},
+    Map<int, ReplacementApproval> replacements = const {},
+    void Function(int, String)? onInvalidDestination,
   }) {
     final groups =
         <
-          (String?, String?, String, String?, ConflictChoice),
+          (String?, String?, WindowsPath, String?, ConflictChoice),
           List<WorkspaceRow>
         >{};
+    final destinations = <String, WindowsPath>{};
     for (final row in rows) {
-      if (row.jobId != null || (!all && !row.selected)) continue;
+      if (row.jobId != null ||
+          (!all &&
+              (!selectableWorkspaceRow(row) ||
+                  !(selectedIds?.contains(row.id) ?? row.selected)))) {
+        continue;
+      }
       final folder = folders[row.playlistId];
       final destination =
           row.destination ??
@@ -59,10 +74,21 @@ final class WorkspaceSnapshot {
           (settings.destination.isEmpty
               ? defaultDestination
               : settings.destination);
+      final WindowsPath parsed;
+      try {
+        parsed = destinations.putIfAbsent(
+          destination,
+          () => WindowsPath.parse(destination, localOnly: true),
+        );
+      } on FormatException catch (error) {
+        if (onInvalidDestination == null) rethrow;
+        onInvalidDestination(row.id, error.message);
+        continue;
+      }
       final key = (
         row.playlistId,
         row.playlistTitle,
-        destination,
+        parsed,
         folder?.name,
         folder?.decision ?? ConflictChoice.none,
       );
@@ -80,11 +106,11 @@ final class WorkspaceSnapshot {
             playlistId: playlist,
             title: title,
           ),
-          destination: WindowsPath.parse(destination, localOnly: true),
+          destination: destination,
           global: settings.output,
           selected: {
             for (final row in rows)
-              if (row.selected) row.id,
+              if (selectedIds?.contains(row.id) ?? row.selected) row.id,
           },
           originalPositions: {for (final row in rows) row.id: row.position},
           fromWorkspace: true,
@@ -94,8 +120,9 @@ final class WorkspaceSnapshot {
           },
           decisions: {
             for (final row in rows)
-              if (row.decision != null) row.id: row.decision!,
+              row.id: ?(decisions[row.id] ?? row.decision),
           },
+          replacements: replacements,
           reuse: {
             for (final row in rows)
               if (row.reuse) row.id,
@@ -122,5 +149,9 @@ abstract interface class WorkspaceRepository {
     required bool reuse,
   });
   Future<void> duplicate(int id);
-  Future<void> remove({int? rowId, int? jobId, Set<int> authorized = const {}});
+  Future<WorkspaceRemoval> remove({
+    int? rowId,
+    int? jobId,
+    Set<int> authorized = const {},
+  });
 }

@@ -87,3 +87,9 @@
 - A migração 7 mantém a lista de trabalho separada do histórico. Tarefas anteriores precisam de autorização explícita. O controlador preserva os IDs autorizados durante a navegação e a limpeza da lista preserva as tarefas e evidências de publicação. [ADR 0010](docs/decisions/0010-p04-r2-unified-workspace.md)
 - O serviço conserva a sonda de hardware entre lotes quando executáveis, inventário, perfil e resolução continuam válidos. As evidências de desempenho anteriores permanecem como referência independente. [Relatório integrado](docs/evidence/p04-r2-unified-workspace/REPORT.md)
 - **P04-R2 READY FOR ACCEPTANCE.** O commit integrado `cc6cc851ee9e113b9c20b0c7c63012b0d8887fa9` tem a mesma árvore conferida localmente. O Windows x64 do GitHub Actions passou e os 15 arquivos do ZIP foram conferidos. A homologação manual e a autorização da P05 estão pendentes. [CI Windows x64](https://github.com/Magayver89/MediaFlow/actions/runs/48463970044) · [Manifesto](docs/evidence/p04-r2-unified-workspace/SHA256.json)
+
+## 10/12/2026 — Correções da homologação P04-R3
+
+- A homologação da candidata unificada identificou falhas de seleção, limpeza, início e alinhamento. A P04-R3 reúne os controles de seleção, usa o clique como autorização explícita e mantém decisões específicas para conflitos.
+- A tabela de visibilidade existente permite ocultar tarefas ainda sem autorização. A reconsulta recupera os registros pendentes. A limpeza preserva a execução, o lote autorizado e as publicações incertas. As migrações 1 a 7 foram mantidas.
+- A substituição no início direto exige nova decisão vinculada à observação. O planejador revalida o conjunto e a publicação repete as garantias NTFS. [Relatório da P04-R3](docs/evidence/p04-r3-workspace-fixes/REPORT.md)

@@ -1,6 +1,9 @@
 # Changelog
 
 ## [Unreleased]
+- P04-R3 corrige seleção individual e coletiva de rascunhos e tarefas registradas e alinha a barra de ações.
+- Limpar lista redefine a visualização, preserva histórico e protege itens autorizados, ativos e publicações incertas. A reconsulta reapresenta a tarefa pendente.
+- Iniciar download ou tarefa autoriza o início direto. Conflitos mantêm decisões explícitas, revalidação e proteção contra sobrescrita.
 - Início integra consultas acumulativas, seleção, prévia global de conflitos, autorização e acompanhamento sequencial.
 - Migração 7 aditiva cria a lista de trabalho persistente e vincula cada registro de execução autorizado à sua origem.
 - Downloads agrega biblioteca local, filtros e tentativas. A abertura usa a associação do Windows após verificar identidade física e conteúdo. [Área de trabalho unificada](docs/evidence/p04-r2-unified-workspace/REPORT.md)

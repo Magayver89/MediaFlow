@@ -26,6 +26,7 @@ final class DownloadPlanner {
   Future<List<ReviewedGroup>> previewBatch(
     List<PlanningRequest> requests, {
     bool all = false,
+    bool observeReplacements = false,
   }) async {
     if (requests.isEmpty) return const [];
     final videoIds = {
@@ -46,7 +47,12 @@ final class DownloadPlanner {
       for (final request in requests)
         (
           request: request,
-          plans: await _previewGroup(request, records, all: all),
+          plans: await _previewGroup(
+            request,
+            records,
+            all: all,
+            observeReplacements: observeReplacements,
+          ),
         ),
     ];
     if (all) return groups;
@@ -123,6 +129,7 @@ final class DownloadPlanner {
     PlanningRequest request,
     PlanningRecords records, {
     required bool all,
+    required bool observeReplacements,
   }) async {
     final items = request.catalog.items
         .where((item) => all || request.selected.contains(item.position))
@@ -301,27 +308,46 @@ final class DownloadPlanner {
                 'A origem autorizada para reaproveitamento não pôde ser validada.',
           );
         }
-        if (path.fileExists && decision != ConflictChoice.replace) {
-          return row(
-            PlanState.conflict,
-            warning:
-                'Já existe um arquivo com este nome. Decida como tratar o conflito.',
-          );
-        }
+        final approval = request.replacements?[item.position];
+        final canReplace =
+            decision == ConflictChoice.replace &&
+            (request.replacements == null || approval != null);
         if (path.fileExists) {
-          replacementStamp = await observeArtifact(path.file);
+          if (canReplace || observeReplacements) {
+            final stamp = await observeArtifact(path.file);
+            if (stamp?.physicalKey == path.physicalFileKey) {
+              replacementStamp = stamp;
+            }
+          }
+          if (!canReplace) {
+            return row(
+              PlanState.conflict,
+              warning:
+                  'Já existe um arquivo com este nome. Decida como tratar o conflito.',
+            );
+          }
           if (replacementStamp == null ||
-              replacementStamp.physicalKey != path.physicalFileKey) {
+              (approval != null &&
+                  approval !=
+                      (
+                        file: path.file.identity,
+                        fileKey: path.fileKey,
+                        stamp: replacementStamp,
+                      ))) {
             return row(
               PlanState.conflict,
               warning:
                   'O arquivo mudou durante a leitura. Confira o destino e revise o plano novamente.',
             );
           }
+        } else if (approval != null) {
+          return row(
+            PlanState.conflict,
+            warning:
+                'O arquivo autorizado para substituição não está mais neste destino.',
+          );
         }
-        if (previous == PlanState.unknown &&
-            decision != ConflictChoice.replace &&
-            !rename) {
+        if (previous == PlanState.unknown && !canReplace && !rename) {
           return row(
             previous,
             warning: 'O arquivo anterior não pôde ser validado.',

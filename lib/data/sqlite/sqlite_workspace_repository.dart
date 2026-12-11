@@ -2,6 +2,8 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:isolate';
 
+import 'package:path/path.dart' as p;
+
 import '../../domain/catalog/metadata.dart';
 import '../../domain/catalog/planning.dart';
 import '../../domain/catalog/workspace.dart';
@@ -85,10 +87,29 @@ final class SqliteWorkspaceRepository implements WorkspaceRepository {
         if (result.playlistId != null) item.position,
         item.video.id,
       ]);
+      final restored = item.video.id == null
+          ? null
+          : db
+                .select(
+                  '''
+        SELECT j.id FROM workspace_hidden_jobs h JOIN jobs j ON j.id=h.job_id
+        JOIN planned_jobs plan ON plan.job_id=j.id
+        WHERE j.youtube_id=? AND j.status='queued'
+          AND j.playlist_id IS ? AND j.position IS ?
+          AND NOT EXISTS (SELECT 1 FROM workspace_rows WHERE job_id=j.id)
+        ORDER BY j.id LIMIT 1
+      ''',
+                  [
+                    item.video.id,
+                    result.playlistId,
+                    result.playlistId == null ? null : item.position,
+                  ],
+                )
+                .singleOrNull?['id'];
       db.execute(
         '''
-        INSERT INTO workspace_rows(source_key,playlist_id,playlist_title,original_position,youtube_id,metadata,selected)
-        VALUES (?,?,?,?,?,?,?) ON CONFLICT(source_key) DO NOTHING
+        INSERT INTO workspace_rows(source_key,playlist_id,playlist_title,original_position,youtube_id,metadata,selected,job_id)
+        VALUES (?,?,?,?,?,?,?,?) ON CONFLICT(source_key) DO NOTHING
       ''',
         [
           source,
@@ -97,7 +118,10 @@ final class SqliteWorkspaceRepository implements WorkspaceRepository {
           item.position,
           item.video.id,
           encodeCatalogMetadata(item.video),
-          result.playlistId == null && selectable(item) ? 1 : 0,
+          restored == null && result.playlistId == null && selectable(item)
+              ? 1
+              : 0,
+          restored,
         ],
       );
       added += db.updatedRows;
@@ -108,8 +132,18 @@ final class SqliteWorkspaceRepository implements WorkspaceRepository {
         [result.title, result.playlistId],
       );
     }
+    final revealed = <String>{};
     for (final item in result.items) {
       if (item.video.id == null) continue;
+      if (revealed.add(item.video.id!)) {
+        db.execute(
+          '''
+          DELETE FROM workspace_hidden_jobs WHERE job_id IN
+            (SELECT id FROM jobs WHERE youtube_id=? AND status='queued')
+        ''',
+          [item.video.id],
+        );
+      }
       db.execute(
         'UPDATE workspace_rows SET metadata=?, selected=CASE WHEN ? THEN 0 ELSE selected END WHERE youtube_id=?',
         [
@@ -215,59 +249,86 @@ final class SqliteWorkspaceRepository implements WorkspaceRepository {
   });
 
   @override
-  Future<void> remove({
+  Future<WorkspaceRemoval> remove({
     int? rowId,
     int? jobId,
     Set<int> authorized = const {},
-  }) => _use((database) {
-    final db = database.connection;
-    // A autorização local protege também tarefas do lote ainda sem tentativa.
-    final protected = {
-      ...authorized,
-      for (final row in db.select('''
+  }) {
+    final leasePath = p.join(p.dirname(path), 'execution.lock');
+    return _use((database) {
+      final db = database.connection;
+      RandomAccessFile? lease;
+      var externalBatch = false;
+      if (authorized.isEmpty) {
+        try {
+          lease = File(leasePath).openSync(mode: FileMode.append);
+          lease.lockSync(FileLock.exclusive, 0, 1);
+        } on FileSystemException {
+          // Sem os IDs de outra instância, conserva a visibilidade dos pendentes.
+          externalBatch = true;
+        }
+      }
+      try {
+        final protected = {
+          ...authorized,
+          for (final row in db.select(
+            '''
         SELECT j.id FROM jobs j WHERE j.status IN
-          ('queued','querying','downloading','merging','converting','validating','paused','interrupted')
+          ('querying','downloading','merging','converting','validating')
+        OR (?=1 AND j.status='queued')
+        OR EXISTS (SELECT 1 FROM job_attempts a WHERE a.job_id=j.id AND a.ended_at IS NULL)
         OR EXISTS (SELECT 1 FROM execution_runs r JOIN job_attempts a ON a.id=r.attempt_id
           WHERE a.job_id=j.id AND r.intent IS NOT NULL AND r.stage<>'done')
-      '''))
-        row['id'] as int,
-    };
-    if (jobId == null) {
-      final rows = rowId == null
-          ? db.select('SELECT id,job_id FROM workspace_rows')
-          : db.select('SELECT id,job_id FROM workspace_rows WHERE id=?', [
-              rowId,
-            ]);
-      final delete = db.prepare('DELETE FROM workspace_rows WHERE id=?');
-      try {
-        for (final row in rows) {
-          if (!protected.contains(row['job_id'])) delete.execute([row['id']]);
-        }
-      } finally {
-        delete.close();
-      }
-    }
-    if (rowId == null) {
-      final recent = jobId == null
-          ? db.select('SELECT id FROM jobs')
-          : db.select('SELECT id FROM jobs WHERE id=?', [jobId]);
-      final hide = db.prepare(
-        'INSERT OR IGNORE INTO workspace_hidden_jobs VALUES (?)',
-      );
-      try {
-        for (final job in recent) {
-          if (!protected.contains(job['id'])) hide.execute([job['id']]);
-        }
-      } finally {
-        hide.close();
-      }
-      if (jobId == null) {
-        db.execute(
-          'DELETE FROM workspace_folders WHERE playlist_id NOT IN (SELECT playlist_id FROM workspace_rows WHERE playlist_id IS NOT NULL)',
+      ''',
+            [externalBatch ? 1 : 0],
+          ))
+            row['id'] as int,
+        };
+        final rows = db.select(
+          '''
+      SELECT r.id AS row_id, r.job_id, h.job_id IS NOT NULL AS hidden
+      FROM workspace_rows r LEFT JOIN workspace_hidden_jobs h ON h.job_id=r.job_id
+      WHERE (? IS NULL OR r.id=?) AND (? IS NULL OR r.job_id=?)
+      UNION ALL
+      SELECT NULL, j.id, h.job_id IS NOT NULL FROM jobs j
+      LEFT JOIN workspace_hidden_jobs h ON h.job_id=j.id
+      WHERE ? IS NULL AND (? IS NULL OR j.id=?)
+        AND NOT EXISTS (SELECT 1 FROM workspace_rows WHERE job_id=j.id)
+    ''',
+          [rowId, rowId, jobId, jobId, rowId, jobId, jobId],
         );
+        var removed = 0;
+        var kept = 0;
+        final delete = db.prepare('DELETE FROM workspace_rows WHERE id=?');
+        final hide = db.prepare(
+          'INSERT OR IGNORE INTO workspace_hidden_jobs VALUES (?)',
+        );
+        try {
+          for (final row in rows) {
+            final id = row['job_id'];
+            if (protected.contains(id)) {
+              kept++;
+            } else if (row['hidden'] == 0) {
+              if (row['row_id'] != null) delete.execute([row['row_id']]);
+              if (id != null) hide.execute([id]);
+              removed++;
+            }
+          }
+        } finally {
+          delete.close();
+          hide.close();
+        }
+        if (rowId == null && jobId == null) {
+          db.execute(
+            'DELETE FROM workspace_folders WHERE playlist_id NOT IN (SELECT playlist_id FROM workspace_rows WHERE playlist_id IS NOT NULL)',
+          );
+        }
+        return (removed: removed, protected: kept);
+      } finally {
+        lease?.closeSync();
       }
-    }
-  });
+    });
+  }
 }
 
 OutputOptions? _options(Object? value) => value is String

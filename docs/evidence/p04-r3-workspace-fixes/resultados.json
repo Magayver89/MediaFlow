@@ -1,0 +1,188 @@
+{
+  "baseCommit": "61cebb6cb90f3e2feca41506d204306e6e04449a",
+  "dependenciesEnforceLockfile": "PASS",
+  "dartFormat": "PASS",
+  "flutterAnalyze": "PASS",
+  "migrationsUnchanged": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+  ],
+  "release": {
+    "fileName": "MediaFlow.exe",
+    "architecture": "PE x64",
+    "bytes": 132608,
+    "sha256": "c8a7060db55b8cd8bd572e666d39dbc3df95a18fe274180df4773ce956551a35"
+  },
+  "suites": {
+    "Unit": {
+      "passed": 126,
+      "suite": "Unit",
+      "testExitCode": 0,
+      "sentinelsChecked": 4,
+      "isolatedProfileUnchanged": true,
+      "originalProfileUnchanged": true
+    },
+    "Icon": {
+      "passed": 1,
+      "suite": "Icon",
+      "testExitCode": 0,
+      "sentinelsChecked": 4,
+      "isolatedProfileUnchanged": true,
+      "originalProfileUnchanged": true
+    },
+    "Publication": {
+      "passed": 9,
+      "suite": "Publication",
+      "testExitCode": 0,
+      "sentinelsChecked": 4,
+      "isolatedProfileUnchanged": true,
+      "originalProfileUnchanged": true
+    },
+    "Native": {
+      "passed": 14,
+      "suite": "Native",
+      "testExitCode": 0,
+      "sentinelsChecked": 4,
+      "isolatedProfileUnchanged": true,
+      "originalProfileUnchanged": true
+    }
+  },
+  "syntheticConversions": [
+    {
+      "case": "remux",
+      "height": 240,
+      "audioCodec": "aac",
+      "bitrate": 68,
+      "durationMs": 3000,
+      "coverAndUnicodeTags": true
+    },
+    {
+      "case": "recodificacao-muda",
+      "height": 240,
+      "audioCodec": null,
+      "bitrate": null,
+      "durationMs": 3000,
+      "coverAndUnicodeTags": false
+    },
+    {
+      "case": "faixas-separadas",
+      "height": 240,
+      "audioCodec": "aac",
+      "bitrate": 68,
+      "durationMs": 3000,
+      "coverAndUnicodeTags": false
+    },
+    {
+      "case": "mp3-320",
+      "height": null,
+      "audioCodec": "mp3",
+      "bitrate": 320,
+      "durationMs": 3000,
+      "coverAndUnicodeTags": false
+    },
+    {
+      "case": "mp3-192",
+      "height": null,
+      "audioCodec": "mp3",
+      "bitrate": 192,
+      "durationMs": 3000,
+      "coverAndUnicodeTags": true
+    },
+    {
+      "case": "mp3-128",
+      "height": null,
+      "audioCodec": "mp3",
+      "bitrate": 128,
+      "durationMs": 3000,
+      "coverAndUnicodeTags": false
+    },
+    {
+      "case": "mp3-224",
+      "height": null,
+      "audioCodec": "mp3",
+      "bitrate": 224,
+      "durationMs": 3000,
+      "coverAndUnicodeTags": false
+    },
+    {
+      "case": "mp3-144",
+      "height": null,
+      "audioCodec": "mp3",
+      "bitrate": 144,
+      "durationMs": 3024,
+      "coverAndUnicodeTags": false
+    },
+    {
+      "case": "mp3-8",
+      "height": null,
+      "audioCodec": "mp3",
+      "bitrate": 8,
+      "durationMs": 3024,
+      "coverAndUnicodeTags": false
+    },
+    {
+      "case": "mp3-225-rejeitado",
+      "origemPreservada": true
+    }
+  ],
+  "hardwarePipeline": [
+    {
+      "case": "cpu-medium",
+      "totalMs": 7726,
+      "stageStartMs": {
+        "querying": 132,
+        "downloadingVideo": 428,
+        "converting": 1627,
+        "validating": 6489,
+        "publishing": 7591,
+        "done": 7725
+      },
+      "toolElapsedMs": {
+        "metadataFixture": 1,
+        "diskCopyInsteadOfDownload": 397,
+        "ffprobe": 249,
+        "decodeAndEncode": 4444,
+        "metadataRemux": 93
+      },
+      "encoders": [
+        "libx264"
+      ],
+      "bytes": 12079945,
+      "isolatedSha256ReadMs": 162,
+      "networkTransfer": false,
+      "remoteCover": false
+    },
+    {
+      "case": "automatic-balanced",
+      "totalMs": 8529,
+      "stageStartMs": {
+        "querying": 105,
+        "downloadingVideo": 335,
+        "converting": 1243,
+        "validating": 7575,
+        "publishing": 8418,
+        "done": 8528
+      },
+      "toolElapsedMs": {
+        "metadataFixture": 0,
+        "diskCopyInsteadOfDownload": 17,
+        "ffprobe": 303,
+        "encoderDiagnosis": 3578,
+        "decodeAndEncode": 2127,
+        "metadataRemux": 91
+      },
+      "encoders": [
+        "h264_qsv"
+      ],
+      "bytes": 9345458,
+      "isolatedSha256ReadMs": 123,
+      "networkTransfer": false,
+      "remoteCover": false
+    }
+  ]
+}
