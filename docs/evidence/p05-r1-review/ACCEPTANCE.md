@@ -1,6 +1,6 @@
 # Homologação da P05-R1
 
-**Aceite formal pendente.** Execute com mídia autorizada em destino e banco isolados. O volume e os arquivos da reprodução controlada são temporários.
+**P05-R1 READY FOR ACCEPTANCE. Aceite formal pendente.** Use a candidata do commit `035e807c8fc0dc87665b590c94f20bb28e65e58c` com mídia autorizada em destino e banco isolados. O volume e os arquivos da reprodução controlada são temporários. [Candidata](https://github.com/Magayver89/MediaFlow/actions/runs/49302412642/artifacts/16761545171) · [Capturas](https://github.com/Magayver89/MediaFlow/actions/runs/49302412642/artifacts/16758894464)
 
 1. Abra a candidata e confira que os controles de concorrência, pausa, parada, progresso por playlist e legendas mantêm o comportamento da P05.
 2. Com a fixture de confirmação interrompida no lote A, tente despachar outro lote, o próprio lote e um vídeo individual. Confira a mensagem de publicação pendente e a preservação das autorizações.

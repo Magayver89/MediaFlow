@@ -4,6 +4,7 @@
 
 - Publicações incertas de mídia ou legenda suspendem novos despachos em todo o perfil. A recuperação usa a trava existente e conserva arquivos, origens, reservas e histórico quando faltam provas.
 - A proteção cobre lotes distintos, consultas de formatos do início, reprocessamento, tarefas individuais e operações exclusivas de legenda. O CI publica as capturas de widgets em artefato próprio. [Revisão P05-R1](docs/evidence/p05-r1-review/REPORT.md)
+- O Release Windows x64 e as seis capturas sanitizadas foram conferidos após o download. [Pacote](https://github.com/Magayver89/MediaFlow/actions/runs/49302412642/artifacts/16761545171) · [Capturas](https://github.com/Magayver89/MediaFlow/actions/runs/49302412642/artifacts/16758894464)
 
 ## P05 — 13 e 14/12/2026
 

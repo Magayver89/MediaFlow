@@ -4,18 +4,18 @@
   "evidence": [
     {
       "path": "ACCEPTANCE.md",
-      "bytes": 1516,
-      "sha256": "cd9cb2ac72de761d38ca3de4163b85b907c218d48ff2c8a679f792495b2b73b8"
+      "bytes": 1808,
+      "sha256": "90b8a6c9eb638eacabd434ec1aa86f2551d07131e328160edb966ed1a7ca78a3"
     },
     {
       "path": "REPORT.md",
-      "bytes": 4675,
-      "sha256": "a00cef9a9beb034c4a821227e7ee76504454560ab670782b005e45fe65f839f6"
+      "bytes": 6064,
+      "sha256": "6e3538c19b18b574191a7cd90446820ee40a5951cfc48eda626c6764c6855b2e"
     },
     {
       "path": "resultados.json",
-      "bytes": 17263,
-      "sha256": "de08b44d12556fe71a56e71d2e04b4ae98060f978d12a8ee2dfb5da1ea276af3"
+      "bytes": 25490,
+      "sha256": "a0c47525890bbeeb6c782cba1fac1069ab129069023eced5780f43b08d6636c3"
     }
   ],
   "localReleaseFiles": [
@@ -95,7 +95,253 @@
       "sha256": "2bf39f2aadafdc59a90b260f582a8fccebc5b89eb94175fdbaa9148c1e1f084d"
     }
   ],
-  "hostedRelease": null,
+  "hostedRelease": {
+    "status": "success",
+    "compiledCommit": "035e807c8fc0dc87665b590c94f20bb28e65e58c",
+    "runUrl": "https://github.com/Magayver89/MediaFlow/actions/runs/49302412642",
+    "runId": 49302412642,
+    "jobId": 151697892776,
+    "verifiedSuiteCounts": {
+      "Unit": 190,
+      "Icon": 1,
+      "Publication": 13
+    },
+    "isolationSuites": [
+      "Unit",
+      "Icon",
+      "Publication",
+      "Native"
+    ],
+    "steps": [
+      {
+        "name": "Set up job",
+        "conclusion": "success"
+      },
+      {
+        "name": "Run actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803",
+        "conclusion": "success"
+      },
+      {
+        "name": "Disponibilizar extrator ZIP para o Flutter",
+        "conclusion": "success"
+      },
+      {
+        "name": "Run subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2",
+        "conclusion": "success"
+      },
+      {
+        "name": "Run flutter --version",
+        "conclusion": "success"
+      },
+      {
+        "name": "Run flutter pub get --enforce-lockfile",
+        "conclusion": "success"
+      },
+      {
+        "name": "Run dart format --output=none --set-exit-if-changed lib test integration_test scripts",
+        "conclusion": "success"
+      },
+      {
+        "name": "Run flutter analyze --no-pub",
+        "conclusion": "success"
+      },
+      {
+        "name": "Executar testes Flutter com perfil isolado",
+        "conclusion": "success"
+      },
+      {
+        "name": "Gerar e validar ICO com perfil isolado",
+        "conclusion": "success"
+      },
+      {
+        "name": "Testar interrupções reais da publicação NTFS",
+        "conclusion": "success"
+      },
+      {
+        "name": "Run flutter build windows --no-pub",
+        "conclusion": "success"
+      },
+      {
+        "name": "Verificar a arquitetura do executável",
+        "conclusion": "success"
+      },
+      {
+        "name": "Executar a integração nativa Windows",
+        "conclusion": "success"
+      },
+      {
+        "name": "Publicar capturas de widgets sintéticos da P05-R1",
+        "conclusion": "success"
+      },
+      {
+        "name": "Gerar manifesto do pacote Release",
+        "conclusion": "success"
+      },
+      {
+        "name": "Publicar pacote Release",
+        "conclusion": "success"
+      },
+      {
+        "name": "Registrar o artefato no resumo",
+        "conclusion": "success"
+      },
+      {
+        "name": "Post Run subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2",
+        "conclusion": "success"
+      },
+      {
+        "name": "Post Run actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803",
+        "conclusion": "success"
+      },
+      {
+        "name": "Complete job",
+        "conclusion": "success"
+      }
+    ],
+    "release": {
+      "artifactName": "MediaFlow-Windows-x64-P05-R1",
+      "artifactId": 16761545171,
+      "artifactUrl": "https://github.com/Magayver89/MediaFlow/actions/runs/49302412642/artifacts/16761545171",
+      "zipBytes": 14838537,
+      "zipSha256": "358d6d6b6168b2a08c36f951ec630f8583f0173b59722d655618541528b202a0",
+      "windowsArchitecture": "PE x64",
+      "verifiedFiles": 15,
+      "internalManifestSha256": "7d200bd9707a153a6a9f9cb524f5c20dbb5422e98018614289b6151e8fd8ce61",
+      "packageManifest": {
+        "algorithm": "SHA-256",
+        "commit": "035e807c8fc0dc87665b590c94f20bb28e65e58c",
+        "files": [
+          {
+            "path": "data/app.so",
+            "bytes": 9044880,
+            "sha256": "ABDF02E8B7F8B9F44A66A1480A6FD70B0127D666AE5910584BCA80C0500D05EA"
+          },
+          {
+            "path": "data/flutter_assets/AssetManifest.bin",
+            "bytes": 174,
+            "sha256": "95C932846048ABAF939829D68CF863353C5871E075904800DE08E5CEA55A335A"
+          },
+          {
+            "path": "data/flutter_assets/assets/logos/mediaflow.svg",
+            "bytes": 606,
+            "sha256": "7F8165B26EB92B1253D652424E8E74871988935A5E0930559363457DC3EEB652"
+          },
+          {
+            "path": "data/flutter_assets/FontManifest.json",
+            "bytes": 82,
+            "sha256": "28B1EB2B3D2E1AD60B8C8B0F9100B1CCBF492F7FA97F5BEBB51EA97E73926E7D"
+          },
+          {
+            "path": "data/flutter_assets/fonts/MaterialIcons-Regular.otf",
+            "bytes": 1645184,
+            "sha256": "D9865B671A09D683D13A863089D8825E0F61A37696CE5D7D448BC8023AA62453"
+          },
+          {
+            "path": "data/flutter_assets/NativeAssetsManifest.json",
+            "bytes": 131,
+            "sha256": "4AC70F7D67ABB2FFC105D2CABFDEE68C9AA138D132107E5BE4949C539F7CE379"
+          },
+          {
+            "path": "data/flutter_assets/NOTICES.Z",
+            "bytes": 105081,
+            "sha256": "8C0A1EE103A7A41AA7A2156860FD61A84219F309C7ACAC401AEEC32A7CBE91D6"
+          },
+          {
+            "path": "data/flutter_assets/packages/material_ui/shaders/ink_sparkle.frag",
+            "bytes": 21856,
+            "sha256": "1FE8436A743884CB65078FE8C7B38E18F5365F2A2961270916F426FD13C604AF"
+          },
+          {
+            "path": "data/flutter_assets/shaders/ink_sparkle.frag",
+            "bytes": 21856,
+            "sha256": "1FE8436A743884CB65078FE8C7B38E18F5365F2A2961270916F426FD13C604AF"
+          },
+          {
+            "path": "data/flutter_assets/shaders/stretch_effect.frag",
+            "bytes": 17624,
+            "sha256": "62A899FF4E168AC6CA888CE7C2F40E5D3FBF8CA20A1C3DED781A116A6D7907E2"
+          },
+          {
+            "path": "data/icudtl.dat",
+            "bytes": 862304,
+            "sha256": "998367809A821D595928089C197B3F7959F0420F81F79D4D0DAEE53378492ED5"
+          },
+          {
+            "path": "flutter_windows.dll",
+            "bytes": 21284352,
+            "sha256": "3168C546AEB0B0E6A77ABC97E0DE95B45D13ADA150FAAAD6DE75E79ACAF3B050"
+          },
+          {
+            "path": "MediaFlow.exe",
+            "bytes": 133632,
+            "sha256": "4AF6377229F7CE11530094CB9598313C2C78A97EC4C68A92991E65418CE3F2EE"
+          },
+          {
+            "path": "MediaFlowProcessHost.exe",
+            "bytes": 20480,
+            "sha256": "7D386A77E2D48292DC512370A242505D655B6170687FA37C903271F594D8DD80"
+          },
+          {
+            "path": "sqlite3.dll",
+            "bytes": 1709056,
+            "sha256": "2BF39F2AADAFDC59A90B260F582A8FCCEBC5B89EB94175FDBAA9148C1E1F084D"
+          }
+        ]
+      }
+    },
+    "captures": {
+      "artifactName": "MediaFlow-Capturas-P05-R1",
+      "artifactId": 16758894464,
+      "artifactUrl": "https://github.com/Magayver89/MediaFlow/actions/runs/49302412642/artifacts/16758894464",
+      "zipBytes": 431337,
+      "zipSha256": "cb7612335974d8cede5fd745e75b41da8c4a57da23568053c6d7043d9abb38e3",
+      "verifiedFiles": 6,
+      "files": [
+        {
+          "path": "1280x720-p05-cinco-downloads.png",
+          "width": 1280,
+          "height": 720,
+          "bytes": 74951,
+          "sha256": "09a4e5b167e12d80d5ccb9c57e436cf065b6d2c140f299a7463edf6e4cb4b307"
+        },
+        {
+          "path": "1280x720-selecao-parcial-claro.png",
+          "width": 1280,
+          "height": 720,
+          "bytes": 70380,
+          "sha256": "c1d64a26b393a94427dea524d0abf6b382d8d39f6acf3c171fa8a66dead220be"
+        },
+        {
+          "path": "1920x1080-p05-configuracoes-concorrencia.png",
+          "width": 1920,
+          "height": 1080,
+          "bytes": 72569,
+          "sha256": "82f66fa9e42c6435a4ab3c88f42ea19adf80e98b6df14505b4cec6609e31fafa"
+        },
+        {
+          "path": "1920x1080-p05-opcoes-legenda.png",
+          "width": 1920,
+          "height": 1080,
+          "bytes": 95808,
+          "sha256": "9e85ff72bf7ceebf0e4f4bed6f3577fe290f3693627e1f41cfaa6feb5b398a11"
+        },
+        {
+          "path": "1920x1080-p05-parado.png",
+          "width": 1920,
+          "height": 1080,
+          "bytes": 83291,
+          "sha256": "cc9324962d980ea74498d0cc24fe98abdddfe4514238f0183fb7e5faed909f94"
+        },
+        {
+          "path": "1920x1080-p05-pausado.png",
+          "width": 1920,
+          "height": 1080,
+          "bytes": 82426,
+          "sha256": "db4da0081fab9b959f09a4f394a3a88cedbc574878b9d3fcced4ef316134eb0b"
+        }
+      ]
+    }
+  },
   "captureFilesLocal": [
     {
       "widget": "1024x768-biblioteca-escuro.png",

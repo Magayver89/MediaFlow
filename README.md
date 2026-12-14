@@ -24,7 +24,7 @@ Aplicativo desktop Windows x64 em Flutter/Dart para download autorizado, convers
 
 **P05 READY FOR ACCEPTANCE.** O pacote Windows x64 passou no CI e a conferência do ZIP preserva o vínculo com o commit compilado. A homologação formal da P05 aguarda o proprietário. [Pacote P05](https://github.com/Magayver89/MediaFlow/actions/runs/49204820037/artifacts/16713499714) · [Roteiro de homologação](docs/evidence/p05-subtitles-queue-recovery/ACCEPTANCE.md)
 
-A revisão P05-R1 aplica a proteção contra publicações incertas a todos os lotes do perfil, incluindo operações independentes de legenda e tentativas antigas. [Revisão P05-R1](docs/evidence/p05-r1-review/REPORT.md)
+**P05-R1 READY FOR ACCEPTANCE.** A revisão aplica a proteção contra publicações incertas a todo o perfil, incluindo operações independentes de legenda e tentativas antigas. O Release e as capturas foram conferidos após o download. [Relatório](docs/evidence/p05-r1-review/REPORT.md) · [Candidata P05-R1](https://github.com/Magayver89/MediaFlow/actions/runs/49302412642/artifacts/16761545171)
 
 Em **Configurações → Desempenho e conversão**, o diagnóstico mostra GPUs e testa cada encoder com um clipe sintético. O modo Automático prefere remux quando possível. Quando é preciso recodificar, ele prioriza encoders de hardware que passaram no teste para o perfil e resolução. O perfil padrão é Equilibrado. [Desempenho da P04-R2](docs/evidence/p04-r2-performance/REPORT.md)
 

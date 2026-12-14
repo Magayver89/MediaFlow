@@ -1,5 +1,7 @@
 # MediaFlow — revisão P05-R1
 
+**P05-R1 READY FOR ACCEPTANCE**
+
 ## Base e reprodução
 
 `Fetch origin` foi concluído no GitHub Desktop em `main`. A pasta de trabalho estava limpa e a referência local coincidiu com `origin/main` em `d32221b4df77f7eda7ff85e287e736c9af3c4ea4`. O pacote P05 de referência foi compilado em `d6fd998e8702222027b2a55f74e4018aa4598ea8`. [CI da base P05](https://github.com/Magayver89/MediaFlow/actions/runs/49204820037)
@@ -29,3 +31,16 @@ Em um destino NTFS temporário, um gatilho de teste interrompeu o SQLite no mome
 A rodada local passou com 190 testes Flutter, 15 nativos, 13 ensaios NTFS e 1 validação ICO. Também passaram as dependências com lockfile, a formatação, a análise e o Release Windows PE x64. Os ensaios com mídia sintética cobriram nove conversões reais com FFmpeg, uma taxa MP3 rejeitada pelo domínio, seis cenários do modo Original e três de legenda. As quatro suítes verificaram as quatro sentinelas e mantiveram intacto o perfil real. [Resultados estruturados](resultados.json)
 
 O esquema com as migrações 1–12, o logotipo e as referências em `docs/design/p05/` permanecem idênticos à base. A integração nativa gerou 49 capturas de widgets sintéticos. A seleção para revisão contém seis imagens com cinco tarefas ativas e 40% no mesmo quadro, fila pausada, fila parada, tema claro, concorrência e legendas. As imagens são distribuídas em artefato de CI e têm hashes no manifesto. [Manifesto](SHA256.json) · [Roteiro de homologação](ACCEPTANCE.md)
+
+## Entrega hospedada
+
+O runner Windows aprovou a regressão e compilou `035e807c8fc0dc87665b590c94f20bb28e65e58c`. O ZIP de Release baixado conferiu com o digest do GitHub, com o commit do manifesto interno e com o tamanho e SHA-256 dos 15 arquivos. O executável, o host de processos e as DLLs nativas são PE x64. O outro ZIP contém exatamente seis PNGs de widgets. Conferi seu digest, as dimensões, os hashes e o conteúdo visível das imagens. [CI Windows](https://github.com/Magayver89/MediaFlow/actions/runs/49302412642) · [Pacote MediaFlow-Windows-x64-P05-R1](https://github.com/Magayver89/MediaFlow/actions/runs/49302412642/artifacts/16761545171) · [Capturas sanitizadas](https://github.com/Magayver89/MediaFlow/actions/runs/49302412642/artifacts/16758894464)
+
+| Arquivo | SHA-256 verificado |
+| --- | --- |
+| ZIP de Release | `358d6d6b6168b2a08c36f951ec630f8583f0173b59722d655618541528b202a0` |
+| Manifesto interno | `7d200bd9707a153a6a9f9cb524f5c20dbb5422e98018614289b6151e8fd8ce61` |
+| MediaFlow.exe hospedado | `4af6377229f7ce11530094cb9598313c2c78a97ec4c68a92991e65418ce3f2ee` |
+| ZIP de capturas | `cb7612335974d8cede5fd745e75b41da8c4a57da23568053c6d7043d9abb38e3` |
+
+A execução com mídia real e o aceite formal ficam para a homologação do proprietário. As verificações desta revisão usaram perfis isolados e mídia sintética.
