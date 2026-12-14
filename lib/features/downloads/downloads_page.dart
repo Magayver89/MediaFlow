@@ -8,6 +8,10 @@ import '../../services/execution/windows_publication.dart';
 import '../../data/sqlite/sqlite_media_maintenance.dart';
 import '../catalog/catalog_providers.dart';
 import 'execution_controller.dart';
+import '../../domain/catalog/planning.dart';
+import 'subtitle_dialog.dart';
+import 'subtitle_providers.dart';
+import 'queue_history.dart';
 
 final downloadLibraryProvider = Provider<DownloadLibrary>(
   (ref) =>
@@ -79,6 +83,21 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
               Wrap(
                 spacing: 8,
                 children: [
+                  TextButton(
+                    onPressed: () => showDialog<void>(
+                      context: context,
+                      builder: (_) => const QueueHistoryDialog(),
+                    ),
+                    child: const Text('Histórico da fila'),
+                  ),
+                  TextButton.icon(
+                    onPressed: () => showDialog<void>(
+                      context: context,
+                      builder: (_) => const _SubtitleHistoryDialog(),
+                    ),
+                    icon: const Icon(Icons.subtitles_outlined),
+                    label: const Text('Legendas'),
+                  ),
                   for (final option in ['', 'mp4', 'mp3', 'webm', 'mkv'])
                     ChoiceChip(
                       label: Text(
@@ -259,11 +278,35 @@ class _LibraryTile extends ConsumerWidget {
                     );
                   },
                 ),
+                const SizedBox(height: 12),
+                const Text('Legendas registradas'),
+                SizedBox(
+                  height: 164,
+                  child: _SubtitleHistory(artifactId: entry.id),
+                ),
               ],
             ),
           ),
         ),
         actions: [
+          TextButton(
+            onPressed: () => showDialog<void>(
+              context: context,
+              builder: (_) => QueueHistoryDialog(job: entry.jobId),
+            ),
+            child: const Text('Eventos da fila'),
+          ),
+          TextButton(
+            onPressed: () => showDialog<void>(
+              context: context,
+              builder: (_) => SubtitleDialog(
+                videoId: entry.videoId,
+                title: entry.title,
+                media: entry,
+              ),
+            ),
+            child: const Text('Consultar ou baixar legendas'),
+          ),
           TextButton(
             onPressed: () => Navigator.pop(context),
             child: const Text('Fechar'),
@@ -333,6 +376,90 @@ class _LibraryTile extends ConsumerWidget {
         ),
       ),
     );
+  }
+}
+
+class _SubtitleHistoryDialog extends StatelessWidget {
+  const _SubtitleHistoryDialog();
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: const Text('Histórico de legendas'),
+    content: const SizedBox(width: 620, height: 360, child: _SubtitleHistory()),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.pop(context),
+        child: const Text('Fechar'),
+      ),
+    ],
+  );
+}
+
+class _SubtitleHistory extends ConsumerWidget {
+  const _SubtitleHistory({this.artifactId});
+  final int? artifactId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return ref
+        .watch(subtitleEntriesProvider(artifactId))
+        .when(
+          error: (_, _) => const Text('Falha ao carregar legendas.'),
+          loading: () => const Center(child: CircularProgressIndicator()),
+          data: (items) {
+            if (items.isEmpty) return const Text('Nenhuma legenda registrada.');
+            return ListView.builder(
+              itemCount: items.length,
+              itemBuilder: (context, index) {
+                final item = items[index];
+                return ListTile(
+                  dense: true,
+                  title: Text(item.title ?? 'Vídeo'),
+                  subtitle: Text(
+                    [
+                      ?item.language,
+                      if (item.source != null)
+                        item.source == 'official' ? 'Oficial' : 'Automática',
+                      item.format.toUpperCase(),
+                      switch (item.state) {
+                        'succeeded' =>
+                          item.mode == 'separate'
+                              ? 'Arquivo publicado'
+                              : 'Faixa publicada',
+                        'unavailable' => 'Indisponível',
+                        'missing' => 'Arquivo ausente',
+                        'interrupted' => 'Reconciliação pendente',
+                        'pending' || 'publishing' => 'Pendente',
+                        'blocked' => 'Bloqueada',
+                        _ => 'Falhou',
+                      },
+                    ].join(' · '),
+                  ),
+                  trailing:
+                      item.mode == 'separate' && item.state != 'interrupted'
+                      ? IconButton(
+                          tooltip: 'Baixar somente esta legenda',
+                          icon: const Icon(Icons.replay),
+                          onPressed: () => showDialog<void>(
+                            context: context,
+                            builder: (_) => SubtitleDialog(
+                              videoId: item.videoId,
+                              title: item.title ?? 'Vídeo',
+                              initialLanguage: item.language,
+                              initialAutomatic: item.source == 'automatic',
+                              initialFormat: item.format == 'vtt'
+                                  ? SubtitleFormat.vtt
+                                  : SubtitleFormat.srt,
+                              destination: item.destination,
+                            ),
+                          ),
+                        )
+                      : null,
+                );
+              },
+            );
+          },
+        );
   }
 }
 

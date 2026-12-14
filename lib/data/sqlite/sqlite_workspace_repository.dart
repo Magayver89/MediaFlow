@@ -301,8 +301,8 @@ final class SqliteWorkspaceRepository implements WorkspaceRepository {
         SELECT j.id FROM jobs j WHERE j.status IN
           ('querying','downloading','merging','converting','validating')
         OR (?=1 AND j.status='queued')
-        OR (j.status='queued' AND EXISTS
-          (SELECT 1 FROM authorized_batch_jobs q WHERE q.job_id=j.id AND q.outcome IS NULL))
+        OR EXISTS
+          (SELECT 1 FROM authorized_batch_jobs q WHERE q.job_id=j.id AND q.outcome IS NULL)
         OR EXISTS (SELECT 1 FROM job_attempts a WHERE a.job_id=j.id AND a.ended_at IS NULL)
         OR EXISTS (SELECT 1 FROM execution_runs r JOIN job_attempts a ON a.id=r.attempt_id
           WHERE a.job_id=j.id AND r.intent IS NOT NULL AND r.stage<>'done')

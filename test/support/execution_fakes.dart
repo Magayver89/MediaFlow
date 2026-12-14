@@ -46,6 +46,7 @@ final class FixtureMediaRunner implements ProcessRunner {
   bool silent = false;
   bool missingProbedAudio = false;
   bool audioOnlyInput = false;
+  bool verifiablePartial = false;
   String inputVideoCodec = 'h264';
 
   List<Map<String, Object>> get formats => [
@@ -66,6 +67,10 @@ final class FixtureMediaRunner implements ProcessRunner {
       'ext': nativeExtension,
       'protocol': 'https',
       'filesize': 5000,
+      if (verifiablePartial) ...{
+        'etag': '"synthetic-1"',
+        'url': 'https://media-fixture.googlevideo.com/videoplayback?fixture=1',
+      },
     },
   ];
 

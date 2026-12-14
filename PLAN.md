@@ -59,3 +59,10 @@ Na P05, prever de 1 a 5 vagas para downloads, com padrão de 1, e um controle in
 ## P05 — Transição autorizada
 
 P04-R4 aprovada formalmente em 11/12/2026. P05 autorizada. Antes de implementar, abrir e comparar [referências visuais P05](docs/design/p05/README.md) com a candidata homologada. Preservar migrações 1–9; introduzir mudanças versionadas, recuperação sob exclusividade, limites independentes, máquina de estados durável e legendas opcionais. P06 permanece bloqueada até aceite formal da P05.
+
+### Execução da P05
+
+1. Registrar a autorização com as tarefas na mesma transação e congelar os limites, o plano e a ocorrência. Aplicar concorrência de transferência e processamento sob um coordenador por perfil.
+2. Ligar os controles e indicadores ao lote persistido. Preservar os controles homologados e usar as referências clara e escura para comparar os estados da fila.
+3. Registrar o estado de legendas e suas intenções independentemente da mídia. Reconciliar a publicação com prova física e preservar origens verificadas para reprocessamento e retomada.
+4. Reexecutar as suítes com perfis isolados, comparar capturas de widgets, medir a fila controlada e conferir o artefato Windows x64 publicado no CI. [ADR 0013](docs/decisions/0013-p05-queue-subtitles-recovery.md) · [Critérios do proprietário](docs/evidence/p05-subtitles-queue-recovery/ACCEPTANCE.md)

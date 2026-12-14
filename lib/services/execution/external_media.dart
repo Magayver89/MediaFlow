@@ -7,8 +7,11 @@ import 'package:path/path.dart' as p;
 import '../../core/windows_path.dart';
 import '../../domain/catalog/artifact_validation.dart';
 import '../../domain/catalog/native_output.dart';
+import '../../domain/catalog/planning.dart';
+import '../../domain/catalog/subtitle_selection.dart';
 import '../../domain/catalog/youtube_link.dart';
 import '../../domain/execution/execution.dart';
+import '../../domain/execution/partial_transfer.dart';
 import '../../domain/execution/conversion_preferences.dart';
 import '../../domain/infrastructure/infrastructure_settings.dart';
 import '../catalog/local_media_validation.dart';
@@ -17,6 +20,7 @@ import '../engines/engine_manager.dart';
 import '../process/process_runner.dart';
 import 'source_selection.dart';
 import 'encoder_selection.dart';
+import 'verified_partial_transfer.dart';
 
 typedef MediaCounters = ({
   int? bytes,
@@ -39,6 +43,7 @@ typedef SourceCatalog = ({
   List<SourceFormat> formats,
   NativeCatalog? native,
   int? durationMs,
+  Map<String, RemoteRepresentation> direct,
   MediaMetadata metadata,
 });
 
@@ -77,17 +82,14 @@ final class YtDlpTransfer {
   const YtDlpTransfer(this._runner);
   final ProcessRunner _runner;
 
-  List<String> _base(ExecutionEngines engines) => [
+  List<String> _base(WindowsPath? deno) => [
     '--ignore-config',
     '--no-plugin-dirs',
     '--no-config-locations',
     '--no-remote-components',
     '--no-js-runtimes',
     '--no-cache-dir',
-    if (engines.deno != null) ...[
-      '--js-runtimes',
-      'deno:${engines.deno!.value}',
-    ],
+    if (deno != null) ...['--js-runtimes', 'deno:${deno.value}'],
     '--no-playlist',
     '--encoding',
     'utf-8',
@@ -122,7 +124,7 @@ final class YtDlpTransfer {
           executable: engines.ytDlp!,
           workingDirectory: _parent(engines.ytDlp!),
           arguments: [
-            ..._base(engines),
+            ..._base(engines.deno),
             '--simulate',
             '--skip-download',
             '--dump-single-json',
@@ -161,6 +163,7 @@ final class YtDlpTransfer {
       );
       return (
         formats: formats,
+        direct: directRepresentations(value['formats']),
         native: value['is_live'] == true
             ? NativeCatalog(const [], hasAudio: true)
             : NativeCatalog.fromYoutube(value['formats']),
@@ -218,7 +221,7 @@ final class YtDlpTransfer {
         executable: engines.ytDlp!,
         workingDirectory: _parent(output),
         arguments: [
-          ..._base(engines),
+          ..._base(engines.deno),
           '--no-mtime',
           '--no-overwrites',
           '--no-continue',
@@ -248,6 +251,56 @@ final class YtDlpTransfer {
         await File('${output.value}.part').exists()) {
       throw const ExecutionFailure(ExecutionIssue.interrupted);
     }
+  }
+
+  Future<void> subtitle(
+    WindowsPath executable,
+    WindowsPath? deno,
+    String videoId,
+    SubtitleTrack track,
+    WindowsPath directory,
+    ProcessCancellation signal,
+  ) async {
+    if (!YoutubeLink.validVideoId(videoId) ||
+        !validSubtitleLanguage(track.language)) {
+      throw const ExecutionFailure(ExecutionIssue.validation);
+    }
+    final target = YoutubeLink.parse(
+      'https://www.youtube.com/watch?v=$videoId',
+    );
+    final report = await _runner.run(
+      ProcessRequest(
+        executable: executable,
+        workingDirectory: directory,
+        arguments: [
+          ..._base(deno),
+          '--skip-download',
+          '--no-overwrites',
+          if (track.automatic) ...[
+            '--no-write-subs',
+            '--write-auto-subs',
+          ] else ...[
+            '--no-write-auto-subs',
+            '--write-subs',
+          ],
+          '--sub-langs',
+          '^${RegExp.escape(track.language)}\$',
+          '--sub-format',
+          'vtt',
+          '--paths',
+          'home:${directory.value}',
+          '--paths',
+          'subtitle:${directory.value}',
+          '--output',
+          'subtitle:legenda.%(ext)s',
+          '--',
+          target.target(QueryKind.video).toString(),
+        ],
+        timeout: const Duration(minutes: 2),
+      ),
+      cancellation: signal,
+    );
+    _requireSuccess(report, ExecutionIssue.validation, youtube: true);
   }
 }
 
@@ -285,10 +338,7 @@ final class FfMedia {
           '-protocol_whitelist',
           'file',
           '-show_entries',
-          (mediaProbeEntries.replaceFirst(
-            "stream=codec_type",
-            "stream=index,pix_fmt,codec_type",
-          )),
+          '${mediaProbeEntries.replaceFirst("stream=codec_type", "stream=index,pix_fmt,codec_type")}:stream_tags=language,handler_name',
           '-of',
           'json',
           '-i',
@@ -523,6 +573,81 @@ final class FfMedia {
     (_) {},
   );
 
+  Future<void> formatSubtitle(
+    WindowsPath ffmpeg,
+    WindowsPath input,
+    SubtitleFormat format,
+    WindowsPath output,
+    ProcessCancellation signal,
+  ) async {
+    final report = await _runner.run(
+      ProcessRequest(
+        executable: ffmpeg,
+        workingDirectory: _parent(output),
+        arguments: [
+          '-hide_banner',
+          '-nostdin',
+          '-n',
+          ..._input(input),
+          '-map',
+          '0:s:0',
+          '-c:s',
+          format == SubtitleFormat.srt ? 'srt' : 'webvtt',
+          '-f',
+          format == SubtitleFormat.srt ? 'srt' : 'webvtt',
+          output.value,
+        ],
+        timeout: const Duration(minutes: 1),
+      ),
+      cancellation: signal,
+    );
+    _requireSuccess(report, ExecutionIssue.validation);
+  }
+
+  Future<void> appendSubtitle(
+    WindowsPath ffmpeg,
+    WindowsPath media,
+    WindowsPath subtitle,
+    WindowsPath output,
+    String language,
+    int existingTracks,
+    int durationMs,
+    ProcessCancellation signal,
+  ) => _ffmpeg(
+    ffmpeg,
+    output,
+    [
+      ..._input(media),
+      ..._input(subtitle),
+      '-map',
+      '0:v?',
+      '-map',
+      '0:a?',
+      '-map',
+      '0:s?',
+      '-map',
+      '1:s:0',
+      '-c',
+      'copy',
+      '-c:s:$existingTracks',
+      'mov_text',
+      '-metadata:s:s:$existingTracks',
+      'language=${_mp4Language(language)}',
+      '-metadata:s:s:$existingTracks',
+      'handler_name=$language',
+      '-disposition:s:$existingTracks',
+      '0',
+      '-movflags',
+      '+faststart',
+      '-f',
+      'mp4',
+    ],
+    signal,
+    durationMs,
+    (_) {},
+    preserveMetadata: true,
+  );
+
   Future<void> _ffmpeg(
     WindowsPath exe,
     WindowsPath output,
@@ -630,6 +755,22 @@ final class FfMedia {
     path.value,
   ];
 }
+
+String _mp4Language(String code) =>
+    switch (code.toLowerCase().split('-').first) {
+      'pt' => 'por',
+      'en' => 'eng',
+      'es' => 'spa',
+      'fr' => 'fra',
+      'de' => 'deu',
+      'it' => 'ita',
+      'ja' => 'jpn',
+      'zh' => 'zho',
+      'ko' => 'kor',
+      'ru' => 'rus',
+      final code when code.length == 3 => code,
+      _ => 'und',
+    };
 
 final class FfmpegProgress {
   FfmpegProgress(this.durationMs, this.elapsed, this.emit);
@@ -783,11 +924,21 @@ void _requireSuccess(
       QueryProblem.robot => ExecutionIssue.robot,
       QueryProblem.authentication => ExecutionIssue.authentication,
       QueryProblem.rateLimit => ExecutionIssue.rateLimit,
+      QueryProblem.providerLimit => ExecutionIssue.providerLimit,
+      QueryProblem.transient => ExecutionIssue.transient,
       QueryProblem.network => ExecutionIssue.network,
       QueryProblem.videoUnavailable => ExecutionIssue.unavailable,
       _ => null,
     };
-    if (issue != null) throw ExecutionFailure(issue);
+    if (issue != null) {
+      throw ExecutionFailure(
+        issue,
+        null,
+        issue == ExecutionIssue.providerLimit
+            ? retryAfter(report.stderr)
+            : null,
+      );
+    }
   }
   if (report.exitCode != 0) throw ExecutionFailure(failed);
 }

@@ -1,5 +1,6 @@
 import '../catalog/artifact_validation.dart';
 import '../catalog/native_output.dart';
+import '../catalog/planning.dart';
 import '../persistence/job_repository.dart';
 import '../../core/windows_path.dart';
 import 'conversion_preferences.dart';
@@ -31,6 +32,8 @@ enum ExecutionStage {
   downloading('Baixando'),
   downloadingVideo('Baixando vídeo'),
   downloadingAudio('Baixando áudio'),
+  processingQueued('Aguardando processamento'),
+  paused('Pausado'),
   merging('Unificando'),
   converting('Convertendo'),
   validating('Validando'),
@@ -48,6 +51,7 @@ enum ExecutionStage {
     downloading ||
     downloadingVideo ||
     downloadingAudio ||
+    processingQueued ||
     merging ||
     converting ||
     validating ||
@@ -71,9 +75,15 @@ enum ExecutionIssue {
   interrupted('O download foi interrompido.'),
   timeout('O processo excedeu o tempo limite.'),
   cancelled('Execução cancelada.'),
+  paused('Fila pausada.'),
+  stopped('Fila interrompida pelo usuário.'),
   unavailable('O vídeo está indisponível.'),
   network('Falha de rede.'),
   rateLimit('O serviço limitou o acesso a este vídeo (HTTP 429).'),
+  providerLimit(
+    'O serviço suspendeu as solicitações. Aguarde o período informado.',
+  ),
+  transient('Falha temporária na resposta do serviço.'),
   authentication('O serviço exige autenticação.'),
   robot('O serviço exige verificação humana.'),
   noFormat(
@@ -115,6 +125,7 @@ enum ExecutionIssue {
   const ExecutionIssue(this.label);
   final String label;
   bool get stopsBatch => switch (this) {
+    providerLimit ||
     authentication ||
     robot ||
     network ||
@@ -126,6 +137,7 @@ enum ExecutionIssue {
     _ => false,
   };
   bool get blocks => switch (this) {
+    providerLimit ||
     unavailableTask ||
     busy ||
     unsupportedDestination ||
@@ -146,9 +158,10 @@ enum ExecutionIssue {
 }
 
 final class ExecutionFailure implements Exception {
-  const ExecutionFailure(this.issue, [this.detail]);
+  const ExecutionFailure(this.issue, [this.detail, this.retryNotBefore]);
   final ExecutionIssue issue;
   final String? detail;
+  final DateTime? retryNotBefore;
 
   @override
   String toString() =>
@@ -171,6 +184,7 @@ final class ExecutionPlan {
     this.reuseSource,
     this.reuseObservation,
     this.native,
+    this.output,
   });
 
   final int id;
@@ -187,6 +201,7 @@ final class ExecutionPlan {
   final WindowsPath? reuseSource;
   final ArtifactStamp? reuseObservation;
   final NativePlan? native;
+  final OutputOptions? output;
 }
 
 typedef ExecutionTask = ({
@@ -233,6 +248,21 @@ typedef PublicationIntent = ({
   MediaExpectation media,
   String? backup,
 });
+
+typedef PublicationRecovery = ({
+  ExecutionPlan plan,
+  int attempt,
+  int batch,
+  PublicationIntent intent,
+  String stagePath,
+  String stageIdentity,
+});
+
+abstract interface class ExecutionRecoveryRepository {
+  Future<List<PublicationRecovery>> pendingPublications();
+  Future<void> confirmRecovered(PublicationRecovery candidate);
+  Future<void> reopenRecovered(PublicationRecovery candidate);
+}
 
 typedef ExecutionResult = ({ExecutionStage stage, ExecutionIssue? issue});
 

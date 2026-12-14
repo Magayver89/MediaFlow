@@ -85,18 +85,19 @@ A homologação da P04-R2 identificou quatro correções e ficou pendente. [Rela
 
 **P04-R4 APPROVED. P05 AUTHORIZED (11/12/2026).**
 
-- [x] P05-T00 Publicar referência visual de evolução [P05](docs/design/p05/README.md). Homologação interativa do novo protótipo e comparação Flutter ainda pendentes.
-- [ ] P05-T01 Legendas oficiais/automáticas, idioma, SRT/VTT, faixa MP4, download posterior.
-  - Persistir legendas independentemente da existência de MP4 ou MP3.
-- [ ] P05-T02 Fila, limites configuráveis, progresso, pausa/cancelamento/retomada/retry.
-  - Configurar de 1 a 5 downloads simultâneos, com padrão de 1, e conversões independentes, inicialmente 1.
-  - Preservar toda a seleção elegível autorizada e iniciar o próximo item a cada vaga liberada. Com 50 itens e cinco vagas, manter cinco baixando e 45 aguardando.
-  - Botão dinâmico Iniciar/Pausar/Continuar fila e botão independente Parar. Progresso da playlist por sucessos/total autorizado congelado, percentual numérico e barras individuais intactas.
-  - Assumir propriedade exclusiva da fila antes da recuperação e reconciliar os registros do banco com os arquivos físicos.
-  - Aplicar alterações de esquema por migrações adicionais versionadas, preservando os dados e a migração inicial.
-- [ ] P05-T03 Histórico avançado e recuperação após fechamento. A biblioteca básica e a abertura verificada de arquivos e pastas fazem parte da P04-R2.
+- [x] P05-T00 Conferir `main` após fetch manual e validar a referência [P05](docs/design/p05/README.md) no navegador local.
+- [x] P05-T01 Implementar legendas opcionais com identidade própria, idiomas, SRT/VTT e faixa selecionável MP4.
+- [x] P05-T02 Implementar autorização durável e despacho com 1 a 5 vagas de transferência.
+- [x] P05-T03 Implementar limite independente de processamento e controle de staging.
+- [x] P05-T04 Implementar Iniciar, Pausar, Pausando e Continuar fila.
+- [x] P05-T05 Implementar Parar e aguardar etapas críticas.
+- [x] P05-T06 Implementar controles individuais e reprocessamento por origem verificada.
+- [x] P05-T07 Exibir sucessos sobre o total congelado da playlist e manter o progresso de cada ID.
+- [x] P05-T08 Recuperar sob exclusividade e acrescentar migrações 10–12.
+- [x] P05-T09 Exibir eventos da fila e estados de legendas na biblioteca.
+- [ ] P05 Verificar todos os gates técnicos, o pacote Windows publicado e registrar a homologação do proprietário quando confirmada. [Relatório](docs/evidence/p05-subtitles-queue-recovery/REPORT.md)
 - [ ] P06-T01 Modos de autenticação exclusivos e teste explícito; nenhum segredo em logs/DB.
-- [ ] P06-T02 Classificar falhas e pausas globais, retry transitório, logs exportáveis.
+- [ ] P06-T02 Ampliar o diagnóstico de acesso e fornecer logs exportáveis. A classificação operacional, as pausas globais e as tentativas transitórias da fila constam na P05.
 - [ ] P06-T03 Atualizador de motores e app com integridade, teste e rollback.
 - [ ] P07-T01 Clipboard opt-in e múltiplos links; bandeja, notificações.
 - [ ] P07-T02 Polimento visual, teclado, contraste e resolução de telas.

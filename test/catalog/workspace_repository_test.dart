@@ -121,7 +121,7 @@ void main() {
       );
       rolledBack.close();
       final current = MediaDatabase.open(file);
-      expect(current.versions.schemaVersion, 9);
+      expect(current.versions.schemaVersion, 12);
       expect(
         current.connection.select('SELECT id FROM job_attempts').single['id'],
         31,
@@ -390,7 +390,7 @@ void main() {
         for (var id = 1; id <= 50; id++) id,
       });
       final applied = MediaDatabase.open(file);
-      expect(applied.versions.schemaVersion, 9);
+      expect(applied.versions.schemaVersion, 12);
       expect(
         applied.connection
             .select('SELECT status FROM jobs WHERE id<=50 ORDER BY id')
@@ -482,7 +482,7 @@ void main() {
       final migrated = MediaDatabase.open(file);
       try {
         final current = migrated.connection;
-        expect(migrated.versions.schemaVersion, 9);
+        expect(migrated.versions.schemaVersion, 12);
         expect(
           current.select('PRAGMA integrity_check').single.values.single,
           'ok',

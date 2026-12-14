@@ -41,7 +41,7 @@ class ExecutionDetails extends StatelessWidget {
                   : stage?.label),
             if (task?.height case final height?) '${height}p efetivos',
             if (task?.bitrate case final bitrate?) '$bitrate kbps efetivos',
-            if (task?.subtitlesPending == true) 'Legendas pendentes para a P05',
+            if (task?.subtitlesPending == true) 'Legendas solicitadas',
           ].join(' · '),
         ),
         if ((task?.publishedPath ?? task?.plannedPath) case final path?)

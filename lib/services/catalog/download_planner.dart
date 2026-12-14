@@ -435,10 +435,36 @@ final class DownloadPlanner {
 
   Future<BatchRegistration> confirmBatch(List<ReviewedGroup> reviewed) async {
     final repository = _repository as BatchCatalogRepository;
+    return repository.registerBatch(await _reviewAgain(reviewed));
+  }
+
+  Future<AuthorizedRegistration> confirmAndAuthorize(
+    List<ReviewedGroup> reviewed, {
+    required List<int> existing,
+    required bool keepOriginal,
+  }) async {
+    final repository = _repository as BatchCatalogRepository;
+    final groups = await _reviewAgain(reviewed);
+    if (repository is AuthorizedCatalogRepository) {
+      return repository.registerWithAuthorization(
+        groups,
+        existing: existing,
+        keepOriginal: keepOriginal,
+      );
+    }
+    return (
+      registration: groups.isEmpty
+          ? (summary: (added: 0, ignored: 0, blocked: 0), jobs: <int, int>{})
+          : await repository.registerBatch(groups),
+      authorized: null,
+    );
+  }
+
+  Future<List<ReviewedGroup>> _reviewAgain(List<ReviewedGroup> reviewed) async {
     final current = await previewBatch([
       for (final group in reviewed) group.request,
     ]);
-    return repository.registerBatch([
+    return [
       for (var i = 0; i < current.length; i++)
         (
           request: current[i].request,
@@ -448,7 +474,7 @@ final class DownloadPlanner {
             current[i].plans,
           ),
         ),
-    ]);
+    ];
   }
 
   List<PlannedItem> _revalidate(

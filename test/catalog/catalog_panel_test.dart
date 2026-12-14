@@ -215,6 +215,8 @@ Future<void> _open(
         ),
         executionTasksProvider.overrideWith((ref) async => tasks),
         pendingBatchesProvider.overrideWith((ref) async => []),
+        queueGroupsProvider.overrideWith((ref) async => []),
+        queueOverviewProvider.overrideWith((ref, id) async => null),
         defaultCatalogDestinationProvider.overrideWith(
           (ref) async =>
               destinationConfigured ? WindowsPath.parse(r'C:\Validação') : null,
@@ -385,6 +387,8 @@ void main() {
   testWidgets('flexiona os contadores por grupo e na barra inferior', (
     tester,
   ) async {
+    await tester.binding.setSurfaceSize(const Size(1024, 768));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
     await _open(
       tester,
       _Service(),

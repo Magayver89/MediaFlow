@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 import 'dart:isolate';
 
 import 'package:path/path.dart' as p;
@@ -20,6 +21,8 @@ enum QueryProblem {
   playlistUnavailable,
   network,
   rateLimit,
+  providerLimit,
+  transient,
   authentication,
   robot,
   invalidJson,
@@ -32,6 +35,7 @@ enum QueryProblem {
     start ||
     cancelled ||
     network ||
+    providerLimit ||
     authentication ||
     robot => true,
     _ => false,
@@ -39,8 +43,9 @@ enum QueryProblem {
 }
 
 final class QueryFailure implements Exception {
-  const QueryFailure(this.problem);
+  const QueryFailure(this.problem, {this.retryNotBefore});
   final QueryProblem problem;
+  final DateTime? retryNotBefore;
 }
 
 abstract interface class MetadataService {
@@ -59,6 +64,8 @@ final class YoutubeMetadataService implements MetadataService {
     this.timeout = const Duration(minutes: 2),
     this.maxOutputBytes = 24 * 1024 * 1024,
     this.maxItems = 20000,
+    this.blockedUntil,
+    this.recordProviderLimit,
   });
 
   final InfrastructureSettingsRepository _settings;
@@ -67,6 +74,8 @@ final class YoutubeMetadataService implements MetadataService {
   final Duration timeout;
   final int maxOutputBytes;
   final int maxItems;
+  final Future<DateTime?> Function()? blockedUntil;
+  final Future<void> Function(DateTime)? recordProviderLimit;
 
   @override
   Future<CatalogResult> query(
@@ -74,6 +83,9 @@ final class YoutubeMetadataService implements MetadataService {
     QueryKind kind,
     ProcessCancellation cancellation,
   ) async {
+    if (await blockedUntil?.call() case final deadline?) {
+      throw QueryFailure(QueryProblem.providerLimit, retryNotBefore: deadline);
+    }
     final target = link.target(kind);
     final settings = await _settings.load();
     final engine = await _engines.resolveEngine(EngineKind.ytDlp, settings);
@@ -181,6 +193,13 @@ final class YoutubeMetadataService implements MetadataService {
       kind,
       report.exitCode,
     );
+    if (failure == QueryProblem.providerLimit) {
+      final deadline =
+          retryAfter(diagnostic.toString()) ??
+          DateTime.now().add(const Duration(minutes: 1));
+      await recordProviderLimit?.call(deadline);
+      throw QueryFailure(QueryProblem.providerLimit, retryNotBefore: deadline);
+    }
     if (failure != null) throw QueryFailure(failure);
     if (malformed) throw const QueryFailure(QueryProblem.invalidJson);
     final text = output.toString();
@@ -213,9 +232,21 @@ QueryProblem? classifyDiagnostic(String stderr, QueryKind kind, int? exitCode) {
     return QueryProblem.authentication;
   }
   if (RegExp(r'\b429\b|too many requests').hasMatch(messages)) {
-    return QueryProblem.rateLimit;
+    final global =
+        retryAfter(stderr) != null ||
+        RegExp(
+          r'rate.limit.{0,24}(session|account|ip address)|session.{0,24}(limited|rate.limited)|global rate limit',
+        ).hasMatch(messages);
+    return global ? QueryProblem.providerLimit : QueryProblem.rateLimit;
   }
   if (exitCode == 0) return null;
+  if (RegExp(r'http error (408|500|502|503|504)\b').hasMatch(messages) &&
+      retryAfter(stderr) != null) {
+    return QueryProblem.providerLimit;
+  }
+  if (RegExp(r'http error (408|500)\b').hasMatch(messages)) {
+    return QueryProblem.transient;
+  }
   if (RegExp(
     r'unavailable|private (video|playlist)|not available|removed|deleted|does not exist|http error (404|410)',
   ).hasMatch(messages)) {
@@ -229,6 +260,26 @@ QueryProblem? classifyDiagnostic(String stderr, QueryKind kind, int? exitCode) {
     return QueryProblem.network;
   }
   return QueryProblem.engine;
+}
+
+DateTime? retryAfter(String diagnostic, {DateTime? now}) {
+  final reference = (now ?? DateTime.now()).toUtc();
+  final value = RegExp(
+    r'\bretry-after\s*[:=]\s*([^\r\n]{1,64})',
+    caseSensitive: false,
+  ).firstMatch(diagnostic)?.group(1)?.trim();
+  if (value == null) return null;
+  final seconds = RegExp(r'^\d{1,10}$').hasMatch(value)
+      ? int.tryParse(value)
+      : null;
+  if (seconds != null) return reference.add(Duration(seconds: seconds));
+  try {
+    return HttpDate.parse(value).toUtc();
+  } on HttpException {
+    return null;
+  } on FormatException {
+    return null;
+  }
 }
 
 CatalogResult parseCatalog(String raw, QueryKind kind, int maxItems) {

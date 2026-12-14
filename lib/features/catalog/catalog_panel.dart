@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:path/path.dart' as p;
 
 import '../../data/sqlite/sqlite_workspace_repository.dart';
 import '../../domain/catalog/metadata.dart';
@@ -11,14 +12,27 @@ import '../../domain/catalog/workspace.dart';
 import '../../domain/catalog/youtube_link.dart';
 import '../../domain/execution/execution.dart';
 import '../../domain/execution/authorized_queue.dart';
+import '../../services/execution/batch_scheduler.dart';
 import '../../domain/persistence/job_repository.dart';
 import '../../services/catalog/youtube_metadata_service.dart';
 import '../../services/process/process_runner.dart';
 import '../downloads/execution_controller.dart';
+import '../downloads/subtitle_dialog.dart';
 import '../downloads/execution_details.dart';
 import 'catalog_providers.dart';
 import 'workspace_dialogs.dart';
 import 'output_editor.dart';
+
+final _providerPause = Provider.autoDispose.family<bool, DateTime>((
+  ref,
+  deadline,
+) {
+  final remaining = deadline.difference(DateTime.now());
+  if (remaining <= Duration.zero) return false;
+  final timer = Timer(remaining, ref.invalidateSelf);
+  ref.onDispose(timer.cancel);
+  return true;
+});
 
 class CatalogPanel extends ConsumerStatefulWidget {
   const CatalogPanel({super.key});
@@ -559,8 +573,13 @@ class _CatalogPanelState extends ConsumerState<CatalogPanel> {
           positions[task.id] = (task.playlistId, task.position ?? task.id);
         }
       }
+      final confirmed = await planner.confirmAndAuthorize(
+        groups,
+        existing: ids.toList(),
+        keepOriginal: snapshot.settings.keepOriginal,
+      );
       if (groups.isNotEmpty) {
-        final registered = await planner.confirmBatch(groups);
+        final registered = confirmed.registration;
         ids.addAll(registered.jobs.values);
         for (final row in snapshot.rows) {
           if (registered.jobs[row.id] case final id?) {
@@ -576,7 +595,17 @@ class _CatalogPanelState extends ConsumerState<CatalogPanel> {
                   .trimRight();
         }
       }
-      if (ids.isNotEmpty) {
+      if (confirmed.authorized case final batch?) {
+        if (mounted) {
+          unawaited(
+            controller.start(
+              batch.pending,
+              keepOriginal: batch.keepOriginal,
+              batchId: batch.id,
+            ),
+          );
+        }
+      } else if (ids.isNotEmpty) {
         final ordered = <int>[];
         final byPlaylist = <String?, List<int>>{};
         for (final id in ids) {
@@ -758,6 +787,7 @@ class _CatalogPanelState extends ConsumerState<CatalogPanel> {
       task != null &&
       (run.authorized.contains(task.id) ||
           task.stage.running ||
+          task.stage == ExecutionStage.paused ||
           task.requiresReconciliation);
 
   @override
@@ -770,12 +800,23 @@ class _CatalogPanelState extends ConsumerState<CatalogPanel> {
     final run = (
       active: execution.active,
       progress: execution.progress,
+      progressByJob: execution.progressByJob,
+      transition: execution.transition,
+      batchId: execution.batchId,
       message: execution.message,
       authorized: {
         ...execution.authorized,
         for (final batch in batches) ...batch.pending,
       },
     );
+    final groups = ref.watch(queueGroupsProvider).value ?? const <QueueGroup>[];
+    final current = ref
+        .watch(
+          queueOverviewProvider(
+            run.active ? run.batchId : batches.firstOrNull?.id ?? run.batchId,
+          ),
+        )
+        .value;
     ref.watch(defaultCatalogDestinationProvider);
     final snapshot = state.value;
     final size = MediaQuery.sizeOf(context);
@@ -846,7 +887,8 @@ class _CatalogPanelState extends ConsumerState<CatalogPanel> {
         run,
         tasks.hasError,
         batches,
-        execution.authorized,
+        groups,
+        current,
         header,
         inset,
       );
@@ -876,7 +918,8 @@ class _CatalogPanelState extends ConsumerState<CatalogPanel> {
     ExecutionView run,
     bool taskError,
     List<AuthorizedBatch> batches,
-    Set<int> activeBatch,
+    List<QueueGroup> queueGroups,
+    QueueOverview? currentBatch,
     Widget header,
     double inset,
   ) {
@@ -917,31 +960,51 @@ class _CatalogPanelState extends ConsumerState<CatalogPanel> {
     for (final task in legacy) {
       (groups[task.playlistId] ??= []).add((row: null, task: task));
     }
+    final progressGroups = {
+      for (final item in queueGroups) item.playlistId: item,
+      for (final item in currentBatch?.groups ?? const <QueueGroup>[])
+        item.playlistId: item,
+    };
+    for (final id in progressGroups.keys) {
+      groups.putIfAbsent(id, () => []);
+    }
     final playing = run.progress;
     final waiting = {
       for (final task in visible)
         if (run.authorized.contains(task.id) &&
             task.stage == ExecutionStage.waiting &&
-            task.id != playing?.jobId)
+            run.progressByJob[task.id]?.stage.running != true)
           task.id,
     };
     final resumable = batches.firstOrNull;
-    final processed = {
-      for (final task in visible)
-        if (activeBatch.contains(task.id) &&
-            task.id != playing?.jobId &&
-            !task.stage.running &&
-            task.stage != ExecutionStage.waiting)
-          task.id,
+    final latest = currentBatch?.groups ?? const <QueueGroup>[];
+    final authorizedCount = latest.fold(0, (sum, group) => sum + group.total);
+    final succeededCount = latest.fold(
+      0,
+      (sum, group) => sum + group.succeeded,
+    );
+    final progress = authorizedCount == 0
+        ? null
+        : succeededCount / authorizedCount;
+    final controller = ref.read(executionControllerProvider.notifier);
+    final queueLabel = switch (run.transition) {
+      BatchCommand.pause => 'Pausando…',
+      BatchCommand.stop => 'Pausar',
+      null =>
+        run.active
+            ? 'Pausar'
+            : resumable != null
+            ? 'Continuar fila'
+            : 'Iniciar download ($selectedCount)',
     };
-    double? batchProgress(Set<int> jobs) {
-      final fraction = playing?.fraction;
-      if (fraction == null || jobs.isEmpty) return null;
-      return ((processed.intersection(jobs).length + fraction) / jobs.length)
-          .clamp(0.0, 1.0);
-    }
+    final deadline = currentBatch?.retryNotBefore;
+    final waitingForProvider =
+        deadline != null && ref.watch(_providerPause(deadline));
 
-    List<String> indicators(Iterable<_Entry> entries) {
+    List<String> indicators(
+      Iterable<_Entry> entries, {
+      bool includeDone = true,
+    }) {
       final totals = <String, int>{};
       for (final entry in entries) {
         final task = entry.task;
@@ -951,13 +1014,15 @@ class _CatalogPanelState extends ConsumerState<CatalogPanel> {
           }
           continue;
         }
-        final stage = playing?.jobId == task.id ? playing!.stage : task.stage;
+        final stage = run.progressByJob[task.id]?.stage ?? task.stage;
+        if (!includeDone && stage == ExecutionStage.done) continue;
         final label = switch (stage) {
           ExecutionStage.waiting =>
             waiting.contains(task.id) ? 'na fila' : 'aguardando autorização',
           ExecutionStage.done => 'concluído',
           ExecutionStage.failed => 'com falha',
           ExecutionStage.cancelled => 'cancelado',
+          ExecutionStage.paused => 'pausado',
           ExecutionStage.interrupted || ExecutionStage.blocked => 'bloqueado',
           _ => _stageLabel(stage, task).toLowerCase(),
         };
@@ -965,15 +1030,27 @@ class _CatalogPanelState extends ConsumerState<CatalogPanel> {
       }
       return [
         for (final MapEntry(key: label, value: value) in totals.entries)
-          if ({'concluído', 'bloqueado', 'cancelado'}.contains(label))
+          if ({
+            'concluído',
+            'bloqueado',
+            'cancelado',
+            'pausado',
+          }.contains(label))
             _count(value, label)
           else
             '$value $label',
       ];
     }
 
+    Iterable<_Entry> batchEntries(Iterable<int> members) sync* {
+      for (final id in members) {
+        if (byId[id] case final task?) yield (row: null, task: task);
+      }
+    }
+
     final result = <Widget Function()>[];
     for (final MapEntry(key: id, value: entries) in groups.entries) {
+      final groupProgress = progressGroups[id];
       if (id != null) {
         entries.sort(
           (a, b) => (a.row?.position ?? a.task?.position ?? 0).compareTo(
@@ -990,6 +1067,7 @@ class _CatalogPanelState extends ConsumerState<CatalogPanel> {
                     )
                     .nonNulls
                     .firstOrNull ??
+                groupProgress?.title ??
                 id;
       final filtered = entries
           .where(
@@ -1000,7 +1078,9 @@ class _CatalogPanelState extends ConsumerState<CatalogPanel> {
             ]),
           )
           .toList();
-      if (filtered.isEmpty) continue;
+      if (filtered.isEmpty && (groupProgress == null || !matches([title]))) {
+        continue;
+      }
       final expanded = needle.isNotEmpty || _expandedGroups.contains(id);
       final groupRows = {
         for (final entry in entries)
@@ -1014,31 +1094,34 @@ class _CatalogPanelState extends ConsumerState<CatalogPanel> {
       final marked =
           selection.rows.intersection(groupRows).length +
           selection.jobs.intersection(groupJobs).length;
-      final showingProgress =
-          playing != null &&
-          entries.any((entry) => entry.task?.id == playing.jobId);
       result.add(
         () => _groupHeader(
           id: id,
           title: title,
           expanded: expanded,
           summary: [
-            _count(entries.length, 'vídeo'),
+            if (groupProgress != null || entries.isNotEmpty)
+              _count(groupProgress?.total ?? entries.length, 'vídeo'),
+            if (groupProgress != null) ...[
+              '${groupProgress.succeeded}/${groupProgress.total} concluídos',
+              'Lote ${groupProgress.batchId}',
+            ],
             _count(marked, 'selecionado'),
-            ...indicators(entries),
+            ...indicators(
+              groupProgress == null
+                  ? entries
+                  : batchEntries(groupProgress.jobs),
+              includeDone: groupProgress == null,
+            ),
           ].join(' · '),
           value: marked == 0
               ? false
               : marked == eligible
               ? true
               : null,
-          showingProgress: showingProgress,
-          progress: showingProgress
-              ? batchProgress({
-                  for (final entry in entries)
-                    if (activeBatch.contains(entry.task?.id)) entry.task!.id,
-                })
-              : null,
+          progress: groupProgress == null
+              ? null
+              : groupProgress.succeeded / groupProgress.total,
           onSelect: _busy || eligible == 0
               ? null
               : (_) => _select(selection, (
@@ -1248,14 +1331,16 @@ class _CatalogPanelState extends ConsumerState<CatalogPanel> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    if (run.active) ...[
+                    if (run.active || progress != null) ...[
                       Row(
                         children: [
                           Expanded(
                             child: Semantics(
                               liveRegion: true,
                               child: Text(
-                                playing == null
+                                progress != null
+                                    ? '$succeededCount de $authorizedCount autorizados · ${_queuePercentage(progress)}'
+                                    : playing == null
                                     ? 'Preparando execução…'
                                     : '${byId[playing.jobId]?.title ?? "Tarefa em execução"} · ${_stageLabel(playing.stage, byId[playing.jobId])}',
                                 maxLines: 1,
@@ -1263,29 +1348,19 @@ class _CatalogPanelState extends ConsumerState<CatalogPanel> {
                               ),
                             ),
                           ),
-                          _workspaceAction(
-                            'Cancelar lote',
-                            playing?.stage == ExecutionStage.publishing
-                                ? null
-                                : ref
-                                      .read(
-                                        executionControllerProvider.notifier,
-                                      )
-                                      .cancel,
-                          ),
                         ],
                       ),
-                      LinearProgressIndicator(
-                        value: batchProgress(activeBatch),
-                        semanticsLabel: 'Progresso do lote',
-                      ),
+                      if (progress != null)
+                        LinearProgressIndicator(
+                          value: progress,
+                          semanticsLabel: 'Progresso do lote',
+                        ),
                     ],
-                    if (waiting.isNotEmpty || run.active)
+                    if (authorizedCount > 0 || run.active)
                       Text(
                         [
-                          _count(snapshot.rows.length + legacy.length, 'vídeo'),
                           ...indicators(
-                            groups.values.expand((entries) => entries),
+                            batchEntries(latest.expand((group) => group.jobs)),
                           ),
                         ].join(' · '),
                         maxLines: 2,
@@ -1317,41 +1392,58 @@ class _CatalogPanelState extends ConsumerState<CatalogPanel> {
                               'Limpar lista',
                               !_busy && groups.isNotEmpty ? _clear : null,
                             ),
-                            if (resumable != null && !run.active)
-                              OutlinedButton(
-                                onPressed: _busy
-                                    ? null
-                                    : () => ref
-                                          .read(
-                                            executionControllerProvider
-                                                .notifier,
-                                          )
-                                          .start(
-                                            resumable.pending,
-                                            keepOriginal:
-                                                resumable.keepOriginal,
-                                            batchId: resumable.id,
-                                          ),
-                                child: const Text('Continuar fila'),
+                            OutlinedButton.icon(
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: theme.colorScheme.onSurface,
                               ),
+                              onPressed:
+                                  run.active &&
+                                      run.transition != BatchCommand.stop
+                                  ? controller.cancel
+                                  : null,
+                              icon: const Icon(Icons.stop, size: 18),
+                              label: Text(
+                                run.transition == BatchCommand.stop
+                                    ? 'Parando…'
+                                    : 'Parar',
+                              ),
+                            ),
                             FilledButton.icon(
                               key: const ValueKey('workspace-start'),
                               style: FilledButton.styleFrom(
                                 minimumSize: const Size(0, 42),
                               ),
-                              onPressed:
-                                  _busy || run.active || selectedCount == 0
+                              onPressed: run.transition != null
+                                  ? null
+                                  : run.active
+                                  ? controller.pause
+                                  : _busy
+                                  ? null
+                                  : resumable != null
+                                  ? waitingForProvider
+                                        ? null
+                                        : () => controller.start(
+                                            resumable.pending,
+                                            keepOriginal:
+                                                resumable.keepOriginal,
+                                            batchId: resumable.id,
+                                          )
+                                  : selectedCount == 0
                                   ? null
                                   : _startAction(
                                       snapshot,
                                       rows: selection.rows,
                                       jobs: selection.jobs,
                                     ),
-                              icon: const Icon(
-                                Icons.file_download_outlined,
+                              icon: Icon(
+                                run.active
+                                    ? Icons.pause
+                                    : resumable != null
+                                    ? Icons.play_arrow
+                                    : Icons.file_download_outlined,
                                 size: 18,
                               ),
-                              label: Text('Iniciar download ($selectedCount)'),
+                              label: Text(queueLabel),
                             ),
                           ],
                         ),
@@ -1478,12 +1570,14 @@ class _CatalogPanelState extends ConsumerState<CatalogPanel> {
     required bool expanded,
     required String summary,
     required bool? value,
-    required bool showingProgress,
     required double? progress,
     required ValueChanged<bool?>? onSelect,
     required Map<String, VoidCallback?> actions,
   }) {
     final theme = Theme.of(context);
+    final successColor = theme.brightness == Brightness.dark
+        ? const Color(0xff4ade80)
+        : const Color(0xff15803d);
     final filtered = _search.trim().isNotEmpty;
     final shape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(10),
@@ -1495,86 +1589,113 @@ class _CatalogPanelState extends ConsumerState<CatalogPanel> {
       child: Material(
         color: theme.colorScheme.surfaceContainerLow,
         shape: shape,
-        child: Row(
+        child: Column(
           children: [
-            Semantics(
-              label: 'Selecionar $title',
-              child: Checkbox(
-                tristate: true,
-                value: value,
-                onChanged: onSelect,
-              ),
-            ),
-            Expanded(
-              child: Semantics(
-                expanded: expanded,
-                child: InkWell(
-                  onTap: filtered
-                      ? null
-                      : () => setState(() {
-                          if (!_expandedGroups.remove(id)) {
-                            _expandedGroups.add(id);
-                          }
-                        }),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 10),
-                    child: Row(
-                      children: [
-                        DecoratedBox(
-                          decoration: BoxDecoration(
-                            color: theme.colorScheme.secondaryContainer,
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: SizedBox(
-                            width: 36,
-                            height: 36,
-                            child: Icon(
-                              id == null
-                                  ? Icons.video_library_outlined
-                                  : Icons.playlist_play,
-                              size: 20,
-                              color: theme.colorScheme.secondary,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                title,
-                                style: theme.textTheme.titleSmall,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
+            Row(
+              children: [
+                Semantics(
+                  label: 'Selecionar $title',
+                  child: Checkbox(
+                    tristate: true,
+                    value: value,
+                    onChanged: onSelect,
+                  ),
+                ),
+                Expanded(
+                  child: Semantics(
+                    expanded: expanded,
+                    child: InkWell(
+                      onTap: filtered
+                          ? null
+                          : () => setState(() {
+                              if (!_expandedGroups.remove(id)) {
+                                _expandedGroups.add(id);
+                              }
+                            }),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 10),
+                        child: Row(
+                          children: [
+                            DecoratedBox(
+                              decoration: BoxDecoration(
+                                color: theme.colorScheme.secondaryContainer,
+                                borderRadius: BorderRadius.circular(8),
                               ),
-                              Text(
-                                summary,
-                                style: theme.textTheme.bodySmall,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                              if (showingProgress) ...[
-                                const SizedBox(height: 4),
-                                LinearProgressIndicator(
-                                  value: progress,
-                                  semanticsLabel: 'Progresso de $title',
+                              child: SizedBox(
+                                width: 36,
+                                height: 36,
+                                child: Icon(
+                                  id == null
+                                      ? Icons.video_library_outlined
+                                      : Icons.playlist_play,
+                                  size: 20,
+                                  color: theme.colorScheme.secondary,
                                 ),
-                              ],
-                            ],
-                          ),
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    title,
+                                    style: theme.textTheme.titleSmall,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                  Text(
+                                    summary,
+                                    style: theme.textTheme.bodySmall,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ],
+                              ),
+                            ),
+                            if (progress != null)
+                              Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                ),
+                                child: Text(
+                                  _queuePercentage(progress),
+                                  style: theme.textTheme.titleMedium?.copyWith(
+                                    fontSize: 19,
+                                    fontWeight: FontWeight.w600,
+                                    color: progress == 1
+                                        ? successColor
+                                        : theme.brightness == Brightness.dark
+                                        ? const Color(0xff38bdf8)
+                                        : const Color(0xff0369a1),
+                                  ),
+                                ),
+                              ),
+                            Icon(
+                              expanded ? Icons.expand_less : Icons.expand_more,
+                              size: 18,
+                            ),
+                          ],
                         ),
-                        Icon(
-                          expanded ? Icons.expand_less : Icons.expand_more,
-                          size: 18,
-                        ),
-                      ],
+                      ),
                     ),
                   ),
                 ),
-              ),
+                _menu(actions, 'Opções de $title'),
+              ],
             ),
-            _menu(actions, 'Opções de $title'),
+            if (progress != null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(14, 0, 14, 10),
+                child: LinearProgressIndicator(
+                  value: progress,
+                  minHeight: 7,
+                  borderRadius: BorderRadius.circular(8),
+                  color: progress == 1 ? successColor : null,
+                  semanticsLabel: 'Progresso de $title',
+                  semanticsValue: _queuePercentage(progress),
+                ),
+              ),
           ],
         ),
       ),
@@ -1589,7 +1710,8 @@ class _CatalogPanelState extends ConsumerState<CatalogPanel> {
     VoidCallback? beforeRetry,
   }) {
     final id = task?.id ?? jobId;
-    final progress = run.progress?.jobId == id ? run.progress : null;
+    final live = run.progressByJob[id];
+    final progress = live?.stage.running == true ? live : null;
     return ExecutionDetails(
       task: task,
       progress: progress,
@@ -1598,7 +1720,7 @@ class _CatalogPanelState extends ConsumerState<CatalogPanel> {
           progress != null &&
               run.active &&
               progress.stage != ExecutionStage.publishing
-          ? ref.read(executionControllerProvider.notifier).cancel
+          ? () => ref.read(executionControllerProvider.notifier).cancelItem(id!)
           : null,
       retry:
           task != null &&
@@ -1627,9 +1749,15 @@ class _CatalogPanelState extends ConsumerState<CatalogPanel> {
         ? selectableWorkspaceRow(row)
         : _eligible(task, run);
     final title = video?.title ?? task?.title ?? 'Título desconhecido';
-    final progress = run.progress?.jobId == task?.id ? run.progress : null;
+    final jobProgress = run.progressByJob[task?.id];
+    final progress = jobProgress?.stage.running == true ? jobProgress : null;
     final plan = _plans[row?.id];
     final stage = progress?.stage ?? task?.stage;
+    final controller = ref.read(executionControllerProvider.notifier);
+    final activeMember = ref
+        .read(executionControllerProvider)
+        .authorized
+        .contains(task?.id);
     final details = [
       video?.channel ?? task?.channel,
       if ((video?.durationMs ?? task?.durationMs) case final duration?)
@@ -1735,6 +1863,62 @@ class _CatalogPanelState extends ConsumerState<CatalogPanel> {
             ),
             _menu({
               'Ver detalhes': () => _showDetails(snapshot, entry, title),
+              if (video?.id case final videoId?)
+                'Legendas': () => showDialog<void>(
+                  context: context,
+                  builder: (_) => SubtitleDialog(
+                    videoId: videoId,
+                    title: title,
+                    destination: plan?.file == null
+                        ? row?.destination ??
+                              snapshot.folders[row?.playlistId]?.destination ??
+                              ref
+                                  .read(defaultCatalogDestinationProvider)
+                                  .value
+                                  ?.value ??
+                              ''
+                        : p.windows.dirname(plan!.file!.value),
+                  ),
+                ),
+              if (task != null &&
+                  run.active &&
+                  activeMember &&
+                  (stage == ExecutionStage.waiting ||
+                      stage == ExecutionStage.paused ||
+                      stage?.running == true) &&
+                  stage != ExecutionStage.publishing) ...{
+                if (stage != ExecutionStage.paused)
+                  'Pausar vídeo': run.transition == null
+                      ? () => controller.pauseItem(task.id)
+                      : null,
+                'Cancelar vídeo': run.transition == null
+                    ? () => controller.cancelItem(task.id)
+                    : null,
+              },
+              if (task != null &&
+                  !run.active &&
+                  (run.authorized.contains(task.id) ||
+                      stage == ExecutionStage.paused) &&
+                  !task.requiresReconciliation &&
+                  {
+                    ExecutionStage.waiting,
+                    ExecutionStage.paused,
+                  }.contains(stage))
+                'Cancelar vídeo': () => controller.cancelItem(task.id),
+              if (task != null && stage == ExecutionStage.paused)
+                'Continuar vídeo':
+                    run.transition == null && (!run.active || activeMember)
+                    ? () => controller.resumeItem(task.id)
+                    : null,
+              if (task != null &&
+                  !run.active &&
+                  !task.requiresReconciliation &&
+                  {
+                    ExecutionStage.failed,
+                    ExecutionStage.cancelled,
+                    ExecutionStage.blocked,
+                  }.contains(stage))
+                'Tentar novamente': () => controller.resumeItem(task.id),
               if (editable && canSelect) ...{
                 'Opções do item': _busy ? null : () => _output(snapshot, row),
                 'Destino do item': _busy
@@ -1887,6 +2071,13 @@ String _profile(OutputProfile profile) =>
 String _format(OutputProfile profile) =>
     profile.format == 'original' ? 'Original' : profile.format.toUpperCase();
 
+String _queuePercentage(double fraction) {
+  if (fraction >= 1) return '100%';
+  final scaled = (fraction * 100).clamp(0.0, 99.9);
+  final text = scaled.toStringAsFixed(1).replaceFirst(RegExp(r'\.0$'), '');
+  return '${text.replaceFirst('.', ',')}%';
+}
+
 String _quality(OutputProfile profile) => switch (profile.quality) {
   VideoQuality.original => 'Melhor disponível',
   VideoQuality.high => 'Alta',
@@ -1912,6 +2103,9 @@ String _failure(QueryProblem problem) => switch (problem) {
   QueryProblem.network => 'Falha de rede durante a consulta.',
   QueryProblem.rateLimit =>
     'O YouTube limitou as solicitações (HTTP 429). Aguarde antes de consultar novamente.',
+  QueryProblem.providerLimit =>
+    'O YouTube suspendeu as solicitações. Aguarde o período informado.',
+  QueryProblem.transient => 'O YouTube retornou uma falha temporária.',
   QueryProblem.authentication =>
     'O YouTube exige autenticação para esta consulta.',
   QueryProblem.robot => 'O YouTube exige verificação humana.',

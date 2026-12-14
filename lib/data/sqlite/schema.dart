@@ -288,4 +288,114 @@ CREATE TABLE staging_identities (
 ALTER TABLE workspace_rows ADD COLUMN redownload INTEGER NOT NULL DEFAULT 0
   CHECK (redownload IN (0,1));
 '''),
+  Migration(10, 'queue_limits_and_recovery', '''
+CREATE TABLE queue_settings (
+  id INTEGER PRIMARY KEY CHECK (id=1),
+  download_limit INTEGER NOT NULL CHECK (download_limit BETWEEN 1 AND 5),
+  processing_limit INTEGER NOT NULL CHECK (processing_limit BETWEEN 1 AND 5)
+) STRICT;
+ALTER TABLE authorized_batches ADD COLUMN download_limit INTEGER NOT NULL DEFAULT 1
+  CHECK (download_limit BETWEEN 1 AND 5);
+ALTER TABLE authorized_batches ADD COLUMN processing_limit INTEGER NOT NULL DEFAULT 1
+  CHECK (processing_limit BETWEEN 1 AND 5);
+ALTER TABLE authorized_batches ADD COLUMN effective_processing INTEGER NOT NULL DEFAULT 1
+  CHECK (effective_processing BETWEEN 1 AND 5);
+ALTER TABLE authorized_batches ADD COLUMN retry_not_before INTEGER;
+ALTER TABLE authorized_batch_jobs ADD COLUMN item_paused INTEGER NOT NULL DEFAULT 0
+  CHECK (item_paused IN (0,1));
+ALTER TABLE authorized_batch_jobs ADD COLUMN retries INTEGER NOT NULL DEFAULT 0
+  CHECK (retries BETWEEN 0 AND 3);
+ALTER TABLE authorized_batch_jobs ADD COLUMN interruption TEXT
+  CHECK (interruption IN ('paused','cancelled','interrupted'));
+ALTER TABLE authorized_batch_jobs ADD COLUMN playlist_id TEXT;
+ALTER TABLE authorized_batch_jobs ADD COLUMN occurrence INTEGER;
+UPDATE authorized_batch_jobs SET
+  playlist_id=(SELECT playlist_id FROM jobs WHERE jobs.id=job_id),
+  occurrence=(SELECT position FROM jobs WHERE jobs.id=job_id);
+CREATE INDEX authorized_jobs_group ON authorized_batch_jobs(playlist_id,batch_id);
+CREATE TABLE authorized_queue_events (
+  id INTEGER PRIMARY KEY,
+  batch_id INTEGER NOT NULL REFERENCES authorized_batches(id),
+  job_id INTEGER REFERENCES jobs(id),
+  event TEXT NOT NULL,
+  issue TEXT,
+  recorded_at INTEGER NOT NULL
+) STRICT;
+CREATE INDEX authorized_events_batch ON authorized_queue_events(batch_id,id);
+'''),
+  Migration(11, 'independent_subtitles', '''
+CREATE TABLE provider_limits (
+  provider TEXT PRIMARY KEY,
+  retry_not_before INTEGER NOT NULL
+) STRICT;
+CREATE TABLE subtitle_attempts (
+  id INTEGER PRIMARY KEY,
+  youtube_id TEXT NOT NULL REFERENCES videos(youtube_id),
+  job_id INTEGER REFERENCES jobs(id),
+  media_artifact_id INTEGER REFERENCES artifacts(id),
+  language TEXT,
+  source TEXT CHECK (source IN ('official','automatic')),
+  format TEXT NOT NULL CHECK (format IN ('srt','vtt')),
+  mode TEXT NOT NULL CHECK (mode IN ('separate','embedded')),
+  destination TEXT NOT NULL,
+  path TEXT,
+  path_key TEXT,
+  staging TEXT,
+  staging_identity TEXT,
+  intent TEXT,
+  state TEXT NOT NULL CHECK (state IN
+    ('pending','publishing','succeeded','failed','blocked','unavailable','interrupted')),
+  issue TEXT,
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL
+) STRICT;
+CREATE INDEX subtitle_attempts_video ON subtitle_attempts(youtube_id,id);
+CREATE UNIQUE INDEX subtitle_pending_path ON subtitle_attempts(path_key)
+  WHERE path_key IS NOT NULL AND state IN ('pending','publishing','interrupted');
+CREATE TABLE subtitle_artifacts (
+  id INTEGER PRIMARY KEY,
+  attempt_id INTEGER NOT NULL UNIQUE REFERENCES subtitle_attempts(id),
+  youtube_id TEXT NOT NULL REFERENCES videos(youtube_id),
+  media_artifact_id INTEGER REFERENCES artifacts(id),
+  language TEXT NOT NULL,
+  source TEXT NOT NULL CHECK (source IN ('official','automatic')),
+  format TEXT NOT NULL CHECK (format IN ('srt','vtt','mov_text')),
+  mode TEXT NOT NULL CHECK (mode IN ('separate','embedded')),
+  destination_key TEXT NOT NULL,
+  path TEXT NOT NULL,
+  path_key TEXT NOT NULL,
+  stamp TEXT NOT NULL,
+  bytes INTEGER NOT NULL CHECK (bytes>0),
+  created_at INTEGER NOT NULL,
+  missing_at INTEGER
+) STRICT;
+CREATE UNIQUE INDEX subtitle_available_identity
+  ON subtitle_artifacts(youtube_id,language COLLATE NOCASE,source,format,mode,destination_key)
+  WHERE missing_at IS NULL AND mode='separate';
+CREATE UNIQUE INDEX subtitle_active_path ON subtitle_artifacts(path_key)
+  WHERE missing_at IS NULL AND mode='separate';
+CREATE TABLE media_previous_versions (
+  id INTEGER PRIMARY KEY,
+  artifact_id INTEGER NOT NULL REFERENCES artifacts(id),
+  subtitle_attempt_id INTEGER NOT NULL UNIQUE REFERENCES subtitle_attempts(id),
+  backup_path TEXT NOT NULL,
+  stamp TEXT NOT NULL,
+  replaced_at INTEGER NOT NULL
+) STRICT;
+'''),
+  Migration(12, 'verified_partial_transfers', '''
+CREATE TABLE partial_transfers (
+  attempt_id INTEGER NOT NULL REFERENCES execution_runs(attempt_id),
+  format_id TEXT NOT NULL,
+  youtube_id TEXT NOT NULL REFERENCES videos(youtube_id),
+  output_identity TEXT NOT NULL,
+  destination_key TEXT NOT NULL,
+  representation TEXT NOT NULL,
+  path TEXT NOT NULL,
+  staging_identity TEXT NOT NULL,
+  stamp TEXT NOT NULL,
+  PRIMARY KEY(attempt_id,format_id)
+) STRICT;
+CREATE INDEX partial_identity ON partial_transfers(youtube_id,output_identity,destination_key,format_id);
+'''),
 ];

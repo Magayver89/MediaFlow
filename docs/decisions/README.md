@@ -9,3 +9,4 @@ Registrar ADRs conforme escolhas de dependências, schema, cancelamento de proce
 - [0010 — Lista de trabalho e biblioteca da P04-R2](0010-p04-r2-unified-workspace.md)
 - [0011 — Área de trabalho agrupada e saída Original](0011-p04-r4-native-output-and-grouped-workspace.md)
 - [0012 — Autorizações, staging e biblioteca na P04-R4](0012-p04-r4-queue-and-media-maintenance.md)
+- [0013 — Fila concorrente, legendas e recuperação](0013-p05-queue-subtitles-recovery.md)

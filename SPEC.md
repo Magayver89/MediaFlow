@@ -66,3 +66,13 @@ Na P05, os downloads simultâneos serão configuráveis de 1 a 5, com padrão de
 ## R15 — Evolução de interface P05
 
 Preservar a composição P04-R4 aprovada. A ação principal alterna Iniciar download (N), Pausar e Continuar fila, com estados de transição quando necessário; Parar é ação independente. A pausa bloqueia novos despachos e preserva pendências; transferências retomáveis somente quando verificadas, e processamento/publicação aguardam ponto seguro. O progresso da playlist é a quantidade de IDs autorizados concluídos com sucesso dividida pelo total autorizado congelado daquele lote/grupo. Exibir número percentual e barra no cabeçalho inclusive recolhido; falhas não contam como sucesso. Preservar progresso individual. [Contrato visual P05](docs/design/p05/README.md).
+
+## R16 — Autorização, concorrência e recuperação na P05
+
+O lote registra os itens elegíveis, sua ordem, a ocorrência de cada playlist, as opções e os limites no momento da autorização. As vagas de download e processamento são independentes entre 1 e 5, inicialmente uma por etapa. O próximo membro elegível é despachado quando há vaga e capacidade de staging. Mudanças de preferência valem para novos lotes. Limpeza, pesquisa e seleção posteriores mantêm a autorização e o denominador.
+
+Pausa, parada e controles individuais conservam pendências, origens comprovadas e o histórico. A recuperação local requer propriedade exclusiva. O usuário aciona a continuação explicitamente. Intenções incertas exigem prova da identidade física, conteúdo e propriedade antes da confirmação ou restauração. Um HTTP 429 individual encerra a tentativa daquele item. Indícios de limitação generalizada ou prazo informado pelo provedor suspendem novos pedidos. Retentativas automáticas são limitadas a falhas comprovadamente transitórias.
+
+## R17 — Legendas opcionais na P05
+
+A configuração fica desativada por padrão e é congelada por item, playlist ou global. Priorizar legendas oficiais e permitir automáticas mediante preferência explícita. Mostrar disponibilidade real e respeitar o idioma escolhido. Publicar SRT ou VTT separado em MP4, MP3 e Original, com faixa selecionável também disponível em MP4. Incorporar a faixa por cópia de áudio e vídeo, inclusive ao usar um MP4 local atestado mediante autorização específica. A legenda tem identidade, histórico, validação, reserva e publicação próprios. Falhas opcionais mantêm a mídia confirmada e permitem repetir somente a legenda.

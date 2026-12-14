@@ -1,8 +1,11 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/database_startup.dart';
 import '../../domain/execution/conversion_preferences.dart';
+import '../../domain/execution/queue_limits.dart';
 import '../../domain/infrastructure/infrastructure_settings.dart';
 import '../../services/engines/engine_manager.dart';
 import '../../services/engines/windows_engine_files.dart';
@@ -20,6 +23,7 @@ class ConversionPanel extends ConsumerStatefulWidget {
 
 class _ConversionPanelState extends ConsumerState<ConversionPanel> {
   ConversionPreferences? _settings;
+  QueueLimits? _limits;
   EncoderReport? _report;
   ProcessCancellation? _probe;
   bool _saving = false;
@@ -28,12 +32,15 @@ class _ConversionPanelState extends ConsumerState<ConversionPanel> {
   Future<void> _load() async {
     if (_settings != null) return;
     try {
-      final value = await ref
-          .read(infrastructureSettingsProvider)
-          .loadConversion();
+      final repository = ref.read(infrastructureSettingsProvider);
+      final (value, limits) = await (
+        repository.loadConversion(),
+        repository.loadQueueLimits(),
+      ).wait;
       if (mounted) {
         setState(() {
           _settings = value;
+          _limits = limits;
           _error = null;
         });
       }
@@ -41,6 +48,24 @@ class _ConversionPanelState extends ConsumerState<ConversionPanel> {
       if (mounted) {
         setState(() => _error = 'Não foi possível ler as preferências.');
       }
+    }
+  }
+
+  Future<void> _saveLimits(QueueLimits updated) async {
+    if (_saving || _probe != null) return;
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+    try {
+      await ref.read(infrastructureSettingsProvider).saveQueueLimits(updated);
+      if (mounted) setState(() => _limits = updated);
+    } catch (_) {
+      if (mounted) {
+        setState(() => _error = 'Não foi possível salvar os limites da fila.');
+      }
+    } finally {
+      if (mounted) setState(() => _saving = false);
     }
   }
 
@@ -120,6 +145,11 @@ class _ConversionPanelState extends ConsumerState<ConversionPanel> {
   @override
   Widget build(BuildContext context) {
     final options = _settings;
+    final limits = _limits;
+    final effective = limits?.effective(
+      cpuOnly: options?.encoder == VideoEncoder.cpu,
+      logicalProcessors: Platform.numberOfProcessors,
+    );
     final report = _report;
     final busy = _saving || _probe != null;
     final devices = <String, String>{
@@ -150,6 +180,31 @@ class _ConversionPanelState extends ConsumerState<ConversionPanel> {
               child: const Text('Carregar preferências'),
             ),
           if (options != null) ...[
+            if (limits != null) ...[
+              _limit(
+                'Downloads simultâneos',
+                limits.downloads,
+                busy,
+                (value) => _saveLimits(
+                  QueueLimits(downloads: value, processing: limits.processing),
+                ),
+              ),
+              const SizedBox(height: 8),
+              _limit(
+                'Conversões simultâneas',
+                limits.processing,
+                busy,
+                (value) => _saveLimits(
+                  QueueLimits(downloads: limits.downloads, processing: value),
+                ),
+              ),
+              if (effective?.processing != limits.processing)
+                Text(
+                  'Conversões efetivas no próximo lote: ${effective!.processing}.',
+                ),
+              const Text('Os limites valem para o próximo lote autorizado.'),
+              const SizedBox(height: 14),
+            ],
             DropdownButtonFormField<VideoEncoder>(
               key: ValueKey(options.encoder),
               initialValue: options.encoder,
@@ -301,4 +356,20 @@ class _ConversionPanelState extends ConsumerState<ConversionPanel> {
       ),
     );
   }
+
+  Widget _limit(String label, int current, bool busy, ValueChanged<int> set) =>
+      DropdownButtonFormField<int>(
+        key: ValueKey((label, current)),
+        initialValue: current,
+        decoration: InputDecoration(labelText: label, isDense: true),
+        items: [
+          for (var limit = 1; limit <= 5; limit++)
+            DropdownMenuItem(value: limit, child: Text('$limit')),
+        ],
+        onChanged: busy
+            ? null
+            : (value) {
+                if (value != null) set(value);
+              },
+      );
 }

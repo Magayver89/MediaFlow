@@ -11,10 +11,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mediaflow/core/windows_path.dart';
 import 'package:mediaflow/data/sqlite/media_database.dart';
 import 'package:mediaflow/data/sqlite/sqlite_catalog_repository.dart';
+import 'package:mediaflow/data/sqlite/sqlite_authorized_queue.dart';
 import 'package:mediaflow/data/sqlite/sqlite_execution_repository.dart';
 import 'package:mediaflow/domain/catalog/metadata.dart';
 import 'package:mediaflow/domain/catalog/planning.dart';
 import 'package:mediaflow/domain/execution/execution.dart';
+import 'package:mediaflow/domain/execution/conversion_preferences.dart';
 import 'package:mediaflow/services/catalog/download_planner.dart';
 import 'package:mediaflow/services/catalog/local_media_validation.dart';
 import 'package:mediaflow/services/catalog/windows_planning_paths.dart';
@@ -226,6 +228,70 @@ void main() {
       }
       await noReplay(state.attempt);
     }, skip: skip);
+  }
+
+  for (final point in PublicationCheckpoint.values) {
+    test(
+      'P05 reconcilia ${point.name} após encerramento e exige ação para despachar',
+      () async {
+        final queue = SqliteAuthorizedQueue(database);
+        final batch = await queue.authorize(
+          [pending],
+          false,
+          const ConversionPreferences(),
+        );
+        await queue.begin(batch.id);
+        final worker = await _Worker.start(database, pending, point.name);
+        addTearDown(worker.close);
+        final checkpoint = await worker.next();
+        expect(checkpoint['barrier'], point.name);
+        final runner = FixtureMediaRunner();
+        final service = ExecutionPipeline(
+          repo,
+          FixtureEngineSettings(),
+          EngineManager(runner, FixtureEngineFiles()),
+          runner,
+          p.join(scratch.path, 'execution.lock'),
+          queue: queue,
+        );
+        expect(await service.recover(), isFalse);
+        await worker.terminate(checkpoint['pid'] as int);
+        expect(await service.recover(), isTrue);
+        expect(await service.recover(), isTrue);
+        final state = await snapshot();
+        final published =
+            point == PublicationCheckpoint.filePublished ||
+            point == PublicationCheckpoint.databaseCommitted;
+        expect(state.owner, published ? pending : first);
+        expect(
+          await _fileSha(target),
+          _sha(published ? _newBytes : _previousBytes),
+        );
+        final progress = (await queue.overview(id: batch.id))!.groups.single;
+        expect(progress.total, 1);
+        expect(progress.succeeded, published ? 1 : 0);
+        expect(
+          await service.pendingBatches(),
+          published ? isEmpty : hasLength(1),
+        );
+        if (!published) {
+          expect(state.intent, isNull);
+          expect(state.job, 'queued');
+          expect(await queue.retrySource(pending), state.attempt);
+        }
+        expect(
+          runner.requests.any(
+            (request) => request.executable.value.endsWith('yt-dlp.exe'),
+          ),
+          isFalse,
+        );
+        expect(
+          await File(p.join(state.staging, 'origem.input')).exists(),
+          isTrue,
+        );
+      },
+      skip: skip,
+    );
   }
 
   for (final junction in [false, true]) {

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:math' as math;
 
@@ -6,18 +7,26 @@ import 'package:path/path.dart' as p;
 import '../../core/windows_path.dart';
 import '../../domain/catalog/artifact_validation.dart';
 import '../../domain/catalog/native_output.dart';
+import '../../domain/catalog/metadata.dart';
+import '../../domain/catalog/planning.dart';
+import '../../domain/catalog/subtitle_repository.dart';
 import '../../domain/execution/execution.dart';
 import '../../domain/execution/authorized_queue.dart';
 import '../../domain/execution/conversion_preferences.dart';
+import '../../domain/execution/queue_limits.dart';
+import '../../domain/execution/partial_transfer.dart';
 import '../../domain/infrastructure/infrastructure_settings.dart';
 import '../../domain/persistence/job_repository.dart';
 import '../catalog/local_media_validation.dart';
 import '../engines/engine_manager.dart';
 import '../process/process_runner.dart';
+import 'batch_scheduler.dart';
 import 'external_media.dart';
 import 'encoder_diagnostics.dart';
 import 'encoder_selection.dart';
 import 'source_selection.dart';
+import 'subtitle_service.dart';
+import 'verified_partial_transfer.dart';
 import 'windows_publication.dart';
 
 abstract interface class ExecutionService {
@@ -41,7 +50,37 @@ abstract interface class ResumableExecutionService implements ExecutionService {
   });
 }
 
-final class ExecutionPipeline implements ResumableExecutionService {
+abstract interface class ControlledExecutionService
+    implements ResumableExecutionService {
+  Future<bool> recover();
+  Future<QueueOverview?> overview({int? id});
+  Future<List<QueueGroup>> latestGroups();
+  Future<int?> releaseItem(int job);
+  Future<void> cancelPending(int job);
+
+  @override
+  Future<List<ExecutionResult>> run(
+    List<int> jobs,
+    ProcessCancellation cancellation, {
+    required bool keepOriginal,
+    required void Function(ExecutionProgress) onProgress,
+    required void Function() onChange,
+    int? retryAttempt,
+    BatchControl? control,
+  });
+
+  @override
+  Future<List<ExecutionResult>> resume(
+    int batchId,
+    ProcessCancellation cancellation, {
+    required void Function(ExecutionProgress) onProgress,
+    required void Function() onChange,
+    BatchControl? control,
+    Set<int>? only,
+  });
+}
+
+final class ExecutionPipeline implements ControlledExecutionService {
   const ExecutionPipeline(
     this._jobs,
     this._settings,
@@ -51,7 +90,10 @@ final class ExecutionPipeline implements ResumableExecutionService {
     this.publication = const WindowsPublication(),
     this.encoderDiagnostics,
     this.loadConversion,
+    this.loadLimits,
     this.queue,
+    this.subtitles,
+    this.partialTransfer = const HttpVerifiedPartialTransfer(),
   });
   final ExecutionRepository _jobs;
   final InfrastructureSettingsRepository _settings;
@@ -61,11 +103,114 @@ final class ExecutionPipeline implements ResumableExecutionService {
   final WindowsPublication publication;
   final EncoderDiagnostics? encoderDiagnostics;
   final Future<ConversionPreferences> Function()? loadConversion;
+  final Future<QueueLimits> Function()? loadLimits;
   final AuthorizedQueue? queue;
+  final SubtitleService? subtitles;
+  final VerifiedPartialTransfer partialTransfer;
 
   @override
   Future<List<AuthorizedBatch>> pendingBatches() async =>
       await queue?.pendingBatches() ?? [];
+
+  @override
+  Future<QueueOverview?> overview({int? id}) async => queue?.overview(id: id);
+
+  @override
+  Future<List<QueueGroup>> latestGroups() async =>
+      await queue?.latestGroups() ?? [];
+
+  @override
+  Future<bool> recover() async {
+    if (queue == null) return true;
+    RandomAccessFile? lock;
+    try {
+      lock = await _acquire();
+      await _recoverHeld();
+      return true;
+    } on ExecutionFailure catch (error) {
+      if (error.issue != ExecutionIssue.busy) rethrow;
+      return false;
+    } finally {
+      await lock?.close();
+    }
+  }
+
+  Future<void> _recoverHeld() async {
+    final store = queue;
+    if (store == null) return;
+    await _database(store.recoverAttempts);
+    final repository = _jobs;
+    if (repository is ExecutionRecoveryRepository) {
+      await _recoverMedia(repository as ExecutionRecoveryRepository);
+    }
+    await subtitles?.recoverWhileHeld();
+  }
+
+  Future<void> _recoverMedia(ExecutionRecoveryRepository recovery) async {
+    final pending = await _database(recovery.pendingPublications);
+    if (pending.isEmpty) return;
+    final settings = await _settings.load();
+    final ffprobe = (await _engines.resolveEngine(
+      EngineKind.ffprobe,
+      settings,
+    )).executable;
+    await Future.forEach(
+      pending,
+      (candidate) => publication.reconcile(
+        candidate,
+        validate: (file, media) async {
+          if (ffprobe == null) return false;
+          final probe = await FfMedia(
+            _runner,
+          ).inspect(ffprobe, file, ProcessCancellation());
+          return await matchesEbmlContainer(file.value, media.format) &&
+              validateProbe(
+                    probe.json,
+                    media,
+                    diskBytes: candidate.intent.observation.bytes,
+                  ) ==
+                  ArtifactValidity.valid;
+        },
+        confirm: () => _database(() => recovery.confirmRecovered(candidate)),
+        reopen: () => _database(() => recovery.reopenRecovered(candidate)),
+      ),
+    );
+  }
+
+  @override
+  Future<int?> releaseItem(int job) async {
+    if (queue == null) return null;
+    final lock = await _acquire();
+    try {
+      return await _database(() => queue!.releaseItem(job));
+    } finally {
+      await lock.close();
+    }
+  }
+
+  @override
+  Future<void> cancelPending(int job) async {
+    final store = queue;
+    if (store == null) return;
+    final lock = await _acquire();
+    try {
+      await _database(() => store.cancelPending(job));
+    } finally {
+      await lock.close();
+    }
+  }
+
+  Future<RandomAccessFile> _acquire() async {
+    RandomAccessFile? lock;
+    try {
+      lock = await File(_lockPath).open(mode: FileMode.append);
+      await lock.lock(FileLock.exclusive, 0, 1);
+      return lock;
+    } on FileSystemException {
+      await lock?.close();
+      throw const ExecutionFailure(ExecutionIssue.busy);
+    }
+  }
 
   @override
   Future<List<ExecutionResult>> resume(
@@ -73,6 +218,8 @@ final class ExecutionPipeline implements ResumableExecutionService {
     ProcessCancellation cancellation, {
     required void Function(ExecutionProgress) onProgress,
     required void Function() onChange,
+    BatchControl? control,
+    Set<int>? only,
   }) => _run(
     [],
     cancellation,
@@ -80,6 +227,8 @@ final class ExecutionPipeline implements ResumableExecutionService {
     onProgress: onProgress,
     onChange: onChange,
     batchId: batchId,
+    control: control,
+    only: only,
   );
 
   @override
@@ -90,6 +239,7 @@ final class ExecutionPipeline implements ResumableExecutionService {
     required void Function(ExecutionProgress) onProgress,
     required void Function() onChange,
     int? retryAttempt,
+    BatchControl? control,
   }) => _run(
     jobs,
     cancellation,
@@ -97,6 +247,7 @@ final class ExecutionPipeline implements ResumableExecutionService {
     onProgress: onProgress,
     onChange: onChange,
     retryAttempt: retryAttempt,
+    control: control,
   );
 
   Future<List<ExecutionResult>> _run(
@@ -107,6 +258,8 @@ final class ExecutionPipeline implements ResumableExecutionService {
     required void Function() onChange,
     int? retryAttempt,
     int? batchId,
+    BatchControl? control,
+    Set<int>? only,
   }) async {
     if (retryAttempt != null && jobs.length != 1) {
       throw const ExecutionFailure(ExecutionIssue.unavailableTask);
@@ -117,30 +270,37 @@ final class ExecutionPipeline implements ResumableExecutionService {
     final store = queue;
     final readPreferences = loadConversion;
     ConversionPreferences? batchConversion;
+    QueueLimits effective = const QueueLimits();
+    final readLimits = loadLimits;
     try {
       if (batchId == null) {
         batchConversion = readPreferences == null
             ? null
             : await _database(readPreferences);
         if (store != null && retryAttempt == null && jobs.isNotEmpty) {
+          final configured = readLimits == null
+              ? const QueueLimits()
+              : await _database(readLimits);
+          effective = configured.effective(
+            cpuOnly: batchConversion?.encoder == VideoEncoder.cpu,
+            logicalProcessors: Platform.numberOfProcessors,
+          );
           authorized = await _database(
             () => store.authorize(
               jobs,
               keepOriginal,
               batchConversion ?? const ConversionPreferences(),
+              configured: configured,
+              effective: effective,
             ),
           );
         }
       }
-      try {
-        lock = await File(_lockPath).open(mode: FileMode.append);
-        await lock.lock(FileLock.exclusive, 0, 1);
-      } on FileSystemException {
-        throw const ExecutionFailure(ExecutionIssue.busy);
-      }
+      lock = await _acquire();
       final results = <ExecutionResult>[];
       final diagnostics = encoderDiagnostics ?? EncoderDiagnostics(_runner);
       if (batchId != null) {
+        await _recoverHeld();
         authorized = (await _database(
           pendingBatches,
         )).where((batch) => batch.id == batchId).firstOrNull;
@@ -151,10 +311,160 @@ final class ExecutionPipeline implements ResumableExecutionService {
       final batch = authorized;
       if (batch != null) {
         await _database(() => store!.begin(batch.id));
-        jobs = batch.pending;
+        jobs = batch.pending
+            .where((job) => only == null || only.contains(job))
+            .toList();
+        if (jobs.isEmpty) {
+          throw const ExecutionFailure(ExecutionIssue.unavailableTask);
+        }
         keepOriginal = batch.keepOriginal;
         batchConversion = batch.conversion;
+        effective = (await _database(
+          () => store!.overview(id: batch.id),
+        ))!.effective;
+        control?.batchId = batch.id;
         onChange();
+      }
+      if (control != null || readLimits != null) {
+        final controls = control ?? BatchControl();
+        final disconnect = cancellation.listen(controls.stop);
+        final scheduler = BatchScheduler(
+          effective,
+          controls,
+          (worker) async {
+            Future<void> checkProvider() async {
+              if (worker.dispatchBlocked) {
+                throw const ExecutionFailure(ExecutionIssue.cancelled);
+              }
+              if (store != null &&
+                  await _database(store.providerBlockedUntil) != null) {
+                worker.reportIssue(ExecutionIssue.providerLimit);
+              }
+              if (worker.dispatchBlocked) {
+                throw const ExecutionFailure(ExecutionIssue.cancelled);
+              }
+              _cancelled(worker.cancellation);
+            }
+
+            try {
+              final recovery =
+                  retryAttempt ??
+                  (batch == null
+                      ? null
+                      : await _database(() => store!.retrySource(worker.id)));
+              while (true) {
+                await checkProvider();
+                final result = await _execute(
+                  worker.id,
+                  worker.cancellation,
+                  keepOriginal,
+                  onProgress,
+                  onChange,
+                  diagnostics,
+                  retryAttempt: recovery,
+                  batchConversion: batchConversion,
+                  worker: worker,
+                  beforeProviderRequest: checkProvider,
+                  onProviderLimit: batch == null
+                      ? null
+                      : (deadline) => _database(
+                          () => store!.blockUntil(batch.id, deadline),
+                        ),
+                );
+                if (batch == null ||
+                    recovery != null ||
+                    result.issue != ExecutionIssue.transient ||
+                    worker.cancellation.isCancelled) {
+                  return result;
+                }
+                final next = await _database(
+                  () => store!.reserveRetry(batch.id, worker.id),
+                );
+                if (next == null) return result;
+                if (!await _retryDelay(worker.cancellation, next)) {
+                  return (
+                    stage: ExecutionStage.cancelled,
+                    issue: ExecutionIssue.cancelled,
+                  );
+                }
+              }
+            } on ExecutionFailure catch (error) {
+              return (
+                stage: error.issue == ExecutionIssue.cancelled
+                    ? ExecutionStage.cancelled
+                    : ExecutionStage.blocked,
+                issue: error.issue,
+              );
+            }
+          },
+          (id, result, interruption) async {
+            if (batch != null) {
+              if (interruption == ItemCommand.pause) {
+                await _database(
+                  () => store!.holdItem(
+                    batch.id,
+                    id,
+                    individual: controls.itemCommand(id) == ItemCommand.pause,
+                  ),
+                );
+              } else {
+                await _database(
+                  () => store!.consumed(
+                    batch.id,
+                    id,
+                    result.stage,
+                    issue: result.issue,
+                  ),
+                );
+              }
+            }
+            onProgress((
+              jobId: id,
+              stage: interruption == ItemCommand.pause
+                  ? ExecutionStage.paused
+                  : result.stage,
+              bytes: null,
+              total: null,
+              speed: null,
+              secondsRemaining: null,
+              fraction: null,
+              conversion: null,
+            ));
+            onChange();
+          },
+          resumeItem: batch == null
+              ? null
+              : (id) async {
+                  await _database(() => store!.releaseItem(id));
+                  onChange();
+                },
+          persistInterruption: batch == null
+              ? null
+              : (id, action) => _database(
+                  () => store!.markInterruption(
+                    batch.id,
+                    id,
+                    action == ItemCommand.cancel
+                        ? QueueInterruption.cancelled
+                        : controls.itemCommand(id) == ItemCommand.pause
+                        ? QueueInterruption.paused
+                        : QueueInterruption.interrupted,
+                  ),
+                ),
+        );
+        try {
+          final completed = await scheduler.run(jobs);
+          stop =
+              scheduler.issue ??
+              switch (controls.command) {
+                BatchCommand.pause => ExecutionIssue.paused,
+                BatchCommand.stop => ExecutionIssue.stopped,
+                null => null,
+              };
+          return completed;
+        } finally {
+          disconnect();
+        }
       }
       for (final jobId in jobs.toSet()) {
         if (cancellation.isCancelled) break;
@@ -175,7 +485,14 @@ final class ExecutionPipeline implements ResumableExecutionService {
           result = (stage: ExecutionStage.blocked, issue: error.issue);
         }
         if (batch != null) {
-          await _database(() => store!.consumed(batch.id, jobId, result.stage));
+          await _database(
+            () => store!.consumed(
+              batch.id,
+              jobId,
+              result.stage,
+              issue: result.issue,
+            ),
+          );
         }
         results.add(result);
         onChange();
@@ -209,6 +526,9 @@ final class ExecutionPipeline implements ResumableExecutionService {
     EncoderDiagnostics diagnostics, {
     int? retryAttempt,
     ConversionPreferences? batchConversion,
+    BatchWorker? worker,
+    Future<void> Function(DateTime)? onProviderLimit,
+    Future<void> Function()? beforeProviderRequest,
   }) async {
     final claimed = await _database(
       () => _jobs.claim(
@@ -227,6 +547,11 @@ final class ExecutionPipeline implements ResumableExecutionService {
     }
     final plan = claimed.plan;
     final native = plan.native;
+    final captionService = subtitles;
+    final output = plan.output;
+    final captions = captionService != null && output?.subtitles == true;
+    VideoMetadata? captionMetadata;
+    PreparedSubtitle? caption;
     final attempt = claimed.attempt;
     WindowsStage? workspace;
     String? stagingIdentity;
@@ -235,8 +560,10 @@ final class ExecutionPipeline implements ResumableExecutionService {
         : null;
     var hasIntent = false;
     var completed = false;
+    var keepStageForSubtitle = false;
     final warnings = <String>[];
     final owned = <WindowsPath, ArtifactStamp>{};
+    var processingAcquired = false;
     var active = ExecutionStage.querying;
     final clock = Stopwatch()..start();
     var lastTick = -250;
@@ -278,6 +605,24 @@ final class ExecutionPipeline implements ResumableExecutionService {
       ticks(null, true);
     }
 
+    Future<void> beginProcessing() async {
+      if (worker == null || processingAcquired) return;
+      if (worker.processingMustWait) {
+        await phase(ExecutionStage.processingQueued);
+      }
+      await worker.beginProcessing();
+      processingAcquired = true;
+      _cancelled(signal);
+    }
+
+    Future<void> reserve(WindowsStage stage, int bytes) => worker == null
+        ? stage.checkCapacity(bytes)
+        : worker.reserveSpace(
+            stage.physicalKey.substring(0, 24),
+            bytes,
+            stage.checkCapacity,
+          );
+
     WindowsPath path(String name) => workspace!.file(name);
 
     Future<void> remember(WindowsPath file) async {
@@ -289,6 +634,70 @@ final class ExecutionPipeline implements ResumableExecutionService {
         );
       } on Exception {
         // Se a identidade não puder ser registrada, a limpeza deixa o arquivo em paz.
+      }
+    }
+
+    Future<void> captionNote(ExecutionIssue? issue) async {
+      if (!captions) return;
+      try {
+        await captionService.repository.note(
+          videoId: plan.videoId,
+          jobId: plan.id,
+          artifactId: null,
+          destination: plan.directory,
+          options: output!,
+          issue: issue,
+        );
+      } catch (_) {
+        // Uma falha de registro opcional preserva a mídia já verificada.
+      }
+    }
+
+    Future<void> loadCaption(WindowsStage stage) async {
+      if (!captions) return;
+      try {
+        await beforeProviderRequest?.call();
+        captionMetadata = await captionService.available(plan.videoId, signal);
+        await beforeProviderRequest?.call();
+        caption = await captionService.downloadInto(
+          stage,
+          captionMetadata!,
+          output!,
+          signal,
+        );
+        if (caption case final prepared?) {
+          if (!keepOriginal) owned[prepared.file] = prepared.stamp;
+        } else {
+          warnings.add('Legenda indisponível para a preferência solicitada.');
+          await captionNote(null);
+        }
+      } on ExecutionFailure catch (error) {
+        if (error.issue == ExecutionIssue.cancelled) rethrow;
+        if (error.issue == ExecutionIssue.rateLimit &&
+            worker?.noteRateLimit(preserveLocalWork: true) == true &&
+            onProviderLimit != null) {
+          await onProviderLimit(DateTime.now().add(const Duration(minutes: 1)));
+        }
+        if ({
+          ExecutionIssue.authentication,
+          ExecutionIssue.robot,
+          ExecutionIssue.providerLimit,
+          ExecutionIssue.network,
+        }.contains(error.issue)) {
+          worker?.reportIssue(error.issue, preserveLocalWork: true);
+          if (error.issue == ExecutionIssue.providerLimit &&
+              onProviderLimit != null) {
+            await onProviderLimit(
+              error.retryNotBefore ??
+                  DateTime.now().add(const Duration(minutes: 1)),
+            );
+          }
+        }
+        warnings.add('Falha na legenda. ${error.issue.label}');
+        await captionNote(error.issue);
+      } on FileSystemException {
+        warnings.add('Falha ao gravar a legenda.');
+        await captionNote(ExecutionIssue.io);
       }
     }
 
@@ -328,10 +737,11 @@ final class ExecutionPipeline implements ResumableExecutionService {
       final MediaExpectation expected;
       late final WindowsPath staged;
       if (plan.reuseSource case final origin?) {
+        await loadCaption(stage);
+        worker?.transferComplete();
         staged = path('copia.${native?.extension ?? plan.profile.format}');
-        await workspace.checkCapacity(
-          plan.reuseObservation!.bytes + (16 << 20),
-        );
+        await reserve(stage, plan.reuseObservation!.bytes + (16 << 20));
+        await beginProcessing();
         _cancelled(signal);
         final copyStamp = await stage.copyVerified(
           origin,
@@ -387,6 +797,7 @@ final class ExecutionPipeline implements ResumableExecutionService {
         ArtifactStamp? companionCopy;
         if (preserved == null) {
           final yt = YtDlpTransfer(_runner);
+          await beforeProviderRequest?.call();
           final catalog = await yt.query(engines, plan, signal);
           if (native == null) {
             selection = chooseSource(plan.profile, catalog.formats);
@@ -413,33 +824,49 @@ final class ExecutionPipeline implements ResumableExecutionService {
           final bytes =
               (selection.primary.bytes ?? (24 << 20)) +
               (selection.audio?.bytes ?? 0);
-          await stage.checkCapacity(bytes * 4 + (32 << 20));
+          await reserve(stage, bytes * 4 + (32 << 20));
           await phase(
             selection.primary.video
                 ? ExecutionStage.downloadingVideo
                 : ExecutionStage.downloadingAudio,
           );
-          await yt.download(
+          await _downloadTrack(
+            yt,
             engines,
             plan,
+            attempt,
+            stage,
             selection.primary,
             primaryFile,
+            catalog.direct[selection.primary.id],
             signal,
             ticks,
+            warnings,
+            beforeProviderRequest,
           );
           companionFile = selection.audio == null ? null : path('faixa.input');
           if (companionFile != null) {
             await phase(ExecutionStage.downloadingAudio);
-            await yt.download(
+            await _downloadTrack(
+              yt,
               engines,
               plan,
+              attempt,
+              stage,
               selection.audio!,
               companionFile,
+              catalog.direct[selection.audio!.id],
               signal,
               ticks,
+              warnings,
+              beforeProviderRequest,
             );
           }
+          await loadCaption(stage);
+          worker?.transferComplete();
         } else {
+          await loadCaption(stage);
+          worker?.transferComplete();
           selection = null;
           sourceDuration = preserved.primary.durationMs;
           metadata = (
@@ -451,11 +878,13 @@ final class ExecutionPipeline implements ResumableExecutionService {
           );
           final additional = preserved.companion;
           companionFile = additional == null ? null : path('faixa.input');
-          await stage.checkCapacity(
+          await reserve(
+            stage,
             (preserved.primary.stamp.bytes + (additional?.stamp.bytes ?? 0)) *
                     4 +
                 (32 << 20),
           );
+          await beginProcessing();
           Future<ArtifactStamp> restore(
             WindowsPath target,
             SourceTrack track,
@@ -572,6 +1001,7 @@ final class ExecutionPipeline implements ResumableExecutionService {
               owned[primaryFile] = primaryStamp;
               if (companionFile != null) owned[companionFile] = companionStamp!;
             }
+            await beginProcessing();
             if (native != null) {
               if (companionFile == null) {
                 converted = primaryFile;
@@ -796,18 +1226,80 @@ final class ExecutionPipeline implements ResumableExecutionService {
         audioCodec: finalMedia.$1.audio?.codec,
         audio: expected.audio,
       );
-      if (plan.subtitlesPending) {
+      if (plan.subtitlesPending && captionService == null) {
         warnings.add(
           'As preferências de legenda foram preservadas para a P05.',
         );
       }
+      var publicationFile = staged;
+      var publicationProof = finalMedia.$2;
+      ({int attempt, SubtitleTarget target, PublicationIntent intent})?
+      embedded;
+      if (caption case final prepared?
+          when output!.subtitleMode != SubtitleMode.separate) {
+        int? captionAttempt;
+        try {
+          final version = await captionService!.embedInto(
+            stage,
+            staged,
+            finalMedia.$2,
+            prepared,
+            finalExpectation,
+            signal,
+          );
+          final target = targetFor(
+            plan,
+            prepared.track,
+            output.subtitleFormat,
+            SubtitleMode.embedded,
+            jobId: plan.id,
+          );
+          captionAttempt = await captionService.repository.reserve(target);
+          final intent = (
+            staging: version.file,
+            path: plan.file,
+            observation: version.stamp,
+            media: finalExpectation,
+            backup: plan.replacement == null
+                ? null
+                : stage.file('anterior.backup').value,
+          );
+          await captionService.repository.stage(
+            captionAttempt,
+            stage.directory.path,
+            stage.physicalKey,
+          );
+          await captionService.repository.prepare(
+            captionAttempt,
+            intent,
+            previous: plan.replacement,
+          );
+          embedded = (attempt: captionAttempt, target: target, intent: intent);
+          publicationFile = version.file;
+          publicationProof = version.stamp;
+        } on ExecutionFailure catch (error) {
+          if (error.issue == ExecutionIssue.cancelled) rethrow;
+          warnings.add(
+            'A faixa de legenda ficou pendente. ${error.issue.label}',
+          );
+          if (captionAttempt != null) {
+            await captionService!.repository.fail(captionAttempt, error.issue);
+          } else {
+            await captionNote(error.issue);
+          }
+        } catch (_) {
+          warnings.add('A faixa de legenda ficou pendente.');
+          await captionNote(ExecutionIssue.io);
+        }
+      }
       _cancelled(signal);
       await workspace.publish(
-        staged,
-        finalMedia.$2,
+        publicationFile,
+        publicationProof,
         finalExpectation,
         prepare: (intent) async {
           _cancelled(signal);
+          worker?.beginPublication();
           await _database(() => _jobs.prepare(plan, attempt, intent));
           hasIntent = true;
           active = ExecutionStage.publishing;
@@ -816,23 +1308,88 @@ final class ExecutionPipeline implements ResumableExecutionService {
         complete: (intent) => _jobs.complete(plan, attempt, intent, warnings),
       );
       completed = true;
+      worker?.endPublication();
+      if (embedded case final registered?) {
+        try {
+          await captionService!.repository.complete(
+            registered.attempt,
+            registered.target,
+            registered.intent,
+          );
+        } catch (_) {
+          keepStageForSubtitle = true;
+          worker?.reportIssue(
+            ExecutionIssue.uncertain,
+            preserveLocalWork: true,
+          );
+          await captionNote(ExecutionIssue.uncertain);
+        }
+      }
+      if (caption case final prepared?
+          when output!.subtitleMode != SubtitleMode.embedded) {
+        try {
+          final sidecar = await captionService!.requestedFormat(
+            stage,
+            prepared,
+            output.subtitleFormat,
+            captionMetadata?.durationMs,
+            signal,
+          );
+          if (!keepOriginal) owned[sidecar.file] = sidecar.stamp;
+          await captionService.publishSidecar(
+            sidecarPlan(
+              plan.videoId,
+              plan.title,
+              plan.directory,
+              plan.directoryKey,
+              sidecar.track,
+              output.subtitleFormat,
+            ),
+            sidecar,
+            output.subtitleFormat,
+            signal,
+            jobId: plan.id,
+            onCritical: worker?.beginPublication,
+          );
+        } on ExecutionFailure catch (error) {
+          if (error.issue == ExecutionIssue.uncertain ||
+              error.issue == ExecutionIssue.database) {
+            worker?.reportIssue(error.issue, preserveLocalWork: true);
+          }
+          await captionNote(error.issue);
+        } catch (_) {
+          await captionNote(ExecutionIssue.io);
+        } finally {
+          worker?.endPublication();
+        }
+      }
       active = ExecutionStage.done;
       ticks(null, true);
       return (stage: ExecutionStage.done, issue: null);
     } on ExecutionFailure catch (error) {
+      worker?.reportIssue(error.issue);
+      if (error.issue == ExecutionIssue.rateLimit &&
+          worker?.noteRateLimit() == true &&
+          onProviderLimit != null) {
+        await onProviderLimit(DateTime.now().add(const Duration(minutes: 1)));
+      }
+      if (error.issue == ExecutionIssue.providerLimit &&
+          onProviderLimit != null) {
+        final now = DateTime.now();
+        final deadline =
+            error.retryNotBefore ?? now.add(const Duration(minutes: 1));
+        await onProviderLimit(deadline);
+      }
       return _finish(id, attempt, error, hasIntent);
     } on FileSystemException catch (error) {
-      return _finish(
-        id,
-        attempt,
-        ExecutionFailure(switch (error.osError?.errorCode) {
-          5 || 32 || 33 => ExecutionIssue.permission,
-          39 || 112 => ExecutionIssue.diskFull,
-          80 || 183 => ExecutionIssue.conflict,
-          _ => ExecutionIssue.io,
-        }),
-        hasIntent,
-      );
+      final issue = switch (error.osError?.errorCode) {
+        5 || 32 || 33 => ExecutionIssue.permission,
+        39 || 112 => ExecutionIssue.diskFull,
+        80 || 183 => ExecutionIssue.conflict,
+        _ => ExecutionIssue.io,
+      };
+      worker?.reportIssue(issue);
+      return _finish(id, attempt, ExecutionFailure(issue), hasIntent);
     } catch (_) {
       return _finish(
         id,
@@ -855,7 +1412,10 @@ final class ExecutionPipeline implements ResumableExecutionService {
       var removed = false;
       String? cleanupWarning;
       try {
-        if (completed && workspace != null && stagingIdentity != null) {
+        if (completed &&
+            !keepStageForSubtitle &&
+            workspace != null &&
+            stagingIdentity != null) {
           removed = workspace.removeEmpty(stagingIdentity);
         }
       } catch (_) {
@@ -874,6 +1434,132 @@ final class ExecutionPipeline implements ResumableExecutionService {
           // A confirmação da mídia precede a manutenção de staging.
         }
       }
+    }
+  }
+
+  Future<void> _downloadTrack(
+    YtDlpTransfer transfer,
+    ExecutionEngines engines,
+    ExecutionPlan plan,
+    int attempt,
+    WindowsStage stage,
+    SourceFormat format,
+    WindowsPath output,
+    RemoteRepresentation? source,
+    ProcessCancellation signal,
+    void Function(MediaCounters) progress,
+    List<String> warnings,
+    Future<void> Function()? beforeProviderRequest,
+  ) async {
+    final repository = _jobs;
+    final storage = repository is PartialTransferRepository
+        ? repository as PartialTransferRepository
+        : null;
+    final previous = storage == null
+        ? null
+        : await _database(() => storage.partialFor(plan, format.id));
+    if (source == null || storage == null) {
+      if (previous != null) {
+        warnings.add(
+          'A origem atual exige nova transferência. O parcial foi preservado.',
+        );
+      }
+      await beforeProviderRequest?.call();
+      await transfer.download(engines, plan, format, output, signal, progress);
+      return;
+    }
+    final path = stage.file('${p.windows.basename(output.value)}.part');
+    ArtifactStamp? copy;
+    if (previous != null) {
+      if (previous.fingerprint != source.fingerprint ||
+          previous.stamp.bytes >= source.length ||
+          p.windows.basename(previous.file.value) !=
+              p.windows.basename(path.value)) {
+        warnings.add(
+          'A origem atual exige nova transferência. O parcial foi preservado.',
+        );
+      } else {
+        copy = await stage.copyVerified(
+          previous.file,
+          previous.stamp,
+          path,
+          cancellation: signal,
+          priorStage: WindowsPath.parse(
+            p.windows.dirname(previous.file.value),
+            localOnly: true,
+          ),
+          priorStageIdentity: previous.directoryIdentity,
+        );
+        warnings.add(
+          'Transferência retomada a partir de um parcial verificado.',
+        );
+      }
+    }
+    final clock = Stopwatch()..start();
+    ArtifactStamp? interruptionProof;
+    try {
+      await beforeProviderRequest?.call();
+      await partialTransfer.transfer(
+        stage,
+        source,
+        path,
+        output,
+        copy,
+        signal,
+        (done, total) {
+          final elapsed = clock.elapsedMilliseconds;
+          final speed = elapsed == 0
+              ? null
+              : (done - (copy?.bytes ?? 0)) * 1000 / elapsed;
+          progress((
+            bytes: done,
+            total: total,
+            speed: speed,
+            eta: speed == null || speed <= 0
+                ? null
+                : ((total - done) / speed).ceil(),
+            fraction: done / total,
+            fps: null,
+            realtime: null,
+            elapsedSeconds: null,
+          ));
+        },
+        (stamp) => interruptionProof = stamp,
+      );
+    } on ExecutionFailure catch (error) {
+      if (error.issue == ExecutionIssue.changed &&
+          copy == null &&
+          !signal.isCancelled) {
+        await beforeProviderRequest?.call();
+        await transfer.download(
+          engines,
+          plan,
+          format,
+          output,
+          signal,
+          progress,
+        );
+        return;
+      }
+      if ({
+        ExecutionIssue.cancelled,
+        ExecutionIssue.interrupted,
+        ExecutionIssue.diskFull,
+      }.contains(error.issue)) {
+        if (interruptionProof case final stamp?) {
+          await _database(
+            () => storage.recordPartial(plan, attempt, (
+              attempt: attempt,
+              format: format.id,
+              fingerprint: source.fingerprint,
+              file: path,
+              stamp: stamp,
+              directoryIdentity: stage.physicalKey,
+            )),
+          );
+        }
+      }
+      rethrow;
     }
   }
 
@@ -905,6 +1591,23 @@ final class ExecutionPipeline implements ResumableExecutionService {
           : ExecutionStage.failed,
       issue: issue,
     );
+  }
+}
+
+Future<bool> _retryDelay(ProcessCancellation cancellation, int attempt) async {
+  final completed = Completer<bool>();
+  final timer = Timer(
+    Duration(seconds: 1 << (attempt - 1)),
+    () => completed.complete(true),
+  );
+  final disconnect = cancellation.listen(() {
+    if (!completed.isCompleted) completed.complete(false);
+  });
+  try {
+    return await completed.future && !cancellation.isCancelled;
+  } finally {
+    disconnect();
+    timer.cancel();
   }
 }
 

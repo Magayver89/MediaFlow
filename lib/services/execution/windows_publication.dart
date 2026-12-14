@@ -197,6 +197,118 @@ final class WindowsPublication {
 
   final Future<void> Function(PublicationCheckpoint)? onCheckpoint;
 
+  Future<void> reconcile(
+    PublicationRecovery recovery, {
+    required Future<bool> Function(WindowsPath, MediaExpectation) validate,
+    required Future<void> Function() confirm,
+    required Future<void> Function() reopen,
+  }) async {
+    final handles = <int>[];
+    int? open(String file, {bool deletable = false}) {
+      final handle = _openRegular(file, optional: true, deletable: deletable);
+      if (handle != null) handles.add(handle);
+      return handle;
+    }
+
+    try {
+      final plan = recovery.plan;
+      final intent = recovery.intent;
+      final directory = WindowsPath.parse(
+        plan.directory.value,
+        localOnly: true,
+      );
+      final staging = WindowsPath.parse(recovery.stagePath, localOnly: true);
+      final target = WindowsPath.parse(intent.path.value, localOnly: true);
+      if (p.windows.dirname(staging.value).toLowerCase() !=
+              directory.identity ||
+          p.windows.dirname(intent.staging.value).toLowerCase() !=
+              staging.identity ||
+          p.windows.dirname(target.value).toLowerCase() != directory.identity ||
+          !RegExp(
+            r'^\.mediaflow-[A-Za-z0-9]+$',
+          ).hasMatch(p.windows.basename(staging.value))) {
+        return;
+      }
+      final backupPath = p.windows.join(staging.value, 'anterior.backup');
+      final previous = plan.replacement;
+      if (intent.backup != (previous == null ? null : backupPath)) return;
+
+      final parts = p.windows.split(directory.value);
+      var current = parts.first;
+      if (!_localNtfs(current)) return;
+      handles.add(_pinDirectory(current));
+      for (final part in parts.skip(1)) {
+        current = p.windows.join(current, part);
+        handles.add(_pinDirectory(current));
+      }
+      final parent = handles.last;
+      final stage = _pinDirectory(staging.value);
+      handles.add(stage);
+      final pinned = List<int>.of(handles);
+      bool directoriesRemainPlain() => using(
+        (arena) => pinned.every(
+          (handle) => (_attributes(handle, arena) & 0x410) == 0x10,
+        ),
+      );
+      var resolved = await Directory(directory.value).resolveSymbolicLinks();
+      if (resolved.startsWith(r'\\?\')) resolved = resolved.substring(4);
+      if (WindowsPath.parse(resolved, localOnly: true).identity !=
+              plan.directoryKey ||
+          !directoriesRemainPlain()) {
+        return;
+      }
+      if (using((arena) => _physicalKey(stage, arena)) !=
+          recovery.stageIdentity) {
+        return;
+      }
+      final targetHandle = open(target.value);
+      final stagedHandle = open(intent.staging.value);
+      final backupHandle = previous == null
+          ? null
+          : open(backupPath, deletable: true);
+      final targetStamp = targetHandle == null
+          ? null
+          : await _stamp(targetHandle, target.value);
+      final stagedStamp = stagedHandle == null
+          ? null
+          : await _stamp(stagedHandle, intent.staging.value);
+      final backupStamp = backupHandle == null
+          ? null
+          : await _stamp(backupHandle, backupPath);
+      if (targetStamp == intent.observation &&
+          stagedStamp == null &&
+          backupStamp == previous) {
+        if (await validate(target, intent.media) && directoriesRemainPlain()) {
+          await confirm();
+        }
+        return;
+      }
+      if (stagedStamp != intent.observation || !directoriesRemainPlain()) {
+        return;
+      }
+      if (targetStamp == previous && backupStamp == null) {
+        await reopen();
+        return;
+      }
+      if (targetHandle == null &&
+          backupHandle != null &&
+          backupStamp == previous) {
+        _rename(backupHandle, parent, p.windows.basename(target.value));
+        await reopen();
+      }
+    } on FormatException {
+      return;
+    } on FileSystemException {
+      return;
+    } on ExecutionFailure {
+      return;
+    } finally {
+      for (final handle in handles.reversed) {
+        _close(handle);
+      }
+    }
+  }
+
   Future<WindowsStage> createStage(ExecutionPlan plan) async {
     final locks = <int>[];
     try {
@@ -402,6 +514,7 @@ final class WindowsStage {
     WindowsPath destination, {
     ProcessCancellation? cancellation,
     WindowsPath? priorStage,
+    String? priorStageIdentity,
   }) async {
     _checkStaged(destination);
     final int? prior;
@@ -416,6 +529,11 @@ final class WindowsStage {
         throw const ExecutionFailure(ExecutionIssue.preservedSource);
       }
       prior = _pinDirectory(priorStage.value);
+      if (priorStageIdentity != null &&
+          using((arena) => _physicalKey(prior!, arena)) != priorStageIdentity) {
+        _close(prior);
+        throw const ExecutionFailure(ExecutionIssue.preservedSource);
+      }
     } else {
       prior = null;
     }
@@ -460,6 +578,97 @@ final class WindowsStage {
       if (event != null) _close(event);
       if (handle != null) _close(handle);
       if (prior != null) _close(prior);
+    }
+  }
+
+  Future<void> appendVerifiedTransfer(
+    WindowsPath incomplete,
+    WindowsPath target,
+    ArtifactStamp? expected,
+    Stream<List<int>> bytes,
+    int length,
+    ProcessCancellation signal,
+    void Function(int, int) progress,
+    void Function(ArtifactStamp) onInterrupted,
+  ) async {
+    _checkStaged(incomplete);
+    _checkStaged(target);
+    final handle = expected != null
+        ? _openRegular(incomplete.value, writable: true)!
+        : using(
+            (arena) => _open(
+              incomplete.value.toNativeUtf16(allocator: arena),
+              _genericRead | _genericWrite | _delete,
+              _shareRead,
+              ffi.nullptr,
+              _createNew,
+              _noFollow,
+              0,
+            ),
+          );
+    if (handle == -1) throw _winFailure(_lastError());
+    var written = 0;
+    var positionVerified = false;
+    try {
+      if (expected != null &&
+          await _stamp(handle, incomplete.value) != expected) {
+        throw const ExecutionFailure(ExecutionIssue.changed);
+      }
+      if (_seek(handle, 0, ffi.nullptr, 2) == 0) {
+        throw _winFailure(_lastError());
+      }
+      written = expected?.bytes ?? 0;
+      positionVerified = true;
+      await for (final chunk in bytes) {
+        if (signal.isCancelled) {
+          throw const ExecutionFailure(ExecutionIssue.cancelled);
+        }
+        if (chunk.isEmpty) continue;
+        if (written + chunk.length > length) {
+          throw const ExecutionFailure(ExecutionIssue.validation);
+        }
+        using((arena) {
+          final buffer = arena<ffi.Uint8>(chunk.length);
+          buffer.asTypedList(chunk.length).setAll(0, chunk);
+          final count = arena<ffi.Uint32>();
+          if (_write(handle, buffer, chunk.length, count, ffi.nullptr) == 0) {
+            throw _winFailure(_lastError());
+          }
+          if (count.value != chunk.length) {
+            throw const ExecutionFailure(ExecutionIssue.io);
+          }
+        });
+        written += chunk.length;
+        progress(written, length);
+      }
+      if (signal.isCancelled) {
+        throw const ExecutionFailure(ExecutionIssue.cancelled);
+      }
+      if (written != length) {
+        throw const ExecutionFailure(ExecutionIssue.interrupted);
+      }
+      if (_flush(handle) == 0) throw _winFailure(_lastError());
+      _checkPinnedDirectories();
+      _rename(handle, _locks.last, p.windows.basename(target.value));
+    } catch (_) {
+      if (positionVerified &&
+          written > 0 &&
+          written < length &&
+          _flush(handle) != 0 &&
+          _seek(handle, 0, ffi.nullptr, 0) != 0) {
+        try {
+          _checkPinnedDirectories();
+          final stamp = await _stamp(handle, incomplete.value);
+          if (stamp.bytes == written) onInterrupted(stamp);
+        } on ExecutionFailure {
+          // Sem prova do handle gravador, preserve o arquivo sem autorizar retomada.
+        } on FileSystemException {
+          // O caminho já não é observável. A falha original continua sendo reportada.
+        }
+      }
+      rethrow;
+    } finally {
+      _close(handle);
     }
   }
 

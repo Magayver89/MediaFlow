@@ -10,11 +10,14 @@ import '../../domain/catalog/catalog_repository.dart';
 import '../../domain/catalog/metadata.dart';
 import '../../domain/catalog/native_output.dart';
 import '../../domain/catalog/planning.dart';
+import '../../domain/execution/conversion_preferences.dart';
+import '../../domain/execution/queue_limits.dart';
 import 'media_database.dart';
 import 'sqlite_media_maintenance.dart';
+import 'sqlite_authorized_queue.dart';
 import 'sqlite_library_repository.dart';
 
-final class SqliteCatalogRepository implements BatchCatalogRepository {
+final class SqliteCatalogRepository implements AuthorizedCatalogRepository {
   const SqliteCatalogRepository(this.path);
   final String path;
 
@@ -240,7 +243,21 @@ final class SqliteCatalogRepository implements BatchCatalogRepository {
   ) async => (await registerBatch([(request: request, plans: plans)])).summary;
 
   @override
-  Future<BatchRegistration> registerBatch(List<ReviewedGroup> groups) {
+  Future<BatchRegistration> registerBatch(List<ReviewedGroup> groups) async =>
+      (await _register(groups)).registration;
+
+  @override
+  Future<AuthorizedRegistration> registerWithAuthorization(
+    List<ReviewedGroup> groups, {
+    required List<int> existing,
+    required bool keepOriginal,
+  }) => _register(groups, existing: existing, keepOriginal: keepOriginal);
+
+  Future<AuthorizedRegistration> _register(
+    List<ReviewedGroup> groups, {
+    List<int>? existing,
+    bool keepOriginal = false,
+  }) {
     return _read(
       (database) => database.transaction(() {
         final db = database.connection;
@@ -419,10 +436,52 @@ final class SqliteCatalogRepository implements BatchCatalogRepository {
             added++;
           }
         }
-        return (
+        final registration = (
           summary: (added: added, ignored: ignored, blocked: blocked),
           jobs: jobs,
         );
+        final members = existing == null
+            ? <int>{}
+            : {...existing, ...jobs.values};
+        if (members.isEmpty) {
+          return (registration: registration, authorized: null);
+        }
+        final order = db
+            .select(
+              '''
+          SELECT id FROM jobs WHERE id IN (SELECT value FROM json_each(?))
+          ORDER BY playlist_id,coalesce(position,id),id
+        ''',
+              [jsonEncode(members.toList())],
+            )
+            .map((row) => row['id'] as int)
+            .toList();
+        if (order.length != members.length) {
+          throw StateError('A seleção foi alterada antes da autorização.');
+        }
+        final limits = db
+            .select(
+              'SELECT download_limit,processing_limit FROM queue_settings WHERE id=1',
+            )
+            .singleOrNull;
+        final configured = QueueLimits.read(
+          limits?['download_limit'],
+          limits?['processing_limit'],
+        );
+        final preferences = ConversionPreferences.decode(conversion);
+        final effective = configured.effective(
+          cpuOnly: preferences.encoder == VideoEncoder.cpu,
+          logicalProcessors: Platform.numberOfProcessors,
+        );
+        final authorization = SqliteAuthorizedQueue.authorizeInTransaction(
+          db,
+          order,
+          keepOriginal,
+          preferences,
+          configured: configured,
+          effective: effective,
+        );
+        return (registration: registration, authorized: authorization);
       }),
     );
   }

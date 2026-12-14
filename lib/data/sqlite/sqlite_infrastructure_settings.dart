@@ -4,6 +4,7 @@ import 'package:path/path.dart' as p;
 import '../../core/windows_path.dart';
 import '../../domain/infrastructure/infrastructure_settings.dart';
 import '../../domain/execution/conversion_preferences.dart';
+import '../../domain/execution/queue_limits.dart';
 import 'media_database.dart';
 
 typedef DatabaseStatus = ({
@@ -100,6 +101,26 @@ final class SqliteInfrastructureSettings
           [preferences.encode()],
         );
       });
+
+  Future<QueueLimits> loadQueueLimits() => _withDatabase((db) {
+    final row = db.connection
+        .select(
+          'SELECT download_limit,processing_limit FROM queue_settings WHERE id=1',
+        )
+        .singleOrNull;
+    return QueueLimits.read(row?['download_limit'], row?['processing_limit']);
+  });
+
+  Future<void> saveQueueLimits(QueueLimits limits) => _withDatabase((db) {
+    db.connection.execute(
+      '''
+      INSERT INTO queue_settings VALUES (1,?,?)
+      ON CONFLICT(id) DO UPDATE SET download_limit=excluded.download_limit,
+        processing_limit=excluded.processing_limit
+    ''',
+      [limits.downloads, limits.processing],
+    );
+  });
 
   @override
   Future<void> setPath(InfrastructurePath key, WindowsPath? path) =>

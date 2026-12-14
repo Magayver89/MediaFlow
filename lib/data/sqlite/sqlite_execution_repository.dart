@@ -8,7 +8,9 @@ import 'package:sqlite3/sqlite3.dart';
 import '../../core/windows_path.dart';
 import '../../domain/catalog/artifact_validation.dart';
 import '../../domain/catalog/native_output.dart';
+import '../../domain/catalog/planning.dart';
 import '../../domain/execution/execution.dart';
+import '../../domain/execution/partial_transfer.dart';
 import '../../domain/execution/conversion_preferences.dart';
 import '../../domain/persistence/job_repository.dart';
 import '../../services/catalog/windows_planning_paths.dart';
@@ -17,7 +19,11 @@ import 'media_database.dart';
 import 'sqlite_job_repository.dart';
 
 final class SqliteExecutionRepository
-    implements ExecutionRepository, ExecutionStagingLog {
+    implements
+        ExecutionRepository,
+        ExecutionStagingLog,
+        ExecutionRecoveryRepository,
+        PartialTransferRepository {
   const SqliteExecutionRepository(this.path);
   final String path;
 
@@ -94,6 +100,67 @@ final class SqliteExecutionRepository
   );
 
   @override
+  Future<PartialProof?> partialFor(ExecutionPlan plan, String format) => _use((
+    db,
+  ) {
+    final row = db.connection
+        .select(
+          '''
+      SELECT part.* FROM partial_transfers part
+      JOIN job_attempts attempt ON attempt.id=part.attempt_id
+      JOIN execution_runs run ON run.attempt_id=part.attempt_id
+      JOIN staging_identities staging ON staging.attempt_id=part.attempt_id
+      WHERE attempt.job_id=? AND part.youtube_id=? AND part.output_identity=?
+        AND part.destination_key=? AND part.format_id=? AND staging.removed_at IS NULL
+        AND attempt.status IN ('cancelled','failed') AND run.intent IS NULL
+        AND part.staging_identity=staging.physical_key
+      ORDER BY part.attempt_id DESC LIMIT 1
+    ''',
+          [plan.id, plan.videoId, plan.profile.identity, plan.fileKey, format],
+        )
+        .singleOrNull;
+    if (row == null) return null;
+    final stamp = readArtifactStamp(jsonDecode(row['stamp'] as String));
+    if (stamp == null) return null;
+    return (
+      attempt: row['attempt_id'] as int,
+      format: row['format_id'] as String,
+      fingerprint: row['representation'] as String,
+      stamp: stamp,
+      file: WindowsPath.parse(row['path'] as String, localOnly: true),
+      directoryIdentity: row['staging_identity'] as String,
+    );
+  });
+
+  @override
+  Future<void> recordPartial(
+    ExecutionPlan plan,
+    int attempt,
+    PartialProof proof,
+  ) => _use(
+    (db) => db.transaction(() {
+      _active(db.connection, plan.id, attempt);
+      db.connection.execute(
+        '''
+        INSERT INTO partial_transfers VALUES (?,?,?,?,?,?,?,?,?)
+        ON CONFLICT(attempt_id,format_id) DO UPDATE SET stamp=excluded.stamp
+      ''',
+        [
+          attempt,
+          proof.format,
+          plan.videoId,
+          plan.profile.identity,
+          plan.fileKey,
+          proof.fingerprint,
+          proof.file.value,
+          proof.directoryIdentity,
+          jsonEncode(artifactStampJson(proof.stamp)),
+        ],
+      );
+    }),
+  );
+
+  @override
   Future<ExecutionClaim?> claim(
     int jobId, {
     int? retryAttempt,
@@ -119,10 +186,11 @@ final class SqliteExecutionRepository
       attempt = SqliteJobRepository(db).startAttempt(
         jobId,
         queuedOnly: true,
+        queuedRetry: proof != null,
         retryFrom: retryAttempt,
         afterStart: (attempt) {
           conversion = ConversionPreferences.decode(
-            (retryAttempt == null
+            (retryAttempt == null || source.single['status'] == 'queued'
                     ? source.single['authorized_conversion']
                     : null) ??
                 batchConversion?.encode() ??
@@ -291,7 +359,16 @@ final class SqliteExecutionRepository
     int attempt,
     PublicationIntent intent,
     List<String> warnings,
-  ) => _use((db) {
+  ) => _use((db) => _storePublication(db, plan, attempt, intent, warnings));
+
+  void _storePublication(
+    MediaDatabase db,
+    ExecutionPlan plan,
+    int attempt,
+    PublicationIntent intent,
+    List<String> warnings, {
+    int? recoveryBatch,
+  }) {
     final media = intent.media;
     SqliteJobRepository(db).recordSuccess(
       plan.id,
@@ -302,6 +379,32 @@ final class SqliteExecutionRepository
         height: media.height,
         bitrate: media.bitrateKbps,
       ),
+      beforeStore: recoveryBatch == null
+          ? null
+          : () {
+              final connection = db.connection;
+              connection.execute(
+                '''
+          UPDATE job_attempts SET status='downloading',ended_at=NULL
+          WHERE id=? AND job_id=? AND status='interrupted'
+          AND EXISTS (SELECT 1 FROM authorized_batch_jobs WHERE batch_id=? AND job_id=?)
+        ''',
+                [attempt, plan.id, recoveryBatch, plan.id],
+              );
+              if (connection.updatedRows != 1) {
+                throw const ExecutionFailure(ExecutionIssue.uncertain);
+              }
+              _reservation(
+                connection,
+                plan,
+                attempt,
+                plan.replacement?.physicalKey,
+              );
+              connection.execute(
+                "UPDATE execution_runs SET stage='publishing' WHERE attempt_id=? AND intent IS NOT NULL",
+                [attempt],
+              );
+            },
       afterStore: (id) {
         final connection = db.connection;
         final receipt = connection.select(
@@ -347,9 +450,149 @@ final class SqliteExecutionRepository
           "UPDATE execution_runs SET stage='done',warnings=?,updated_at=? WHERE attempt_id=?",
           [jsonEncode(warnings), _now, attempt],
         );
+        if (recoveryBatch != null) {
+          connection.execute(
+            "UPDATE authorized_batch_jobs SET outcome='done' WHERE batch_id=? AND job_id=?",
+            [recoveryBatch, plan.id],
+          );
+          _recoveryEvent(
+            connection,
+            recoveryBatch,
+            plan.id,
+            'publicationConfirmed',
+          );
+        }
       },
     );
+  }
+
+  @override
+  Future<List<PublicationRecovery>> pendingPublications() => _use((db) {
+    final candidates = <PublicationRecovery>[];
+    for (final candidate in db.connection.select('''
+      SELECT q.batch_id,q.job_id,attempt.id,run.intent,run.staging,k.physical_key
+      FROM authorized_batch_jobs q JOIN job_attempts attempt ON attempt.job_id=q.job_id
+      JOIN execution_runs run ON run.attempt_id=attempt.id
+      JOIN staging_identities k ON k.attempt_id=attempt.id AND k.removed_at IS NULL
+      WHERE attempt.status='interrupted' AND run.intent IS NOT NULL AND run.stage<>'done'
+    ''')) {
+      final row = db.connection.select('$_select $_from WHERE j.id=?', [
+        candidate['job_id'],
+      ]).singleOrNull;
+      if (row == null) continue;
+      final plan = _plan(row);
+      if (plan == null) continue;
+      try {
+        final data =
+            jsonDecode(candidate['intent'] as String) as Map<String, dynamic>;
+        final proof = readArtifactStamp(data['staged']);
+        final previous = readArtifactStamp(data['previous']);
+        if (proof == null ||
+            data['target'] != plan.file.value ||
+            previous != plan.replacement) {
+          continue;
+        }
+        candidates.add((
+          plan: plan,
+          attempt: candidate['id'] as int,
+          batch: candidate['batch_id'] as int,
+          stagePath: candidate['staging'] as String,
+          stageIdentity: candidate['physical_key'] as String,
+          intent: (
+            staging: WindowsPath.parse(
+              data['stagedFile'] as String,
+              localOnly: true,
+            ),
+            path: plan.file,
+            observation: proof,
+            backup: data['backup'] as String?,
+            media: MediaExpectation(
+              format: plan.native?.extension ?? plan.profile.format,
+              durationMs: data['durationMs'] as int?,
+              height: data['height'] as int?,
+              bitrateKbps: data['bitrateKbps'] as int?,
+              videoCodec: data['videoCodec'] as String?,
+              audioCodec: data['audioCodec'] as String?,
+              audio: AudioExpectation.values.byName(data['audio'] as String),
+            ),
+          ),
+        ));
+      } on FormatException {
+        continue;
+      } on TypeError {
+        continue;
+      } on ArgumentError {
+        continue;
+      }
+    }
+    return candidates;
   });
+
+  @override
+  Future<void> confirmRecovered(PublicationRecovery candidate) => _use(
+    (db) => _storePublication(
+      db,
+      candidate.plan,
+      candidate.attempt,
+      candidate.intent,
+      const ['Publicação confirmada após a recuperação.'],
+      recoveryBatch: candidate.batch,
+    ),
+  );
+
+  @override
+  Future<void> reopenRecovered(PublicationRecovery candidate) => _use(
+    (db) => db.transaction(() {
+      final c = db.connection;
+      c.execute(
+        '''
+        UPDATE jobs SET status='queued',updated_at=max(updated_at,?) WHERE id=? AND status='interrupted'
+        AND EXISTS (SELECT 1 FROM authorized_batch_jobs WHERE batch_id=? AND job_id=?)
+      ''',
+        [_now, candidate.plan.id, candidate.batch, candidate.plan.id],
+      );
+      if (c.updatedRows != 1) {
+        throw const ExecutionFailure(ExecutionIssue.uncertain);
+      }
+      c.execute(
+        "UPDATE job_attempts SET status='cancelled' WHERE id=? AND job_id=? AND status='interrupted'",
+        [candidate.attempt, candidate.plan.id],
+      );
+      if (c.updatedRows != 1) {
+        throw const ExecutionFailure(ExecutionIssue.uncertain);
+      }
+      c.execute(
+        '''
+        UPDATE execution_runs SET stage='interrupted',intent=NULL,issue='interrupted',
+          updated_at=? WHERE attempt_id=? AND intent IS NOT NULL
+      ''',
+        [_now, candidate.attempt],
+      );
+      if (c.updatedRows != 1) {
+        throw const ExecutionFailure(ExecutionIssue.uncertain);
+      }
+      c.execute(
+        'UPDATE authorized_batch_jobs SET outcome=NULL WHERE batch_id=? AND job_id=?',
+        [candidate.batch, candidate.plan.id],
+      );
+      _recoveryEvent(
+        c,
+        candidate.batch,
+        candidate.plan.id,
+        'publicationReopened',
+      );
+    }),
+  );
+
+  static void _recoveryEvent(Database db, int batch, int job, String name) {
+    db.execute(
+      '''
+      INSERT INTO authorized_queue_events(batch_id,job_id,event,recorded_at)
+      VALUES (?,?,?,?)
+    ''',
+      [batch, job, name, _now],
+    );
+  }
 
   @override
   Future<void> finish(
@@ -428,6 +671,17 @@ final class SqliteExecutionRepository
     ]);
     if (own.isEmpty || own.single['file_key'] != plan.fileKey) {
       throw const ExecutionFailure(ExecutionIssue.changed);
+    }
+    if (db
+        .select(
+          '''
+      SELECT 1 FROM subtitle_attempts WHERE path_key=? AND job_id IS NOT ?
+      AND state IN ('pending','publishing','interrupted')
+    ''',
+          [plan.fileKey, plan.id],
+        )
+        .isNotEmpty) {
+      throw const ExecutionFailure(ExecutionIssue.uncertain);
     }
     if (db
         .select(
@@ -545,6 +799,9 @@ ExecutionPlan? _plan(Row row) {
       reuseSource: reuse == null ? null : WindowsPath.parse(reuse),
       reuseObservation: origin,
       native: native,
+      output: options.containsKey('subtitleFormat')
+          ? OutputOptions.fromJson(options)
+          : null,
     );
   } on FormatException {
     return null;
@@ -562,7 +819,13 @@ ExecutionTask _task(Row row) {
       row['needs_review'] != 1 &&
       _plan(row) != null;
   final saved = row['stage'] as String?;
-  final stage = row['status'] == 'interrupted' && row['needs_review'] != 1
+  final stage = row['status'] == 'paused'
+      ? ExecutionStage.paused
+      : row['status'] == 'cancelled'
+      ? ExecutionStage.cancelled
+      : row['status'] == 'queued' && runnable
+      ? ExecutionStage.waiting
+      : row['status'] == 'interrupted' && row['needs_review'] != 1
       ? ExecutionStage.interrupted
       : saved == null
       ? switch (row['status']) {
@@ -589,7 +852,9 @@ ExecutionTask _task(Row row) {
     height: row['height'] as int?,
     bitrate: row['bitrate'] as int?,
     stage: stage,
-    issue: row['issue'] == null
+    issue: stage == ExecutionStage.cancelled
+        ? ExecutionIssue.cancelled
+        : row['issue'] == null
         ? (saved == null && stage == ExecutionStage.blocked
               ? ExecutionIssue.unavailableTask
               : null)

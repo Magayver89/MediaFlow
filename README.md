@@ -20,19 +20,19 @@ Aplicativo desktop Windows x64 em Flutter/Dart para download autorizado, convers
 
 **P04-R3 READY FOR ACCEPTANCE.** A candidata corrige os quatro apontamentos da homologação unificada. [Relatório da P04-R3](docs/evidence/p04-r3-workspace-fixes/REPORT.md) · [Medições de desempenho](docs/evidence/p04-r2-performance/REPORT.md)
 
-**P04-R4 READY FOR ACCEPTANCE.** O proprietário confirmou os fluxos do protótipo. A candidata com os ajustes finais passou no CI e aguarda homologação manual. [Evidências da P04-R4](docs/evidence/p04-r4-modern-workspace-native-download/REPORT.md)
+**P04-R4 APPROVED.** O proprietário homologou os sete cenários em 11/12/2026 e autorizou a P05. [Aceite formal](docs/evidence/p04-r4-final-corrections/ACCEPTANCE.md) · [Acompanhamento da P05](docs/evidence/p05-subtitles-queue-recovery/REPORT.md)
 
 Em **Configurações → Desempenho e conversão**, o diagnóstico mostra GPUs e testa cada encoder com um clipe sintético. O modo Automático prefere remux quando possível. Quando é preciso recodificar, ele prioriza encoders de hardware que passaram no teste para o perfil e resolução. O perfil padrão é Equilibrado. [Desempenho da P04-R2](docs/evidence/p04-r2-performance/REPORT.md)
 
-Em **Início**, consulte links e acumule vídeos individuais e playlists na lista restaurada pelo SQLite. Selecione os itens e ajuste as opções de saída e destinos. Clique em **Iniciar download (N)** para autorizar e iniciar diretamente os itens elegíveis. O aplicativo abre um diálogo somente quando um conflito exige decisão. A publicação continua sequencial, em NTFS local. **Limpar lista** preserva arquivos e histórico, e a reconsulta pode reapresentar tarefas pendentes para nova autorização.
+Em **Início**, consulte links e organize vídeos individuais e playlists na lista restaurada pelo SQLite. Selecione os itens, ajuste a saída e use **Iniciar download (N)** para autorizar o conjunto elegível. A barra fixa oferece **Pausar**, **Continuar fila** e **Parar**. O cabeçalho da playlist calcula o percentual pelos sucessos e pelo total autorizado no lote indicado. **Limpar lista** preserva arquivos, histórico e autorizações pendentes.
 
-Em **Downloads**, pesquise arquivos publicados e consulte sua integridade, localização e tentativas. Configure motores e preferências em **Configurações**. As opções de legendas ficam registradas para a P05.
+Em **Downloads**, pesquise arquivos publicados e consulte integridade, localização, tentativas e histórico da fila. As ações de legenda permitem consultar idiomas disponíveis, baixar somente a legenda e acrescentar uma faixa selecionável a um MP4 verificado. Em **Configurações**, os limites de downloads e conversões são independentes e cada novo lote congela seus limites. O padrão é uma vaga por etapa.
 
 A área de trabalho organiza a seleção por playlist e mantém as ações de início e limpeza acessíveis enquanto a lista rola. Configure a saída de cada playlist pelo menu do grupo. A configuração individual prevalece sobre a da playlist, que prevalece sobre a global. Ao escolher **Original — sem conversão**, a extensão faz parte do plano. O arquivo único conserva o SHA-256 da origem e as faixas separadas são unificadas por cópia de streams. MP4 continua como padrão.
 
 ## Desenvolvimento no Windows x64
 
-Os lotes da consolidação P04-R4 são sequenciais e mantêm a autorização no SQLite. Use **Continuar fila** para retomar itens pendentes após resolver um bloqueio. **Atualizar biblioteca** verifica o destino e inativa associações com ausência comprovada. **Histórico de ausentes** consulta os registros anteriores. Em Configurações, **Limpar pastas temporárias** verifica as pastas registradas com identidade comprovável.
+Use **Continuar fila** para retomar itens pendentes após resolver um bloqueio. Na abertura, o aplicativo carrega o trabalho pendente e reconcilia registros comprováveis sob a trava do perfil. **Atualizar biblioteca** verifica o destino e inativa associações com ausência comprovada. **Histórico de ausentes** consulta os registros anteriores. Em Configurações, **Limpar pastas temporárias** verifica as pastas registradas com identidade comprovável.
 
 Use Flutter 3.44.0 estável com Dart 3.12.0 e Visual Studio com a carga de trabalho **Desenvolvimento para desktop com C++**. O diagnóstico do Flutter lista os componentes necessários.
 

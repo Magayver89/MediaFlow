@@ -225,3 +225,11 @@ Passaram 126/126 testes Flutter, 14/14 nativos Windows, 9/9 de publicação NTFS
 - Validar migração 9 sobre SQLite v8 com rollback e checagens de integridade. [Evidências](docs/evidence/p04-r4-final-corrections/REPORT.md)
 - Regressão local aprovada com 160 testes Flutter, 15 nativos, 9 de publicação NTFS, 10 conversões sintéticas e 1 ICO. Build Release local PE x64. As quatro sentinelas foram conferidas nas suítes isoladas. [Resultados](docs/evidence/p04-r4-final-corrections/resultados.json)
 - O CI Windows passou no commit `7033ee842863c5ca933eafac9bfcdc9fe29985a6`. O ZIP baixado, o manifesto interno, os 15 arquivos e a arquitetura PE x64 foram verificados. [CI](https://github.com/Magayver89/MediaFlow/actions/runs/48829999127) · [Manifesto](docs/evidence/p04-r4-final-corrections/SHA256.json)
+
+## P05 — Legendas, fila e recuperação
+
+- As fixtures de 50 e 63 itens medem reposição imediata de vagas, ordem de despacho, conclusão fora de ordem, retenção de staging, cancelamento individual e bloqueio global. Para corrida de comandos, segurar a transação da pausa e solicitar continuação ou cancelamento.
+- Os ensaios de interrupção encerram o processo filho antes e depois de renomear e confirmar. A recuperação deve exigir a trava e conservar ambiguidades. A migração v9 preenchida exercita rollback e `integrity_check`, `foreign_key_check` e WAL.
+- As legendas usam fixtures de idiomas, Unicode e falha opcional. Conferir publicação em NTFS, confirmação SQLite, cópia de fluxos de áudio e vídeo e a faixa selecionável em MP4 com FFprobe.
+- As suítes Unit, Icon, Publication e Native conferem as quatro sentinelas. As capturas devem conter somente widgets sintéticos. Separar medições simuladas do escalonador e testes com FFmpeg instalado. [Evidências e cobertura](docs/evidence/p05-subtitles-queue-recovery/REPORT.md)
+- Rodada Windows local de 14/12/2026. Passaram 182 testes Flutter, 15 nativos, 13 de publicação NTFS e a validação do ICO. Cada suíte conferiu as quatro sentinelas e manteve o perfil real sem alteração. A verificação sintética cobriu nove conversões com FFmpeg e uma rejeição de taxa no domínio, seis casos do modo Original e três verificações de legenda com FFmpeg/FFprobe. [Resultados estruturados](docs/evidence/p05-subtitles-queue-recovery/resultados.json)

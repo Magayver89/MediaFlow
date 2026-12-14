@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../domain/catalog/metadata.dart';
 import '../../domain/catalog/planning.dart';
+import '../../domain/catalog/subtitle_selection.dart';
 import '../../domain/execution/execution.dart';
 import '../../domain/persistence/job_repository.dart';
 
@@ -59,12 +60,15 @@ class _OutputEditorState extends State<OutputEditor> {
 
   @override
   Widget build(BuildContext context) {
-    final languages = {
-      for (final video in widget.videos) ...?video.officialLanguages,
+    final tracks = widget.videos.expand(subtitleTracks).toList();
+    final available = <String, String>{
       if (_automatic)
-        for (final video in widget.videos) ...?video.automaticLanguages,
-      ?_language,
-    }.toList()..sort();
+        for (final track in tracks.where((track) => track.automatic))
+          track.language: '${track.language} · automática',
+      for (final track in tracks.where((track) => !track.automatic))
+        track.language: '${track.language} · oficial',
+    };
+    final languages = available.keys.toList()..sort();
     final opts = OutputOptions(profile: OutputProfile.video(_quality));
     final resolution = widget.videos.length == 1
         ? opts.resolutionFor(widget.videos.single)
@@ -153,7 +157,6 @@ class _OutputEditorState extends State<OutputEditor> {
             value: _automatic,
             onChanged: (value) => setState(() {
               _automatic = value ?? false;
-              _language = null;
             }),
           ),
           _choose(
@@ -161,7 +164,9 @@ class _OutputEditorState extends State<OutputEditor> {
             _language ?? '',
             {
               '': 'Português preferencial',
-              for (final language in languages) language: language,
+              if (_language != null && !available.containsKey(_language))
+                _language!: '$_language · indisponível',
+              for (final language in languages) language: available[language]!,
             },
             (value) => setState(() => _language = value.isEmpty ? null : value),
           ),

@@ -6,6 +6,7 @@ import 'package:path/path.dart' as p;
 import 'package:sqlite3/sqlite3.dart';
 
 import '../../domain/persistence/download_library.dart';
+import '../../domain/execution/execution.dart';
 import '../../services/execution/windows_publication.dart';
 import 'media_database.dart';
 
@@ -64,6 +65,35 @@ final class SqliteMediaMaintenance {
           removed++;
         }
       }
+      for (final row in db.connection.select(
+        '''
+        SELECT id,path,stamp FROM subtitle_artifacts
+        WHERE mode='separate' AND missing_at IS NULL
+        AND (? IS NULL OR youtube_id IN (SELECT value FROM json_each(?)))
+      ''',
+        [videoIds == null ? null : 1, jsonEncode(videoIds?.toList())],
+      )) {
+        final proof = readArtifactStamp(jsonDecode(row['stamp'] as String));
+        if (proof == null) continue;
+        db.transaction(
+          () => inspectPublishedPresence(
+            row['path'] as String,
+            proof.physicalKey,
+            (state) {
+              if (state == LibraryFileState.missing) {
+                db.connection.execute(
+                  'UPDATE subtitle_artifacts SET missing_at=? WHERE id=? AND stamp=? AND missing_at IS NULL',
+                  [
+                    DateTime.now().millisecondsSinceEpoch,
+                    row['id'],
+                    row['stamp'],
+                  ],
+                );
+              }
+            },
+          ),
+        );
+      }
       return (
         verified: verified,
         available: available,
@@ -89,6 +119,10 @@ final class SqliteMediaMaintenance {
         SELECT 1 FROM execution_retries retry JOIN execution_runs run
         ON run.attempt_id=retry.attempt_id
         WHERE retry.source_attempt_id=r.attempt_id AND run.stage<>'done'
+      )
+      AND NOT EXISTS (
+        SELECT 1 FROM subtitle_attempts s WHERE s.staging=r.staging COLLATE NOCASE
+        AND s.state IN ('pending','publishing','interrupted')
       )
     ''')) {
       final key = row['physical_key'];
@@ -170,6 +204,11 @@ bool _invalidateMissing(Database db, Row row) {
       WHERE r.intent IS NOT NULL AND r.stage<>'done'
       AND (attempt.job_id=owner.id OR
         CASE WHEN json_valid(r.intent) THEN json_extract(r.intent,'$.target') END=a.path COLLATE NOCASE)
+    )
+    AND NOT EXISTS (
+      SELECT 1 FROM subtitle_attempts s
+      WHERE s.state IN ('pending','publishing','interrupted')
+      AND (s.media_artifact_id=a.id OR s.path_key=o.path_key)
     )
   ''',
         [artifact, key, identity],

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/database_startup.dart';
 import '../../core/windows_path.dart';
 import '../../data/sqlite/sqlite_catalog_repository.dart';
+import '../../data/sqlite/sqlite_authorized_queue.dart';
 import '../../data/sqlite/sqlite_workspace_repository.dart';
 import '../../data/sqlite/sqlite_media_maintenance.dart';
 import '../../domain/catalog/catalog_repository.dart';
@@ -31,21 +32,10 @@ final mediaMaintenanceProvider = Provider<SqliteMediaMaintenance>(
   ),
 );
 
-final _startupSyncProvider = FutureProvider<void>((ref) async {
-  await ref.watch(mediaMaintenanceProvider).synchronize();
-}, retry: (_, _) => null);
-
-final workspaceProvider = FutureProvider<WorkspaceSnapshot>((ref) async {
-  final store = ref.watch(workspaceRepositoryProvider);
-  if (store is SqliteWorkspaceRepository) {
-    try {
-      await ref.watch(_startupSyncProvider.future);
-    } catch (_) {
-      // As verificações de publicação continuam obrigatórias.
-    }
-  }
-  return store.load();
-}, retry: (_, _) => null);
+final workspaceProvider = FutureProvider<WorkspaceSnapshot>(
+  (ref) => ref.watch(workspaceRepositoryProvider).load(),
+  retry: (_, _) => null,
+);
 final defaultCatalogDestinationProvider = FutureProvider<WindowsPath?>(
   (ref) async =>
       (await ref.watch(infrastructureSettingsProvider).load()).destination,
@@ -56,13 +46,17 @@ final _engineProvider = Provider(
   (ref) =>
       EngineManager(ref.watch(_runnerProvider), const WindowsEngineFiles()),
 );
-final metadataServiceProvider = Provider<MetadataService>(
-  (ref) => YoutubeMetadataService(
-    ref.watch(infrastructureSettingsProvider),
+final metadataServiceProvider = Provider<MetadataService>((ref) {
+  final settings = ref.watch(infrastructureSettingsProvider);
+  final queue = SqliteAuthorizedQueue(settings.location);
+  return YoutubeMetadataService(
+    settings,
     ref.watch(_engineProvider),
     ref.watch(_runnerProvider),
-  ),
-);
+    blockedUntil: queue.providerBlockedUntil,
+    recordProviderLimit: queue.noteProviderLimit,
+  );
+});
 final downloadPlannerProvider = Provider(
   (ref) => DownloadPlanner(
     ref.watch(catalogRepositoryProvider),

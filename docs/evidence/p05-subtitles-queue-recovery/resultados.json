@@ -1,0 +1,625 @@
+{
+  "baseAutorizada": "8c7813da12aa668feb41b743646cbac5d57f0a4a",
+  "ambiente": "Windows x64 local",
+  "ferramentas": {
+    "flutter": "3.44.0",
+    "dart": "3.12.0",
+    "ffmpeg": "ffmpeg version 9.1-essentials_build-www.gyan.dev Copyright (c) 2000-2026 the FFmpeg developers",
+    "ffprobe": "ffprobe version 9.1-essentials_build-www.gyan.dev Copyright (c) 2007-2026 the FFmpeg developers"
+  },
+  "resolucaoComLockfile": "PASS",
+  "formatacao": "PASS",
+  "analise": "PASS",
+  "suites": {
+    "Unit": {
+      "passaram": 182,
+      "falharam": 0,
+      "status": "PASS",
+      "isolamento": {
+        "suite": "Unit",
+        "testExitCode": 0,
+        "sentinelsChecked": 4,
+        "isolatedProfileUnchanged": true,
+        "originalProfileUnchanged": true
+      }
+    },
+    "Icon": {
+      "passaram": 1,
+      "falharam": 0,
+      "status": "PASS",
+      "isolamento": {
+        "suite": "Icon",
+        "testExitCode": 0,
+        "sentinelsChecked": 4,
+        "isolatedProfileUnchanged": true,
+        "originalProfileUnchanged": true
+      }
+    },
+    "Publication": {
+      "passaram": 13,
+      "falharam": 0,
+      "status": "PASS",
+      "isolamento": {
+        "suite": "Publication",
+        "testExitCode": 0,
+        "sentinelsChecked": 4,
+        "isolatedProfileUnchanged": true,
+        "originalProfileUnchanged": true
+      }
+    },
+    "Native": {
+      "passaram": 15,
+      "falharam": 0,
+      "status": "PASS",
+      "isolamento": {
+        "suite": "Native",
+        "testExitCode": 0,
+        "sentinelsChecked": 4,
+        "isolatedProfileUnchanged": true,
+        "originalProfileUnchanged": true
+      }
+    }
+  },
+  "releaseLocal": {
+    "status": "PASS",
+    "arquitetura": "PE x64",
+    "arquivos": 15
+  },
+  "preservacaoDaBase": {
+    "base": "8c7813da12aa668feb41b743646cbac5d57f0a4a",
+    "migracoesOriginaisPreservadas": 9,
+    "sha256ConteudoLegado": "ea53e79b21990b7506fc7386542d4cd9d72e9ea356f8e608f766edaf87f42509",
+    "referencias": [
+      {
+        "path": "assets/logos/mediaflow.svg",
+        "sha256": "04b40f51e18cc96988d992b0fa8d336a3e9ac1bdc3c89850e78244b5b57c121a"
+      },
+      {
+        "path": "docs/design/p05/README.md",
+        "sha256": "ad881b43e05f1d19fdbd2737e4878a11aa795b6f5b2bc1a08bcc46e03881b0f1"
+      },
+      {
+        "path": "docs/design/p05/prototype.html",
+        "sha256": "eb313a6f556181e60d1715b01ba2c22de8f5973b4af6961fc4d722d3a3acdc3f"
+      },
+      {
+        "path": "docs/design/p05/workspace-dark.svg",
+        "sha256": "4f7f9092ca2f527e8dc7cbdcd401eca3a119a1cc61ffe211e71265c7e8ceb6dd"
+      },
+      {
+        "path": "docs/design/p05/workspace-light.svg",
+        "sha256": "319d1ef177de53807411dbef29948cbf37b460e75c8481517bb4e8a12ccd729b"
+      }
+    ]
+  },
+  "conversoesELegendasSinteticas": {
+    "conversoes": [
+      {
+        "case": "remux.mp4",
+        "codecs": [
+          "h264",
+          "aac"
+        ],
+        "wallMs": 53
+      },
+      {
+        "case": "recodificacao-muda.mp4",
+        "codecs": [
+          "h264"
+        ],
+        "wallMs": 137
+      },
+      {
+        "case": "faixas-separadas.mp4",
+        "codecs": [
+          "h264",
+          "aac"
+        ],
+        "wallMs": 163
+      },
+      {
+        "case": "mp3-320.mp3",
+        "bitrate": 320,
+        "wallMs": 174
+      },
+      {
+        "case": "mp3-192.mp3",
+        "bitrate": 192,
+        "wallMs": 70
+      },
+      {
+        "case": "mp3-128.mp3",
+        "bitrate": 128,
+        "wallMs": 62
+      },
+      {
+        "case": "mp3-224.mp3",
+        "bitrate": 224,
+        "wallMs": 60
+      },
+      {
+        "case": "mp3-144.mp3",
+        "bitrate": 144,
+        "wallMs": 53
+      },
+      {
+        "case": "mp3-8.mp3",
+        "bitrate": 8,
+        "wallMs": 46
+      },
+      {
+        "case": "taxa MP3 225 kbps recusada",
+        "evidence": "Flutter Unit, validação de domínio"
+      }
+    ],
+    "original": [
+      {
+        "case": "h264-aac.mp4",
+        "streamCopy": true,
+        "codecVideo": "h264",
+        "codecAudio": "aac",
+        "wallMs": 43,
+        "bytes": 133945,
+        "sha256": "d1e0a3017c25a5f94ede05b94d53a6a9ff935d402b1852ef792e0ce9e79211ee"
+      },
+      {
+        "case": "vp9-opus.webm",
+        "streamCopy": true,
+        "codecVideo": "vp9",
+        "codecAudio": "opus",
+        "wallMs": 112,
+        "bytes": 189873,
+        "sha256": "e6d74f1f26790166f27ed7d2d467a96c7b3aa155fa6839b32a1295b1c0ef2a97"
+      },
+      {
+        "case": "av1-opus.webm",
+        "streamCopy": true,
+        "codecVideo": "av1",
+        "codecAudio": "opus",
+        "wallMs": 183,
+        "bytes": 98278,
+        "sha256": "6719904a3dd1375d3d793ffea80bffcb568ac61bee8aa602c790adb710a26505"
+      },
+      {
+        "case": "h264-opus.mkv",
+        "streamCopy": true,
+        "codecVideo": "h264",
+        "codecAudio": "opus",
+        "wallMs": 46,
+        "bytes": 135887,
+        "sha256": "27300b2adf9bf1a7f983e17bf8de2f6e571984bc604c0d244badfcfba5b80588"
+      },
+      {
+        "case": "copia-h264-aac.mp4",
+        "sameBytes": true,
+        "sha256": "d1e0a3017c25a5f94ede05b94d53a6a9ff935d402b1852ef792e0ce9e79211ee"
+      },
+      {
+        "case": "copia-vp9-opus.webm",
+        "sameBytes": true,
+        "sha256": "e6d74f1f26790166f27ed7d2d467a96c7b3aa155fa6839b32a1295b1c0ef2a97"
+      }
+    ],
+    "legendas": [
+      {
+        "case": "vtt-para-srt",
+        "unicode": true,
+        "wallMs": 194,
+        "sha256": "9e9941cdadc3546d0f408b8950218507e65dfa23a25c082be3a2e85f0f36f591"
+      },
+      {
+        "case": "embutida-srt.mp4",
+        "unicode": true,
+        "track": "mov_text",
+        "language": "pt-BR",
+        "sameVideoAudioHashes": true,
+        "wallMs": 70,
+        "sha256": "1a9093670b0aea2e042f571923c7f33aab8fdcf1eef3a5a8029d3ccd9ccb8829"
+      },
+      {
+        "case": "embutida-vtt.mp4",
+        "unicode": true,
+        "track": "mov_text",
+        "language": "pt-BR",
+        "sameVideoAudioHashes": true,
+        "wallMs": 42,
+        "sha256": "1a9093670b0aea2e042f571923c7f33aab8fdcf1eef3a5a8029d3ccd9ccb8829"
+      }
+    ]
+  },
+  "desempenho": {
+    "kind": "simulated queue with real disk writes",
+    "gpuMeasured": false,
+    "samples": [
+      {
+        "limit": 1,
+        "items": 63,
+        "wallMs": 1660,
+        "meanSimulatedDownloadMs": 24.92063492063492,
+        "meanSimulatedProcessingMs": 15.396825396825397,
+        "initialRssBytes": 202752000,
+        "peakRssBytes": 234307584,
+        "downloadPeak": 1,
+        "processingPeak": 1,
+        "stagingPeakBytes": 262144,
+        "processes": 1,
+        "dartProcessCpuMs": 125.0
+      },
+      {
+        "limit": 3,
+        "items": 63,
+        "wallMs": 1024,
+        "meanSimulatedDownloadMs": 27.523809523809526,
+        "meanSimulatedProcessingMs": 14.682539682539682,
+        "initialRssBytes": 203034624,
+        "peakRssBytes": 234340352,
+        "downloadPeak": 3,
+        "processingPeak": 1,
+        "stagingPeakBytes": 917504,
+        "processes": 1,
+        "dartProcessCpuMs": 93.75
+      },
+      {
+        "limit": 5,
+        "items": 63,
+        "wallMs": 1031,
+        "meanSimulatedDownloadMs": 28.476190476190474,
+        "meanSimulatedProcessingMs": 14.841269841269842,
+        "initialRssBytes": 202903552,
+        "peakRssBytes": 234143744,
+        "downloadPeak": 5,
+        "processingPeak": 1,
+        "stagingPeakBytes": 1441792,
+        "processes": 1,
+        "dartProcessCpuMs": 109.375
+      }
+    ]
+  },
+  "capturasDeWidgetsMantidasLocalmente": [
+    {
+      "widget": "1024x768-biblioteca-escuro.png",
+      "largura": 1024,
+      "altura": 768,
+      "bytes": 37860,
+      "sha256": "1dbd0b9a61ca61d3764dd01f3d14f095d2ea1cc40e208ae73c5ab771116c8f34"
+    },
+    {
+      "widget": "1024x768-conversao.png",
+      "largura": 1024,
+      "altura": 768,
+      "bytes": 50674,
+      "sha256": "11ea496b61aab22b85cac13c9ec3c128f13ad4346a1e88c0980a06ffaadcebeb"
+    },
+    {
+      "widget": "1024x768-download.png",
+      "largura": 1024,
+      "altura": 768,
+      "bytes": 53153,
+      "sha256": "9e3c8d29b26adce0f5c1982972e5b64ff1dce4d2e130f7e08260302bd85a32fa"
+    },
+    {
+      "widget": "1024x768-fila-interrompida.png",
+      "largura": 1024,
+      "altura": 768,
+      "bytes": 72767,
+      "sha256": "c0c7ccd6b9ff0ed90aefd72162dca75ca85edb3abeb1fb13d9adf2539867b9b2"
+    },
+    {
+      "widget": "1024x768-fila-sequencial.png",
+      "largura": 1024,
+      "altura": 768,
+      "bytes": 71916,
+      "sha256": "5c820954246aadb6b0e2727afa6cacecfd41ea1faab315c980bf7e0b17615f1c"
+    },
+    {
+      "widget": "1024x768-formato-original-escuro.png",
+      "largura": 1024,
+      "altura": 768,
+      "bytes": 76228,
+      "sha256": "e8daed5e02c8a167ce9a2f550e5fe6a2566021981e98864f37f09ad651b64461"
+    },
+    {
+      "widget": "1024x768-grupo-expandido-escuro.png",
+      "largura": 1024,
+      "altura": 768,
+      "bytes": 71169,
+      "sha256": "c12e719c54b6c3cbfa5c39768af8cd5495f39be8f3c5c3560db37a7ffc12ebf3"
+    },
+    {
+      "widget": "1024x768-grupos-recolhidos-escuro.png",
+      "largura": 1024,
+      "altura": 768,
+      "bytes": 61038,
+      "sha256": "624c8f194327361218db8af45543abb699fcc737007a12def10a039540fe1709"
+    },
+    {
+      "widget": "1024x768-p05-cinco-downloads.png",
+      "largura": 1024,
+      "altura": 768,
+      "bytes": 73290,
+      "sha256": "6b3203d1590f4664d506f90d6600ece0d6b0a1237862c2bf9918cd0f5fea2208"
+    },
+    {
+      "widget": "1024x768-selecao-parcial-claro.png",
+      "largura": 1024,
+      "altura": 768,
+      "bytes": 69583,
+      "sha256": "6230fcd688c21934d2e0d40d009d086b0d4ca6ed06f8ed43be5b63199edd9564"
+    },
+    {
+      "widget": "1024x768-selecao-parcial-escuro.png",
+      "largura": 1024,
+      "altura": 768,
+      "bytes": 70807,
+      "sha256": "046be00a17cf280df5657f14ca8a427615619d957a0862a88e8e98bcdc691cf1"
+    },
+    {
+      "widget": "1024x768-vazia-escuro.png",
+      "largura": 1024,
+      "altura": 768,
+      "bytes": 46922,
+      "sha256": "f2e30a19b9cef1176dddc289a8098f5f8bbbcf2304e4a1fb9eef85c02fb3eede"
+    },
+    {
+      "widget": "1280x720-biblioteca-escuro.png",
+      "largura": 1280,
+      "altura": 720,
+      "bytes": 38067,
+      "sha256": "c79d9c4b45628de870ace95dc07d17193abeb008c152b563080bec005d6eef45"
+    },
+    {
+      "widget": "1280x720-conversao.png",
+      "largura": 1280,
+      "altura": 720,
+      "bytes": 52007,
+      "sha256": "621897f70d22525a592578757a97a0da2b312ec61b2aad3ee75f98fd6d141971"
+    },
+    {
+      "widget": "1280x720-download.png",
+      "largura": 1280,
+      "altura": 720,
+      "bytes": 54479,
+      "sha256": "0e79d60fded47bd7d15d732360342cea33919f26918469226b335390e4483726"
+    },
+    {
+      "widget": "1280x720-fila-interrompida.png",
+      "largura": 1280,
+      "altura": 720,
+      "bytes": 70943,
+      "sha256": "bc4bdd7d18ec2b9b6bcadd771e5e3ad1898cfccac8b2f97757041a3b40a6bc42"
+    },
+    {
+      "widget": "1280x720-fila-sequencial.png",
+      "largura": 1280,
+      "altura": 720,
+      "bytes": 73039,
+      "sha256": "1f83f615006bbc3e977b916d1866f3aebd862abeb8e3196f2062acad1959115e"
+    },
+    {
+      "widget": "1280x720-formato-original-escuro.png",
+      "largura": 1280,
+      "altura": 720,
+      "bytes": 83017,
+      "sha256": "f253c1466179e6f0fdca9c61909059719c5589169af6e063f1c76b37659189a9"
+    },
+    {
+      "widget": "1280x720-grupo-expandido-escuro.png",
+      "largura": 1280,
+      "altura": 720,
+      "bytes": 72391,
+      "sha256": "84fd909353df769f8b8f382f48c462d8a8b26e69ace64be4a612d5ab7679187c"
+    },
+    {
+      "widget": "1280x720-grupos-recolhidos-escuro.png",
+      "largura": 1280,
+      "altura": 720,
+      "bytes": 63756,
+      "sha256": "9d5a3fd8689e83c16f1740be079c23341f42432aa2af001d7f83cd6e1e23f86a"
+    },
+    {
+      "widget": "1280x720-p05-cinco-downloads.png",
+      "largura": 1280,
+      "altura": 720,
+      "bytes": 74925,
+      "sha256": "fd48b0f4ca28aff213b0b6b70aaf4e813842685d962fd9f7b4799fd66c925296"
+    },
+    {
+      "widget": "1280x720-selecao-parcial-claro.png",
+      "largura": 1280,
+      "altura": 720,
+      "bytes": 70393,
+      "sha256": "ead5f8d9d5543ed53376a523ffdce0a5d44ee686cdd3a253a8e9ab544dd4e712"
+    },
+    {
+      "widget": "1280x720-selecao-parcial-escuro.png",
+      "largura": 1280,
+      "altura": 720,
+      "bytes": 72063,
+      "sha256": "861271ffa32f562438b71cd2e62eccd6187b851f1b18b45edd2b687859297875"
+    },
+    {
+      "widget": "1280x720-vazia-escuro.png",
+      "largura": 1280,
+      "altura": 720,
+      "bytes": 48096,
+      "sha256": "59ac211abe69cbe3586b01870065f9a5959d5206c6e7310fd7c9a3c96b412e3a"
+    },
+    {
+      "widget": "1920x1080-biblioteca-escuro.png",
+      "largura": 1920,
+      "altura": 1080,
+      "bytes": 44192,
+      "sha256": "10666a6da0877ebb425e5e573016f1ea03693c01f62188ba8bcb01b16a8173e0"
+    },
+    {
+      "widget": "1920x1080-conversao.png",
+      "largura": 1920,
+      "altura": 1080,
+      "bytes": 55792,
+      "sha256": "dccf5b743e5e79f45f4100e450506f27b0de8fba4a5604171fd38dc8bb5340ee"
+    },
+    {
+      "widget": "1920x1080-download.png",
+      "largura": 1920,
+      "altura": 1080,
+      "bytes": 58401,
+      "sha256": "e44186bc21dd33d9bd35f637baee6f8f4680a301b9b0d1e529d7aad68e529a5b"
+    },
+    {
+      "widget": "1920x1080-fila-interrompida.png",
+      "largura": 1920,
+      "altura": 1080,
+      "bytes": 79411,
+      "sha256": "724d020c234978d84707f4b580c6489932595f5c1177b2cba1e4fcca70e3dd2e"
+    },
+    {
+      "widget": "1920x1080-fila-sequencial.png",
+      "largura": 1920,
+      "altura": 1080,
+      "bytes": 78471,
+      "sha256": "62d245025738005e742839abc78df579e0762f10ccc7a761fba33dd4eaad9422"
+    },
+    {
+      "widget": "1920x1080-formato-original-escuro.png",
+      "largura": 1920,
+      "altura": 1080,
+      "bytes": 98673,
+      "sha256": "c43cb6ed3fac3e8e5bf81b7065fed0b993da447d60d26db7604965388ab890ee"
+    },
+    {
+      "widget": "1920x1080-grupo-expandido-escuro.png",
+      "largura": 1920,
+      "altura": 1080,
+      "bytes": 77775,
+      "sha256": "93b4414acfcf66ad33315cedb5358f1ad5a94efcebff23f4dd01b34a038c8e49"
+    },
+    {
+      "widget": "1920x1080-grupos-recolhidos-escuro.png",
+      "largura": 1920,
+      "altura": 1080,
+      "bytes": 68315,
+      "sha256": "d333208a5ff87fa2f833b436abad5f9302e41fd14f927c246068f6a132a512df"
+    },
+    {
+      "widget": "1920x1080-p05-cinco-downloads.png",
+      "largura": 1920,
+      "altura": 1080,
+      "bytes": 79813,
+      "sha256": "bc08236479a0032a9b515bd2f50de19b42a7a1d360adc1862419ef992dbc9d65"
+    },
+    {
+      "widget": "1920x1080-p05-concluido.png",
+      "largura": 1920,
+      "altura": 1080,
+      "bytes": 80260,
+      "sha256": "46127681069a694b76e90e02342a9cd475b27a07a84411ae203fe739023220d8"
+    },
+    {
+      "widget": "1920x1080-p05-configuracoes-concorrencia.png",
+      "largura": 1920,
+      "altura": 1080,
+      "bytes": 72301,
+      "sha256": "afdeec6664b305bcb32faba69195d59fd62a5e3f8099ebf71437c58a19effbad"
+    },
+    {
+      "widget": "1920x1080-p05-lote-filtrado.png",
+      "largura": 1920,
+      "altura": 1080,
+      "bytes": 68115,
+      "sha256": "c57d9205f176159839fab2dba549b28dc66fa5efcd1a1860aee8a158f83f1097"
+    },
+    {
+      "widget": "1920x1080-p05-opcoes-legenda.png",
+      "largura": 1920,
+      "altura": 1080,
+      "bytes": 95808,
+      "sha256": "96bc668fd97b22597c2890f62e11ad8e47d13f231ef17e11ca4aad092159cd8b"
+    },
+    {
+      "widget": "1920x1080-p05-parado.png",
+      "largura": 1920,
+      "altura": 1080,
+      "bytes": 83257,
+      "sha256": "a90d208a9a06fecc5780f47f78ec5ef450692ca1bf4d0f61d3fcb7ff38b50d78"
+    },
+    {
+      "widget": "1920x1080-p05-parando.png",
+      "largura": 1920,
+      "altura": 1080,
+      "bytes": 80168,
+      "sha256": "cda77d0fa25a66bc4915c24b5e2654ccda807e6b47b6307ca1843e688ca89216"
+    },
+    {
+      "widget": "1920x1080-p05-pausado.png",
+      "largura": 1920,
+      "altura": 1080,
+      "bytes": 82398,
+      "sha256": "e4607b5b50e9f5fd7fc7d299b8fcdb9a944aba787764038fdebb0893434524ca"
+    },
+    {
+      "widget": "1920x1080-p05-pausando.png",
+      "largura": 1920,
+      "altura": 1080,
+      "bytes": 80125,
+      "sha256": "aa7cb566642e0d7da2dc47fc86058cace2e23b2fef9dcc1b13277ccc043d94a1"
+    },
+    {
+      "widget": "1920x1080-p05-tema-sistema.png",
+      "largura": 1920,
+      "altura": 1080,
+      "bytes": 67814,
+      "sha256": "4c31b484c951d33f546e79b782c5193f62b1fd96e1447f9925a963f966aa1428"
+    },
+    {
+      "widget": "1920x1080-selecao-parcial-claro.png",
+      "largura": 1920,
+      "altura": 1080,
+      "bytes": 75909,
+      "sha256": "c3dc69fa23c3d8c586885e9b4163ec99908d6ac3ee5826fa04e68f0acf4dca73"
+    },
+    {
+      "widget": "1920x1080-selecao-parcial-escuro.png",
+      "largura": 1920,
+      "altura": 1080,
+      "bytes": 77061,
+      "sha256": "740c3b29f90d7a32e01bcf488e2078fcbc0d0fa816049110c854e9e7fb14e304"
+    },
+    {
+      "widget": "1920x1080-vazia-escuro.png",
+      "largura": 1920,
+      "altura": 1080,
+      "bytes": 51849,
+      "sha256": "ecab3e039e21c8e978be0a255a1a4151acfd46cd29a79157791840eb1afcf91d"
+    },
+    {
+      "widget": "biblioteca-local.png",
+      "largura": 1200,
+      "altura": 900,
+      "bytes": 49002,
+      "sha256": "16e7a8625f476ff42ab2231587a9f3b420673e53c79de6294f6b17c886964b0f"
+    },
+    {
+      "widget": "download-progresso.png",
+      "largura": 1200,
+      "altura": 900,
+      "bytes": 63157,
+      "sha256": "a374974a8be8dc3c5af337a30ac418a60d61c8f5d26c49691022fdd98ef02234"
+    },
+    {
+      "widget": "reprocessamento-confirmacao.png",
+      "largura": 1200,
+      "altura": 900,
+      "bytes": 59646,
+      "sha256": "e77b302663d61cf805f252e85ee203f8de8cd784f802dedc5822e0f345b223b0"
+    },
+    {
+      "widget": "reprocessamento-progresso.png",
+      "largura": 1200,
+      "altura": 900,
+      "bytes": 63644,
+      "sha256": "4be1b4170f8e19490f3810a9fc1bcc04b7c11c62bf51684c78f65c46d229ac37"
+    }
+  ],
+  "homologacaoProprietarioP05": "PENDING",
+  "ci": null
+}

@@ -1,5 +1,12 @@
 # Changelog
 
+## P05 — 13 e 14/12/2026
+
+- Lotes duráveis, concorrência separada para download e processamento, pausa, parada e ações individuais. Progresso da playlist por sucessos confirmados e total autorizado do lote.
+- Legendas opcionais em SRT/VTT, publicação separada, faixa MP4 selecionável e ações independentes na biblioteca. Reprocessamento de mídia local mediante verificação de identidade e autorização.
+- Recuperação sob exclusividade, confirmação ou reversão comprovada da publicação NTFS e retomada parcial condicionada a atestado do arquivo e do servidor. Migrações SQLite 10–12.
+- Bloqueios do provedor preservam o lote e suspendem novas solicitações. Um 429 isolado afeta a tentativa individual. [Evidências da P05](docs/evidence/p05-subtitles-queue-recovery/REPORT.md)
+
 ## Consolidação P04-R4
 
 - Lotes autorizados persistentes, com retomada explícita e identificação dos itens pendentes.

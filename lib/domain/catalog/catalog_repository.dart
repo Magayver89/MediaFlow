@@ -2,6 +2,7 @@ import '../../core/windows_path.dart';
 import 'artifact_validation.dart';
 import 'metadata.dart';
 import 'planning.dart';
+import '../execution/authorized_queue.dart';
 
 typedef PlannedHistory = ({
   String videoId,
@@ -47,4 +48,18 @@ abstract interface class CatalogRepository {
 
 abstract interface class BatchCatalogRepository implements CatalogRepository {
   Future<BatchRegistration> registerBatch(List<ReviewedGroup> groups);
+}
+
+typedef AuthorizedRegistration = ({
+  BatchRegistration registration,
+  AuthorizedBatch? authorized,
+});
+
+abstract interface class AuthorizedCatalogRepository
+    implements BatchCatalogRepository {
+  Future<AuthorizedRegistration> registerWithAuthorization(
+    List<ReviewedGroup> groups, {
+    required List<int> existing,
+    required bool keepOriginal,
+  });
 }

@@ -60,6 +60,8 @@ Future<void> _openApp(
         appearanceRepositoryProvider.overrideWithValue(repository),
         executionTasksProvider.overrideWith((ref) async => []),
         pendingBatchesProvider.overrideWith((ref) async => []),
+        queueGroupsProvider.overrideWith((ref) async => []),
+        queueOverviewProvider.overrideWith((ref, id) async => null),
         librarySynchronizationProvider.overrideWith(
           (ref) async => (verified: 0, available: 0, removed: 0, busy: false),
         ),

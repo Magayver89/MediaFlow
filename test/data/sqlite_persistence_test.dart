@@ -46,6 +46,81 @@ void main() {
   });
   tearDown(() => temp.deleteSync(recursive: true));
 
+  test('P05 migra lote v9 preenchido e reverte migrações após falha', () {
+    final v9 = mediaMigrations.take(9).toList();
+    final legacy = MediaDatabase.open(file, migrations: v9);
+    SqliteLibraryRepository(legacy).saveVideo(_video);
+    final db = legacy.connection;
+    db.execute("INSERT INTO playlists VALUES ('playlist-v9','Lista aprovada')");
+    db.execute(
+      '''
+      INSERT INTO jobs(id,youtube_id,playlist_id,position,output_profile,output_format,
+        quality,destination,destination_key,status,created_at,updated_at)
+      VALUES (42,?,'playlist-v9',7,'mp4','mp4','original',?,?,'queued',1,1)
+    ''',
+      [_video.id, _destination.value, _destination.identity],
+    );
+    db.execute(
+      "INSERT INTO authorized_batches VALUES (10,1,0,'{}','running',NULL)",
+    );
+    db.execute('INSERT INTO authorized_batch_jobs VALUES (10,1,42,NULL)');
+    legacy.close();
+
+    expect(
+      () => MediaDatabase.open(
+        file,
+        migrations: [
+          ...mediaMigrations.take(11),
+          const Migration(12, 'broken', 'INSERT INTO missing VALUES (1);'),
+        ],
+      ),
+      throwsA(isA<DatabaseFailure>()),
+    );
+    final unchanged = MediaDatabase.open(file, migrations: v9);
+    expect(unchanged.versions.schemaVersion, 9);
+    expect(
+      unchanged.connection
+          .select('SELECT job_id FROM authorized_batch_jobs')
+          .single['job_id'],
+      42,
+    );
+    expect(
+      unchanged.connection.select(
+        "SELECT name FROM sqlite_schema WHERE name='queue_settings'",
+      ),
+      isEmpty,
+    );
+    unchanged.close();
+
+    final migrated = MediaDatabase.open(file);
+    addTearDown(migrated.close);
+    expect(migrated.versions.schemaVersion, 12);
+    final active = migrated.connection
+        .select('SELECT * FROM authorized_batch_jobs')
+        .single;
+    expect(active['job_id'], 42);
+    expect(active['playlist_id'], 'playlist-v9');
+    expect(active['occurrence'], 7);
+    expect(active['outcome'], isNull);
+    expect(
+      migrated.connection
+          .select('SELECT download_limit FROM authorized_batches')
+          .single
+          .values
+          .single,
+      1,
+    );
+    expect(
+      migrated.connection.select('PRAGMA integrity_check').single.values.single,
+      'ok',
+    );
+    expect(migrated.connection.select('PRAGMA foreign_key_check'), isEmpty);
+    expect(
+      migrated.connection.select('PRAGMA journal_mode').single.values.single,
+      'wal',
+    );
+  });
+
   test('cria, reabre e preserva migração, chaves estrangeiras e WAL', () {
     final create = MediaDatabase.open(file, migrations: initialMigrations);
     SqliteLibraryRepository(create).saveVideo(_video);
@@ -293,7 +368,7 @@ void main() {
     final configuration = SqliteInfrastructureSettings(file.path);
     final status = await configuration.initialize();
     expect(status.problem, isNull);
-    expect(status.schemaVersion, 9);
+    expect(status.schemaVersion, 12);
     await configuration.setPath(InfrastructurePath.destination, _destination);
     final restored = await SqliteInfrastructureSettings(file.path).load();
     expect(restored.destination?.value, _destination.value);

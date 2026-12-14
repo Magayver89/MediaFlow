@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -15,9 +16,12 @@ import 'package:mediaflow/data/sqlite/sqlite_execution_repository.dart';
 import 'package:mediaflow/data/sqlite/sqlite_job_repository.dart';
 import 'package:mediaflow/data/sqlite/sqlite_infrastructure_settings.dart';
 import 'package:mediaflow/domain/catalog/metadata.dart';
+import 'package:mediaflow/domain/catalog/artifact_validation.dart';
 import 'package:mediaflow/domain/catalog/native_output.dart';
 import 'package:mediaflow/domain/catalog/planning.dart';
 import 'package:mediaflow/domain/execution/execution.dart';
+import 'package:mediaflow/domain/execution/authorized_queue.dart';
+import 'package:mediaflow/domain/execution/partial_transfer.dart';
 import 'package:mediaflow/domain/execution/conversion_preferences.dart';
 import 'package:mediaflow/domain/persistence/download_library.dart';
 import 'package:mediaflow/domain/persistence/job_repository.dart';
@@ -26,12 +30,61 @@ import 'package:mediaflow/services/catalog/local_media_validation.dart';
 import 'package:mediaflow/services/catalog/windows_planning_paths.dart';
 import 'package:mediaflow/services/engines/engine_manager.dart';
 import 'package:mediaflow/services/execution/execution_pipeline.dart';
+import 'package:mediaflow/services/execution/batch_scheduler.dart';
+import 'package:mediaflow/services/execution/verified_partial_transfer.dart';
 import 'package:mediaflow/services/execution/encoder_diagnostics.dart';
 import 'package:mediaflow/services/execution/windows_publication.dart';
 import 'package:mediaflow/services/process/process_runner.dart';
 import 'package:path/path.dart' as p;
 
 import '../support/execution_fakes.dart';
+
+final class _FixturePartial implements VerifiedPartialTransfer {
+  _FixturePartial(this.onPartial);
+  final void Function() onPartial;
+  final offsets = <int>[];
+  @override
+  Future<void> transfer(
+    WindowsStage stage,
+    RemoteRepresentation origin,
+    WindowsPath incomplete,
+    WindowsPath output,
+    ArtifactStamp? proof,
+    ProcessCancellation signal,
+    void Function(int, int) progress,
+    void Function(ArtifactStamp) onInterrupted,
+  ) async {
+    offsets.add(proof?.bytes ?? 0);
+    Stream<List<int>> chunks() async* {
+      if (proof == null) {
+        yield List.filled(20, 65);
+        final stopped = Completer<void>();
+        final detach = signal.listen(stopped.complete);
+        try {
+          await stopped.future;
+        } finally {
+          detach();
+        }
+      } else {
+        yield List.filled(origin.length - proof.bytes, 65);
+      }
+    }
+
+    await stage.appendVerifiedTransfer(
+      incomplete,
+      output,
+      proof,
+      chunks(),
+      origin.length,
+      signal,
+      (done, total) {
+        if (done == 20) onPartial();
+        progress(done, total);
+      },
+      onInterrupted,
+    );
+  }
+}
 
 void main() {
   late Directory scratch;
@@ -383,6 +436,70 @@ void main() {
     },
   );
 
+  for (final tamper in [false, true]) {
+    test(
+      'P05 ${tamper ? 'recusa alteração do' : 'retoma'} parcial comprovado',
+      () async {
+        runner.verifiablePartial = true;
+        final ids = await playlistJobs(1);
+        final signal = BatchControl();
+        final fake = _FixturePartial(signal.pause);
+        final queue = SqliteAuthorizedQueue(database);
+        final service = ExecutionPipeline(
+          repository,
+          FixtureEngineSettings(),
+          EngineManager(runner, FixtureEngineFiles()),
+          runner,
+          p.join(scratch.path, 'execution.lock'),
+          queue: queue,
+          partialTransfer: fake,
+        );
+        final first = await service.run(
+          ids,
+          ProcessCancellation(),
+          keepOriginal: false,
+          control: signal,
+          onProgress: (_) {},
+          onChange: () {},
+        );
+        expect(first, isEmpty);
+        final pending = (await service.pendingBatches()).single;
+        expect(pending.pending, ids);
+        expect(pending.issue, ExecutionIssue.paused);
+        final db = MediaDatabase.open(File(database));
+        final part = db.connection
+            .select('SELECT path,stamp FROM partial_transfers')
+            .single;
+        db.close();
+        expect(File(part['path'] as String).lengthSync(), 20);
+        if (tamper) {
+          await File(
+            part['path'] as String,
+          ).writeAsString('bytes alterados aqui');
+        }
+        final resumed = await service.resume(
+          pending.id,
+          ProcessCancellation(),
+          control: BatchControl(),
+          onProgress: (_) {},
+          onChange: () {},
+        );
+        if (tamper) {
+          expect(resumed.single.stage, isNot(ExecutionStage.done));
+        } else {
+          expect(fake.offsets, [0, 20]);
+          expect(resumed.single.stage, ExecutionStage.done);
+          expect(
+            (await queue.overview(id: pending.id))!.groups.single.succeeded,
+            1,
+          );
+        }
+        expect(File(part['path'] as String).existsSync(), isTrue);
+      },
+      skip: !Platform.isWindows,
+    );
+  }
+
   test(
     'outra instância ocupada impede execução e conserva o novo lote',
     () async {
@@ -409,6 +526,126 @@ void main() {
       } finally {
         lease.closeSync();
       }
+    },
+  );
+
+  test(
+    'recupera pausa gravada entre o fechamento da tentativa e o avanço da fila',
+    () async {
+      final ids = await playlistJobs(3);
+      final queue = SqliteAuthorizedQueue(database);
+      final batch = await queue.authorize(
+        ids,
+        false,
+        const ConversionPreferences(),
+      );
+      await queue.begin(batch.id);
+      final paused = (await repository.claim(ids[0]))!;
+      await queue.markInterruption(batch.id, ids[0], QueueInterruption.paused);
+      await repository.finish(ids[0], paused.attempt, ExecutionIssue.cancelled);
+      final cancelled = (await repository.claim(ids[1]))!;
+      await queue.markInterruption(
+        batch.id,
+        ids[1],
+        QueueInterruption.cancelled,
+      );
+      await queue.markInterruption(
+        batch.id,
+        ids[1],
+        QueueInterruption.interrupted,
+      );
+      await repository.finish(
+        ids[1],
+        cancelled.attempt,
+        ExecutionIssue.cancelled,
+      );
+      expect(await persistent.recover(), isTrue);
+      expect((await queue.pendingBatches()).single.pending, [ids[2]]);
+      expect((await repository.tasks()).first.stage, ExecutionStage.paused);
+      expect((await SqliteWorkspaceRepository(database).remove()).protected, 2);
+      expect(await queue.releaseItem(ids[0]), batch.id);
+      expect((await queue.pendingBatches()).single.pending, [ids[0], ids[2]]);
+      final overview = (await queue.overview(id: batch.id))!.groups.single;
+      expect((overview.total, overview.succeeded), (3, 0));
+      expect(overview.jobs, ids.toSet());
+      final history = await queue.history(job: ids.first);
+      expect(
+        history.any(
+          (entry) => entry.event == 'requested_paused' && entry.attempt == 1,
+        ),
+        isTrue,
+      );
+      expect(runner.requests, isEmpty);
+    },
+  );
+
+  test(
+    'P05 recupera cancelamento persistido antes da reivindicação de nova tentativa',
+    () async {
+      final ids = await playlistJobs(2);
+      final queue = SqliteAuthorizedQueue(database);
+      final batch = await queue.authorize(
+        ids,
+        false,
+        const ConversionPreferences(),
+      );
+      final claimed = (await repository.claim(ids.first))!;
+      await repository.finish(
+        ids.first,
+        claimed.attempt,
+        ExecutionIssue.transient,
+      );
+      expect(await queue.reserveRetry(batch.id, ids.first), 1);
+      await queue.markInterruption(
+        batch.id,
+        ids.first,
+        QueueInterruption.cancelled,
+      );
+      expect(await persistent.recover(), isTrue);
+      expect((await queue.pendingBatches()).single.pending, [ids.last]);
+      expect(
+        (await repository.tasks())
+            .singleWhere((task) => task.id == ids.first)
+            .stage,
+        ExecutionStage.cancelled,
+      );
+      expect(runner.requests, isEmpty);
+    },
+  );
+
+  test(
+    'um Retry-After persistido protege outro lote e o vídeo fica aguardando',
+    () async {
+      final ids = await playlistJobs(2);
+      final queue = SqliteAuthorizedQueue(database);
+      final first = await queue.authorize(
+        [ids[0]],
+        false,
+        const ConversionPreferences(),
+      );
+      final second = await queue.authorize(
+        [ids[1]],
+        false,
+        const ConversionPreferences(),
+      );
+      final deadline = DateTime.now().add(const Duration(minutes: 4));
+      await queue.blockUntil(first.id, deadline);
+      expect(
+        await SqliteAuthorizedQueue(database).providerBlockedUntil(),
+        DateTime.fromMillisecondsSinceEpoch(deadline.millisecondsSinceEpoch),
+      );
+      await expectLater(
+        queue.begin(second.id),
+        throwsA(
+          isA<ExecutionFailure>().having(
+            (error) => error.issue,
+            'issue',
+            ExecutionIssue.providerLimit,
+          ),
+        ),
+      );
+      expect((await queue.pendingBatches()).expand((row) => row.pending), ids);
+      expect(runner.requests, isEmpty);
     },
   );
 
@@ -1250,7 +1487,7 @@ void main() {
     expect(await repository.claim(1), isNull);
     final current = MediaDatabase.open(File(database));
     addTearDown(current.close);
-    expect(current.versions.schemaVersion, 9);
+    expect(current.versions.schemaVersion, 12);
     expect(
       current.connection.select('SELECT status FROM jobs').single['status'],
       'queued',
@@ -1369,7 +1606,7 @@ void main() {
 
       final opened = MediaDatabase.open(File(database));
       addTearDown(opened.close);
-      expect(opened.versions.schemaVersion, 9);
+      expect(opened.versions.schemaVersion, 12);
       expect(
         opened.connection.select(
           'SELECT * FROM schema_migrations WHERE version <= 4 ORDER BY version',

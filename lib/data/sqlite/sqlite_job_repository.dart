@@ -94,6 +94,7 @@ final class SqliteJobRepository implements JobRepository {
   int startAttempt(
     int jobId, {
     bool queuedOnly = false,
+    bool queuedRetry = false,
     int? retryFrom,
     void Function(int)? afterStart,
   }) => _database.transaction(() {
@@ -104,12 +105,19 @@ final class SqliteJobRepository implements JobRepository {
       WHERE id=? AND (
         (? IS NULL AND (status='queued' OR (?=0 AND status='interrupted')))
         OR (
-          status IN ('failed','cancelled')
+          (status IN ('failed','cancelled') OR (?=1 AND status='queued'))
           AND ?=(SELECT max(id) FROM job_attempts WHERE job_id=jobs.id)
         )
       )
     ''',
-      [time, jobId, retryFrom, queuedOnly ? 1 : 0, retryFrom],
+      [
+        time,
+        jobId,
+        retryFrom,
+        queuedOnly ? 1 : 0,
+        queuedRetry ? 1 : 0,
+        retryFrom,
+      ],
     );
     if (_db.updatedRows != 1) {
       throw StateError('A tarefa não está disponível para execução.');
@@ -147,9 +155,11 @@ final class SqliteJobRepository implements JobRepository {
     ArtifactRecord artifact, {
     List<SubtitleRecord> subtitles = const [],
     void Function(int artifactId)? afterStore,
+    void Function()? beforeStore,
   }) {
     _database.transaction(() {
       final time = _timestamp;
+      beforeStore?.call();
       _finish(jobId, attemptId, 'succeeded', time);
       _db.execute(
         '''
