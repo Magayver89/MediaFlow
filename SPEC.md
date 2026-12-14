@@ -78,3 +78,7 @@ O bloqueio de publicação incerta abrange o perfil inteiro, incluindo mídia e 
 ## R17 — Legendas opcionais na P05
 
 A configuração fica desativada por padrão e é congelada por item, playlist ou global. Priorizar legendas oficiais e permitir automáticas mediante preferência explícita. Mostrar disponibilidade real e respeitar o idioma escolhido. Publicar SRT ou VTT separado em MP4, MP3 e Original, com faixa selecionável também disponível em MP4. Incorporar a faixa por cópia de áudio e vídeo, inclusive ao usar um MP4 local atestado mediante autorização específica. A legenda tem identidade, histórico, validação, reserva e publicação próprios. Falhas opcionais mantêm a mídia confirmada e permitem repetir somente a legenda.
+
+## R16 — Evolução P06
+
+A P05-R1 foi homologada em 14/12/2026. P06 autorizada. Aplicar R10 e R11 preservando os controles e proteções anteriores, inclusive o bloqueio de publicação incerta no perfil inteiro. Os controles novos pertencem a Configurações, mantendo a navegação e as telas homologadas. [Referência visual proposta](docs/design/p06/README.md). A ausência de manifesto ou fonte oficial verificável impede instalar atualizações; não inventar versões disponíveis. Não iniciar P07 antes de aceite formal.

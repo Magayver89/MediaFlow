@@ -70,3 +70,7 @@ P04-R4 aprovada formalmente em 11/12/2026. P05 autorizada. Antes de implementar,
 ### Revisão P05-R1
 
 Reproduzir o bloqueio entre lotes em banco e destino isolados. Aplicar a verificação a todas as rotas de despacho e legendas sob a trava do perfil. Verificar registros pré-P05, reconciliação comprovada e arquivos de identidade desconhecida. Publicar a candidata Windows e as capturas de widgets em artefatos distintos do CI. [Relatório](docs/evidence/p05-r1-review/REPORT.md)
+
+## P06 — Transição autorizada
+
+P05-R1 APPROVED (17 cenários em 14/12/2026). P06 AUTHORIZED. Sincronizar com GitHub Desktop, ler [referência visual P06](docs/design/p06/README.md) e preservar a coluna e cartões de Configurações. Implementar autenticação mutuamente exclusiva com consentimento e testes explícitos; logs sanitizados; atualização de motores e app com verificação, exclusividade, saúde e rollback. Preservar migrações 1–12 e autorizações antigas. Não iniciar P07.
