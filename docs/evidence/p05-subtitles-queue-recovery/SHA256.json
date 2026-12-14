@@ -4,18 +4,18 @@
   "evidence": [
     {
       "path": "ACCEPTANCE.md",
-      "bytes": 2870,
-      "sha256": "df846a0f33b03fc4f063a11b03db1ca1d8bbdcb9083f48f2d41cb7bdd3231efe"
+      "bytes": 3074,
+      "sha256": "8b2c2205270ae713dd9670cd4335aa99ca4815f2704e529ce29af37e001c180e"
     },
     {
       "path": "REPORT.md",
-      "bytes": 7479,
-      "sha256": "dba7f54595d3e33aeffce88fe00081fef0e96d1c8cae1d8edc9ec9c92fc260ba"
+      "bytes": 8562,
+      "sha256": "88c781b6a8717703a4ce245e2a5ff2b4aeb235d6a142324e59624d66fae8faa4"
     },
     {
       "path": "resultados.json",
-      "bytes": 17999,
-      "sha256": "1eededc838192a334603e64107d3628758c83859eff6aefb53ac812de1df3c26"
+      "bytes": 24009,
+      "sha256": "86b0c922ac863c2cb502ed20fd970ef45cf7e0f15dc4f87fb80a8677af47e10a"
     }
   ],
   "localReleaseFiles": [
@@ -95,7 +95,195 @@
       "sha256": "2bf39f2aadafdc59a90b260f582a8fccebc5b89eb94175fdbaa9148c1e1f084d"
     }
   ],
-  "hostedRelease": null,
+  "hostedRelease": {
+    "status": "success",
+    "compiledCommit": "d6fd998e8702222027b2a55f74e4018aa4598ea8",
+    "runId": 49204820037,
+    "runUrl": "https://github.com/Magayver89/MediaFlow/actions/runs/49204820037",
+    "jobId": 151370519015,
+    "artifactId": 16713499714,
+    "artifactName": "MediaFlow-Windows-x64-P05",
+    "artifactUrl": "https://github.com/Magayver89/MediaFlow/actions/runs/49204820037/artifacts/16713499714",
+    "verifiedSuiteCounts": {
+      "Unit": 182,
+      "Icon": 1,
+      "Publication": 13
+    },
+    "isolationSuites": [
+      "Unit",
+      "Icon",
+      "Publication",
+      "Native"
+    ],
+    "steps": [
+      {
+        "name": "Set up job",
+        "result": "success"
+      },
+      {
+        "name": "Run actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803",
+        "result": "success"
+      },
+      {
+        "name": "Disponibilizar extrator ZIP para o Flutter",
+        "result": "success"
+      },
+      {
+        "name": "Run subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2",
+        "result": "success"
+      },
+      {
+        "name": "Run flutter --version",
+        "result": "success"
+      },
+      {
+        "name": "Run flutter pub get --enforce-lockfile",
+        "result": "success"
+      },
+      {
+        "name": "Run dart format --output=none --set-exit-if-changed lib test integration_test scripts",
+        "result": "success"
+      },
+      {
+        "name": "Run flutter analyze --no-pub",
+        "result": "success"
+      },
+      {
+        "name": "Executar testes Flutter com perfil isolado",
+        "result": "success"
+      },
+      {
+        "name": "Gerar e validar ICO com perfil isolado",
+        "result": "success"
+      },
+      {
+        "name": "Testar interrupções reais da publicação NTFS",
+        "result": "success"
+      },
+      {
+        "name": "Run flutter build windows --no-pub",
+        "result": "success"
+      },
+      {
+        "name": "Verificar a arquitetura do executável",
+        "result": "success"
+      },
+      {
+        "name": "Executar a integração nativa Windows",
+        "result": "success"
+      },
+      {
+        "name": "Gerar manifesto do pacote Release",
+        "result": "success"
+      },
+      {
+        "name": "Publicar pacote Release",
+        "result": "success"
+      },
+      {
+        "name": "Registrar o artefato no resumo",
+        "result": "success"
+      },
+      {
+        "name": "Post Run subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2",
+        "result": "success"
+      },
+      {
+        "name": "Post Run actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803",
+        "result": "success"
+      },
+      {
+        "name": "Complete job",
+        "result": "success"
+      }
+    ],
+    "zipBytes": 14839711,
+    "zipSha256": "7bb93550bd658d4d4b52cfba8ee464b99bd2f3b18a94f5793ee7fad2e0f87398",
+    "windowsArchitecture": "PE x64",
+    "verifiedFiles": 15,
+    "internalManifestSha256": "689b420251bf840dc4d289a5d41eb023e8387aa6f6c0e62a027e188d7a807cfd",
+    "packageManifest": {
+      "algorithm": "SHA-256",
+      "commit": "d6fd998e8702222027b2a55f74e4018aa4598ea8",
+      "files": [
+        {
+          "path": "data/app.so",
+          "bytes": 9044880,
+          "sha256": "7FECD57843A11B523FB74E411846689F80660836CF788FCCA872BAD84A46C21F"
+        },
+        {
+          "path": "data/flutter_assets/AssetManifest.bin",
+          "bytes": 174,
+          "sha256": "95C932846048ABAF939829D68CF863353C5871E075904800DE08E5CEA55A335A"
+        },
+        {
+          "path": "data/flutter_assets/assets/logos/mediaflow.svg",
+          "bytes": 606,
+          "sha256": "7F8165B26EB92B1253D652424E8E74871988935A5E0930559363457DC3EEB652"
+        },
+        {
+          "path": "data/flutter_assets/FontManifest.json",
+          "bytes": 82,
+          "sha256": "28B1EB2B3D2E1AD60B8C8B0F9100B1CCBF492F7FA97F5BEBB51EA97E73926E7D"
+        },
+        {
+          "path": "data/flutter_assets/fonts/MaterialIcons-Regular.otf",
+          "bytes": 1645184,
+          "sha256": "D9865B671A09D683D13A863089D8825E0F61A37696CE5D7D448BC8023AA62453"
+        },
+        {
+          "path": "data/flutter_assets/NativeAssetsManifest.json",
+          "bytes": 131,
+          "sha256": "4AC70F7D67ABB2FFC105D2CABFDEE68C9AA138D132107E5BE4949C539F7CE379"
+        },
+        {
+          "path": "data/flutter_assets/NOTICES.Z",
+          "bytes": 105081,
+          "sha256": "8C0A1EE103A7A41AA7A2156860FD61A84219F309C7ACAC401AEEC32A7CBE91D6"
+        },
+        {
+          "path": "data/flutter_assets/packages/material_ui/shaders/ink_sparkle.frag",
+          "bytes": 21856,
+          "sha256": "1FE8436A743884CB65078FE8C7B38E18F5365F2A2961270916F426FD13C604AF"
+        },
+        {
+          "path": "data/flutter_assets/shaders/ink_sparkle.frag",
+          "bytes": 21856,
+          "sha256": "1FE8436A743884CB65078FE8C7B38E18F5365F2A2961270916F426FD13C604AF"
+        },
+        {
+          "path": "data/flutter_assets/shaders/stretch_effect.frag",
+          "bytes": 17624,
+          "sha256": "62A899FF4E168AC6CA888CE7C2F40E5D3FBF8CA20A1C3DED781A116A6D7907E2"
+        },
+        {
+          "path": "data/icudtl.dat",
+          "bytes": 862304,
+          "sha256": "998367809A821D595928089C197B3F7959F0420F81F79D4D0DAEE53378492ED5"
+        },
+        {
+          "path": "flutter_windows.dll",
+          "bytes": 21284352,
+          "sha256": "3168C546AEB0B0E6A77ABC97E0DE95B45D13ADA150FAAAD6DE75E79ACAF3B050"
+        },
+        {
+          "path": "MediaFlow.exe",
+          "bytes": 133632,
+          "sha256": "23689BCCA1C98BF08C4F8FE91D3805CAF9FC25D2DD7700484B9DC06234EFF843"
+        },
+        {
+          "path": "MediaFlowProcessHost.exe",
+          "bytes": 20480,
+          "sha256": "62FBB6ECDB4E52BAE45A4F0D89D0A00801725A967D037D171999938D36F09002"
+        },
+        {
+          "path": "sqlite3.dll",
+          "bytes": 1709056,
+          "sha256": "2BF39F2AADAFDC59A90B260F582A8FCCEBC5B89EB94175FDBAA9148C1E1F084D"
+        }
+      ]
+    }
+  },
   "captureFilesLocal": [
     {
       "widget": "1024x768-biblioteca-escuro.png",

@@ -1,6 +1,6 @@
 # Roteiro de homologação P05
 
-**Aprovação do proprietário pendente.** A aprovação da P04-R4 em 11/12/2026 autorizou esta implementação.
+**P05 READY FOR ACCEPTANCE. Aprovação do proprietário pendente.** Use o pacote Windows x64 do commit `d6fd998e8702222027b2a55f74e4018aa4598ea8`. [Candidata P05](https://github.com/Magayver89/MediaFlow/actions/runs/49204820037/artifacts/16713499714) · [Verificação do pacote](REPORT.md#pacote-windows-hospedado)
 
 1. Em Configurações, confira o padrão de 1 download e 1 conversão. Configure 5 downloads e um limite separado de conversão. Confira os limites do lote e a regra de aplicação ao próximo lote. Ao usar Automático ou hardware, confira a exibição do limite efetivo.
 2. Com conteúdo autorizado, selecione um conjunto de pelo menos 50 itens e deixe outros desmarcados. Confira cinco transferências e 45 itens em espera. Aguarde a reposição da primeira vaga, confira o item seguinte e observe a fila de conversão.

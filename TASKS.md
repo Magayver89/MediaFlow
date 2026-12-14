@@ -95,7 +95,8 @@ A homologação da P04-R2 identificou quatro correções e ficou pendente. [Rela
 - [x] P05-T07 Exibir sucessos sobre o total congelado da playlist e manter o progresso de cada ID.
 - [x] P05-T08 Recuperar sob exclusividade e acrescentar migrações 10–12.
 - [x] P05-T09 Exibir eventos da fila e estados de legendas na biblioteca.
-- [ ] P05 Verificar todos os gates técnicos, o pacote Windows publicado e registrar a homologação do proprietário quando confirmada. [Relatório](docs/evidence/p05-subtitles-queue-recovery/REPORT.md)
+- [x] P05 Executar a regressão Windows e conferir o artefato do GitHub Actions, o manifesto interno e o commit compilado. [Relatório](docs/evidence/p05-subtitles-queue-recovery/REPORT.md)
+- [ ] P05 Registrar a homologação formal do proprietário quando confirmada. [Roteiro](docs/evidence/p05-subtitles-queue-recovery/ACCEPTANCE.md)
 - [ ] P06-T01 Modos de autenticação exclusivos e teste explícito; nenhum segredo em logs/DB.
 - [ ] P06-T02 Ampliar o diagnóstico de acesso e fornecer logs exportáveis. A classificação operacional, as pausas globais e as tentativas transitórias da fila constam na P05.
 - [ ] P06-T03 Atualizador de motores e app com integridade, teste e rollback.

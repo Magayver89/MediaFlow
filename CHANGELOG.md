@@ -6,6 +6,7 @@
 - Legendas opcionais em SRT/VTT, publicação separada, faixa MP4 selecionável e ações independentes na biblioteca. Reprocessamento de mídia local mediante verificação de identidade e autorização.
 - Recuperação sob exclusividade, confirmação ou reversão comprovada da publicação NTFS e retomada parcial condicionada a atestado do arquivo e do servidor. Migrações SQLite 10–12.
 - Bloqueios do provedor preservam o lote e suspendem novas solicitações. Um 429 isolado afeta a tentativa individual. [Evidências da P05](docs/evidence/p05-subtitles-queue-recovery/REPORT.md)
+- A candidata Windows x64 passou no CI e seu ZIP foi conferido com o manifesto interno. [MediaFlow-Windows-x64-P05](https://github.com/Magayver89/MediaFlow/actions/runs/49204820037/artifacts/16713499714)
 
 ## Consolidação P04-R4
 

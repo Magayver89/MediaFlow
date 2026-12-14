@@ -1,5 +1,7 @@
 # MediaFlow P05 — Legendas, fila e recuperação
 
+**P05 READY FOR ACCEPTANCE**
+
 **Base autorizada** `8c7813da12aa668feb41b743646cbac5d57f0a4a`, descendente da candidata homologada `7033ee842863c5ca933eafac9bfcdc9fe29985a6`. O proprietário confirmou o fetch e o aceite de sete cenários da P04-R4. A homologação da P05 permanece pendente. [Aceite P04-R4](../p04-r4-final-corrections/ACCEPTANCE.md)
 
 ## Implementação
@@ -55,3 +57,14 @@ A latência de rede, o uso de GPU e o desempenho sustentado durante transferênc
 As quatro sentinelas do perfil isolado e do perfil real permaneceram iguais em todas as suítes. As 49 capturas produzidas pela integração ficam na pasta local de build e seus hashes constam do manifesto. As migrações 1–9, o SVG da marca e as quatro referências P05 conferiram byte a byte com a base autorizada, normalizando apenas as quebras de linha do Git.
 
 Os números da regressão, verificações do pacote e hashes ficam nos resultados estruturados e no manifesto. As verificações técnicas usam fixtures e, para mídia sintética, os motores instalados. O uso real com o provedor e as confirmações da interface no perfil do proprietário fazem parte da homologação manual. [Resultados](resultados.json) · [Manifesto SHA-256](SHA256.json) · [Roteiro manual](ACCEPTANCE.md)
+
+### Pacote Windows hospedado
+
+O GitHub Actions aprovou o commit `d6fd998e8702222027b2a55f74e4018aa4598ea8`. O ZIP baixado tem 14.839.711 bytes e contém o manifesto interno e os 15 arquivos do Release. Foi verificado o SHA-256 de cada arquivo, seu tamanho, o commit do manifesto e o PE x64 do executável, do host de processos e das DLLs nativas. Os registros de isolamento das quatro suítes foram conferidos também no runner hospedado. [CI Windows](https://github.com/Magayver89/MediaFlow/actions/runs/49204820037) · [MediaFlow-Windows-x64-P05](https://github.com/Magayver89/MediaFlow/actions/runs/49204820037/artifacts/16713499714)
+
+| Evidência | SHA-256 |
+| --- | --- |
+| ZIP hospedado | `7bb93550bd658d4d4b52cfba8ee464b99bd2f3b18a94f5793ee7fad2e0f87398` |
+| Manifesto interno do ZIP | `689b420251bf840dc4d289a5d41eb023e8387aa6f6c0e62a027e188d7a807cfd` |
+| MediaFlow.exe hospedado | `23689bcca1c98bf08c4f8fe91d3805caf9fc25d2dd7700484b9dc06234eff843` |
+| MediaFlow.exe local | `5a1ed619e84264fbd2a989dedeabc3231c1c2c08da73aa8cc0a67cf1b1e36f08` |
