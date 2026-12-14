@@ -73,6 +73,8 @@ O lote registra os itens elegíveis, sua ordem, a ocorrência de cada playlist, 
 
 Pausa, parada e controles individuais conservam pendências, origens comprovadas e o histórico. A recuperação local requer propriedade exclusiva. O usuário aciona a continuação explicitamente. Intenções incertas exigem prova da identidade física, conteúdo e propriedade antes da confirmação ou restauração. Um HTTP 429 individual encerra a tentativa daquele item. Indícios de limitação generalizada ou prazo informado pelo provedor suspendem novos pedidos. Retentativas automáticas são limitadas a falhas comprovadamente transitórias.
 
+O bloqueio de publicação incerta abrange o perfil inteiro, incluindo mídia e legendas de outros lotes e tentativas antigas sem lote. Início, retomada, execução individual, reprocessamento e operações exclusivas de legenda exigem reconciliação segura antes de prosseguir. A consulta de formatos necessária ao início segue a mesma verificação. A recuperação automática restaura somente estados comprováveis. O despacho continua a exigir ação explícita.
+
 ## R17 — Legendas opcionais na P05
 
 A configuração fica desativada por padrão e é congelada por item, playlist ou global. Priorizar legendas oficiais e permitir automáticas mediante preferência explícita. Mostrar disponibilidade real e respeitar o idioma escolhido. Publicar SRT ou VTT separado em MP4, MP3 e Original, com faixa selecionável também disponível em MP4. Incorporar a faixa por cópia de áudio e vídeo, inclusive ao usar um MP4 local atestado mediante autorização específica. A legenda tem identidade, histórico, validação, reserva e publicação próprios. Falhas opcionais mantêm a mídia confirmada e permitem repetir somente a legenda.

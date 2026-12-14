@@ -21,6 +21,7 @@ import '../catalog/youtube_metadata_service.dart';
 import '../engines/engine_manager.dart';
 import '../process/process_runner.dart';
 import 'external_media.dart';
+import 'media_publication_recovery.dart';
 import 'subtitle_text.dart';
 import 'windows_publication.dart';
 
@@ -48,6 +49,7 @@ final class SubtitleService {
     this._lockPath, {
     this.publication = const WindowsPublication(),
     this.onProviderLimit,
+    this.mediaRecovery,
   });
 
   final SubtitleRepository repository;
@@ -58,8 +60,12 @@ final class SubtitleService {
   final String _lockPath;
   final WindowsPublication publication;
   final Future<void> Function(DateTime)? onProviderLimit;
+  final MediaPublicationRecovery? mediaRecovery;
 
-  Future<VideoMetadata> available(
+  Future<VideoMetadata> available(String videoId, ProcessCancellation signal) =>
+      _exclusive(() => availableWhileHeld(videoId, signal));
+
+  Future<VideoMetadata> availableWhileHeld(
     String videoId,
     ProcessCancellation signal,
   ) async {
@@ -263,7 +269,7 @@ final class SubtitleService {
     required ProcessCancellation signal,
     int? mediaArtifactId,
   }) => _exclusive(() async {
-    final video = await available(videoId, signal);
+    final video = await availableWhileHeld(videoId, signal);
     final selected = chooseSubtitle(
       video,
       explicit: options.language,
@@ -420,7 +426,7 @@ final class SubtitleService {
       p.windows.dirname(file.value),
       localOnly: true,
     );
-    final video = await available(entry.videoId, signal);
+    final video = await availableWhileHeld(entry.videoId, signal);
     final selected = chooseSubtitle(
       video,
       explicit: options.language,
@@ -599,7 +605,7 @@ final class SubtitleService {
         (
           plan: planned,
           attempt: pending.id,
-          batch: 0,
+          batch: null,
           intent: pending.intent,
           stagePath: pending.staging,
           stageIdentity: pending.stagingIdentity,
@@ -653,6 +659,17 @@ final class SubtitleService {
         throw const ExecutionFailure(ExecutionIssue.busy);
       }
       try {
+        if (mediaRecovery case final recovery?) {
+          try {
+            await recovery.recoverWhileHeld();
+            await recoverWhileHeld();
+            await recovery.queue.assertPublicationsSettled();
+          } on ExecutionFailure {
+            rethrow;
+          } catch (_) {
+            throw const ExecutionFailure(ExecutionIssue.database);
+          }
+        }
         return await action();
       } on ExecutionFailure catch (error) {
         if (error.issue == ExecutionIssue.providerLimit) {

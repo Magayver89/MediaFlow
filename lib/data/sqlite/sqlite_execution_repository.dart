@@ -367,7 +367,7 @@ final class SqliteExecutionRepository
     int attempt,
     PublicationIntent intent,
     List<String> warnings, {
-    int? recoveryBatch,
+    PublicationRecovery? recovery,
   }) {
     final media = intent.media;
     SqliteJobRepository(db).recordSuccess(
@@ -379,7 +379,7 @@ final class SqliteExecutionRepository
         height: media.height,
         bitrate: media.bitrateKbps,
       ),
-      beforeStore: recoveryBatch == null
+      beforeStore: recovery == null
           ? null
           : () {
               final connection = db.connection;
@@ -387,9 +387,9 @@ final class SqliteExecutionRepository
                 '''
           UPDATE job_attempts SET status='downloading',ended_at=NULL
           WHERE id=? AND job_id=? AND status='interrupted'
-          AND EXISTS (SELECT 1 FROM authorized_batch_jobs WHERE batch_id=? AND job_id=?)
+          AND (SELECT batch_id FROM authorized_batch_jobs WHERE job_id=?) IS ?
         ''',
-                [attempt, plan.id, recoveryBatch, plan.id],
+                [attempt, plan.id, plan.id, recovery.batch],
               );
               if (connection.updatedRows != 1) {
                 throw const ExecutionFailure(ExecutionIssue.uncertain);
@@ -450,17 +450,12 @@ final class SqliteExecutionRepository
           "UPDATE execution_runs SET stage='done',warnings=?,updated_at=? WHERE attempt_id=?",
           [jsonEncode(warnings), _now, attempt],
         );
-        if (recoveryBatch != null) {
+        if (recovery?.batch case final batch?) {
           connection.execute(
             "UPDATE authorized_batch_jobs SET outcome='done' WHERE batch_id=? AND job_id=?",
-            [recoveryBatch, plan.id],
+            [batch, plan.id],
           );
-          _recoveryEvent(
-            connection,
-            recoveryBatch,
-            plan.id,
-            'publicationConfirmed',
-          );
+          _recoveryEvent(connection, batch, plan.id, 'publicationConfirmed');
         }
       },
     );
@@ -470,8 +465,8 @@ final class SqliteExecutionRepository
   Future<List<PublicationRecovery>> pendingPublications() => _use((db) {
     final candidates = <PublicationRecovery>[];
     for (final candidate in db.connection.select('''
-      SELECT q.batch_id,q.job_id,attempt.id,run.intent,run.staging,k.physical_key
-      FROM authorized_batch_jobs q JOIN job_attempts attempt ON attempt.job_id=q.job_id
+      SELECT q.batch_id,attempt.job_id,attempt.id,run.intent,run.staging,k.physical_key
+      FROM job_attempts attempt LEFT JOIN authorized_batch_jobs q ON attempt.job_id=q.job_id
       JOIN execution_runs run ON run.attempt_id=attempt.id
       JOIN staging_identities k ON k.attempt_id=attempt.id AND k.removed_at IS NULL
       WHERE attempt.status='interrupted' AND run.intent IS NOT NULL AND run.stage<>'done'
@@ -495,7 +490,7 @@ final class SqliteExecutionRepository
         candidates.add((
           plan: plan,
           attempt: candidate['id'] as int,
-          batch: candidate['batch_id'] as int,
+          batch: candidate['batch_id'] as int?,
           stagePath: candidate['staging'] as String,
           stageIdentity: candidate['physical_key'] as String,
           intent: (
@@ -536,7 +531,7 @@ final class SqliteExecutionRepository
       candidate.attempt,
       candidate.intent,
       const ['Publicação confirmada após a recuperação.'],
-      recoveryBatch: candidate.batch,
+      recovery: candidate,
     ),
   );
 
@@ -547,9 +542,9 @@ final class SqliteExecutionRepository
       c.execute(
         '''
         UPDATE jobs SET status='queued',updated_at=max(updated_at,?) WHERE id=? AND status='interrupted'
-        AND EXISTS (SELECT 1 FROM authorized_batch_jobs WHERE batch_id=? AND job_id=?)
+        AND (SELECT batch_id FROM authorized_batch_jobs WHERE job_id=?) IS ?
       ''',
-        [_now, candidate.plan.id, candidate.batch, candidate.plan.id],
+        [_now, candidate.plan.id, candidate.plan.id, candidate.batch],
       );
       if (c.updatedRows != 1) {
         throw const ExecutionFailure(ExecutionIssue.uncertain);
@@ -571,16 +566,13 @@ final class SqliteExecutionRepository
       if (c.updatedRows != 1) {
         throw const ExecutionFailure(ExecutionIssue.uncertain);
       }
-      c.execute(
-        'UPDATE authorized_batch_jobs SET outcome=NULL WHERE batch_id=? AND job_id=?',
-        [candidate.batch, candidate.plan.id],
-      );
-      _recoveryEvent(
-        c,
-        candidate.batch,
-        candidate.plan.id,
-        'publicationReopened',
-      );
+      if (candidate.batch case final batch?) {
+        c.execute(
+          'UPDATE authorized_batch_jobs SET outcome=NULL WHERE batch_id=? AND job_id=?',
+          [batch, candidate.plan.id],
+        );
+        _recoveryEvent(c, batch, candidate.plan.id, 'publicationReopened');
+      }
     }),
   );
 

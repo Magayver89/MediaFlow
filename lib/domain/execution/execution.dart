@@ -118,7 +118,7 @@ enum ExecutionIssue {
   ),
   database('A confirmação no SQLite falhou. O estado requer revisão.'),
   uncertain(
-    'A publicação precisa de reconciliação. Consulte os arquivos preservados.',
+    'Novas execuções estão suspensas. Há uma publicação que precisa de reconciliação.',
   ),
   io('O armazenamento retornou um erro.');
 
@@ -252,7 +252,7 @@ typedef PublicationIntent = ({
 typedef PublicationRecovery = ({
   ExecutionPlan plan,
   int attempt,
-  int batch,
+  int? batch,
   PublicationIntent intent,
   String stagePath,
   String stageIdentity,

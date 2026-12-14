@@ -21,6 +21,7 @@ import '../catalog/local_media_validation.dart';
 import '../engines/engine_manager.dart';
 import '../process/process_runner.dart';
 import 'batch_scheduler.dart';
+import 'media_publication_recovery.dart';
 import 'external_media.dart';
 import 'encoder_diagnostics.dart';
 import 'encoder_selection.dart';
@@ -138,51 +139,46 @@ final class ExecutionPipeline implements ControlledExecutionService {
   Future<void> _recoverHeld() async {
     final store = queue;
     if (store == null) return;
-    await _database(store.recoverAttempts);
-    final repository = _jobs;
-    if (repository is ExecutionRecoveryRepository) {
-      await _recoverMedia(repository as ExecutionRecoveryRepository);
-    }
-    await subtitles?.recoverWhileHeld();
+    await _database(() async {
+      await MediaPublicationRecovery(
+        store,
+        _jobs,
+        _settings,
+        _engines,
+        _runner,
+        publication,
+      ).recoverWhileHeld();
+      await subtitles?.recoverWhileHeld();
+    });
   }
 
-  Future<void> _recoverMedia(ExecutionRecoveryRepository recovery) async {
-    final pending = await _database(recovery.pendingPublications);
-    if (pending.isEmpty) return;
-    final settings = await _settings.load();
-    final ffprobe = (await _engines.resolveEngine(
-      EngineKind.ffprobe,
-      settings,
-    )).executable;
-    await Future.forEach(
-      pending,
-      (candidate) => publication.reconcile(
-        candidate,
-        validate: (file, media) async {
-          if (ffprobe == null) return false;
-          final probe = await FfMedia(
-            _runner,
-          ).inspect(ffprobe, file, ProcessCancellation());
-          return await matchesEbmlContainer(file.value, media.format) &&
-              validateProbe(
-                    probe.json,
-                    media,
-                    diskBytes: candidate.intent.observation.bytes,
-                  ) ==
-                  ArtifactValidity.valid;
-        },
-        confirm: () => _database(() => recovery.confirmRecovered(candidate)),
-        reopen: () => _database(() => recovery.reopenRecovered(candidate)),
-      ),
-    );
+  Future<void> _checkPublicationsWhileHeld(AuthorizedQueue store) async {
+    await _recoverHeld();
+    await _database(store.assertPublicationsSettled);
+  }
+
+  /// A consulta de formatos disparada por Iniciar faz parte da tentativa de
+  /// despacho. Mantém a trava até a consulta terminar.
+  Future<T> prepareDispatch<T>(Future<T> Function() prepare) async {
+    final store = queue;
+    if (store == null) return prepare();
+    final lock = await _acquire();
+    try {
+      await _checkPublicationsWhileHeld(store);
+      return await prepare();
+    } finally {
+      await lock.close();
+    }
   }
 
   @override
   Future<int?> releaseItem(int job) async {
-    if (queue == null) return null;
+    final store = queue;
+    if (store == null) return null;
     final lock = await _acquire();
     try {
-      return await _database(() => queue!.releaseItem(job));
+      await _checkPublicationsWhileHeld(store);
+      return await _database(() => store.releaseItem(job));
     } finally {
       await lock.close();
     }
@@ -297,10 +293,12 @@ final class ExecutionPipeline implements ControlledExecutionService {
         }
       }
       lock = await _acquire();
+      if (store != null) {
+        await _checkPublicationsWhileHeld(store);
+      }
       final results = <ExecutionResult>[];
       final diagnostics = encoderDiagnostics ?? EncoderDiagnostics(_runner);
       if (batchId != null) {
-        await _recoverHeld();
         authorized = (await _database(
           pendingBatches,
         )).where((batch) => batch.id == batchId).firstOrNull;
@@ -657,7 +655,10 @@ final class ExecutionPipeline implements ControlledExecutionService {
       if (!captions) return;
       try {
         await beforeProviderRequest?.call();
-        captionMetadata = await captionService.available(plan.videoId, signal);
+        captionMetadata = await captionService.availableWhileHeld(
+          plan.videoId,
+          signal,
+        );
         await beforeProviderRequest?.call();
         caption = await captionService.downloadInto(
           stage,

@@ -73,7 +73,23 @@ jobs:
           }
       - name: Executar a integração nativa Windows
         shell: pwsh
-        run: ./scripts/test-isolated-windows.ps1 -Suite Native
+        env:
+          MEDIAFLOW_P05_SCREENSHOTS: ${{ runner.temp }}/mediaflow-p05-r1-capturas
+        run: |
+          New-Item -ItemType Directory -Path $env:MEDIAFLOW_P05_SCREENSHOTS -Force | Out-Null
+          ./scripts/test-isolated-windows.ps1 -Suite Native
+      - name: Publicar capturas de widgets sintéticos da P05-R1
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: MediaFlow-Capturas-P05-R1
+          path: |
+            ${{ runner.temp }}/mediaflow-p05-r1-capturas/1280x720-p05-cinco-downloads.png
+            ${{ runner.temp }}/mediaflow-p05-r1-capturas/1920x1080-p05-pausado.png
+            ${{ runner.temp }}/mediaflow-p05-r1-capturas/1920x1080-p05-parado.png
+            ${{ runner.temp }}/mediaflow-p05-r1-capturas/1280x720-selecao-parcial-claro.png
+            ${{ runner.temp }}/mediaflow-p05-r1-capturas/1920x1080-p05-configuracoes-concorrencia.png
+            ${{ runner.temp }}/mediaflow-p05-r1-capturas/1920x1080-p05-opcoes-legenda.png
+          if-no-files-found: error
       - name: Gerar manifesto do pacote Release
         shell: pwsh
         run: |
@@ -84,7 +100,7 @@ jobs:
         id: upload-release
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: MediaFlow-Windows-x64-P05
+          name: MediaFlow-Windows-x64-P05-R1
           path: |
             build/windows/x64/runner/Release/
             !build/windows/x64/runner/Release/native_assets.json
@@ -97,7 +113,7 @@ jobs:
           MEDIAFLOW_ARTIFACT_DIGEST: ${{ steps.upload-release.outputs.artifact-digest }}
         run: |
           @(
-            "[MediaFlow-Windows-x64-P05]($env:MEDIAFLOW_ARTIFACT_URL)"
+            "[MediaFlow-Windows-x64-P05-R1]($env:MEDIAFLOW_ARTIFACT_URL)"
             ""
             "SHA-256 do arquivo compactado — $env:MEDIAFLOW_ARTIFACT_DIGEST"
           ) | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Encoding utf8

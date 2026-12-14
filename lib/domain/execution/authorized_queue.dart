@@ -62,6 +62,7 @@ abstract interface class AuthorizedQueue {
   Future<void> holdItem(int batch, int job, {required bool individual});
   Future<void> markInterruption(int batch, int job, QueueInterruption action);
   Future<void> recoverAttempts();
+  Future<void> assertPublicationsSettled();
   Future<void> begin(int id);
   Future<void> consumed(
     int batch,

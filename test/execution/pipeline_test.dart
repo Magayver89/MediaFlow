@@ -14,11 +14,13 @@ import 'package:mediaflow/data/sqlite/sqlite_workspace_repository.dart';
 import 'package:mediaflow/data/sqlite/sqlite_download_library.dart';
 import 'package:mediaflow/data/sqlite/sqlite_execution_repository.dart';
 import 'package:mediaflow/data/sqlite/sqlite_job_repository.dart';
+import 'package:mediaflow/data/sqlite/sqlite_subtitle_repository.dart';
 import 'package:mediaflow/data/sqlite/sqlite_infrastructure_settings.dart';
 import 'package:mediaflow/domain/catalog/metadata.dart';
 import 'package:mediaflow/domain/catalog/artifact_validation.dart';
 import 'package:mediaflow/domain/catalog/native_output.dart';
 import 'package:mediaflow/domain/catalog/planning.dart';
+import 'package:mediaflow/domain/catalog/youtube_link.dart';
 import 'package:mediaflow/domain/execution/execution.dart';
 import 'package:mediaflow/domain/execution/authorized_queue.dart';
 import 'package:mediaflow/domain/execution/partial_transfer.dart';
@@ -28,8 +30,11 @@ import 'package:mediaflow/domain/persistence/job_repository.dart';
 import 'package:mediaflow/services/catalog/download_planner.dart';
 import 'package:mediaflow/services/catalog/local_media_validation.dart';
 import 'package:mediaflow/services/catalog/windows_planning_paths.dart';
+import 'package:mediaflow/services/catalog/youtube_metadata_service.dart';
 import 'package:mediaflow/services/engines/engine_manager.dart';
 import 'package:mediaflow/services/execution/execution_pipeline.dart';
+import 'package:mediaflow/services/execution/media_publication_recovery.dart';
+import 'package:mediaflow/services/execution/subtitle_service.dart';
 import 'package:mediaflow/services/execution/batch_scheduler.dart';
 import 'package:mediaflow/services/execution/verified_partial_transfer.dart';
 import 'package:mediaflow/services/execution/encoder_diagnostics.dart';
@@ -38,6 +43,25 @@ import 'package:mediaflow/services/process/process_runner.dart';
 import 'package:path/path.dart' as p;
 
 import '../support/execution_fakes.dart';
+
+final class _SubtitleMetadata implements MetadataService {
+  int calls = 0;
+
+  @override
+  Future<CatalogResult> query(
+    YoutubeLink link,
+    QueryKind kind,
+    ProcessCancellation cancellation,
+  ) async {
+    calls++;
+    return CatalogResult([
+      (
+        position: 1,
+        video: VideoMetadata(id: link.videoId, officialLanguages: ['pt-BR']),
+      ),
+    ]);
+  }
+}
 
 final class _FixturePartial implements VerifiedPartialTransfer {
   _FixturePartial(this.onPartial);
@@ -304,6 +328,361 @@ void main() {
     onProgress: (_) {},
     onChange: () {},
   );
+
+  Future<int> uncertainPublication(
+    String id, {
+    required bool authorized,
+  }) async {
+    final job = await plan(id, 'Publicação incerta');
+    void changeTrigger(String sql) {
+      final db = MediaDatabase.open(File(database));
+      try {
+        db.connection.execute(sql);
+      } finally {
+        db.close();
+      }
+    }
+
+    changeTrigger('''
+      CREATE TRIGGER uncertain_confirmation BEFORE INSERT ON artifact_attestations
+      BEGIN SELECT RAISE(ABORT, 'confirmação interrompida'); END
+    ''');
+    try {
+      final outcome = authorized ? await runQueue([job]) : await run([job]);
+      expect(outcome.single.issue, ExecutionIssue.database);
+    } finally {
+      changeTrigger('DROP TRIGGER uncertain_confirmation');
+    }
+    return job;
+  }
+
+  const uncertain = TypeMatcher<ExecutionFailure>();
+  final publicationBlocked = throwsA(
+    uncertain.having((e) => e.issue, 'issue', ExecutionIssue.uncertain),
+  );
+
+  Future<ExecutionTask> makeAmbiguous(int job) async {
+    final task = (await repository.tasks()).singleWhere(
+      (task) => task.id == job,
+    );
+    await File(
+      task.plannedPath!,
+    ).writeAsString('arquivo de identidade desconhecida', flush: true);
+    return task;
+  }
+
+  Future<List<ExecutionResult>> resumeQueue(int id, {Set<int>? only}) =>
+      persistent.resume(
+        id,
+        ProcessCancellation(),
+        onProgress: (_) {},
+        onChange: () {},
+        control: BatchControl(),
+        only: only,
+      );
+
+  test(
+    'P05-R1 impede lote B com publicação ambígua no lote A',
+    () async {
+      final owner = await uncertainPublication(videoId(1), authorized: true);
+      final original = await makeAmbiguous(owner);
+      final media = File(original.plannedPath!);
+      final other = await plan(videoId(2), 'Lote independente');
+      final last = await plan(videoId(3), 'Segundo item autorizado');
+      runner.requests.clear();
+      await expectLater(runQueue([other, last]), publicationBlocked);
+      final queue = SqliteAuthorizedQueue(database);
+      final batches = await queue.pendingBatches();
+      expect(batches.single.pending, [other, last]);
+      await expectLater(resumeQueue(batches.single.id), publicationBlocked);
+      await expectLater(
+        resumeQueue(batches.single.id, only: {last}),
+        publicationBlocked,
+      );
+      await expectLater(queue.begin(batches.single.id), publicationBlocked);
+      expect(runner.requests, isEmpty);
+      expect(await media.readAsString(), 'arquivo de identidade desconhecida');
+      expect(
+        await File(p.join(original.stagingPath!, 'origem.input')).exists(),
+        isTrue,
+      );
+      final db = MediaDatabase.open(File(database));
+      try {
+        expect(
+          db.connection
+              .select(
+                'SELECT job_id FROM authorized_batch_jobs ORDER BY job_id',
+              )
+              .map((m) => m['job_id']),
+          [owner, other, last],
+        );
+        expect(
+          db.connection
+              .select('SELECT intent FROM execution_runs')
+              .single['intent'],
+          isNotNull,
+        );
+      } finally {
+        db.close();
+      }
+    },
+    skip: !Platform.isWindows,
+  );
+
+  test(
+    'P05-R1 suspende o próprio lote e a execução direta de um vídeo',
+    () async {
+      final owner = await uncertainPublication(videoId(1), authorized: true);
+      await makeAmbiguous(owner);
+      final queue = SqliteAuthorizedQueue(database);
+      final id = (await queue.latestGroups()).single.batchId;
+      final one = await plan(videoId(2), 'Vídeo individual');
+      runner.requests.clear();
+      await expectLater(resumeQueue(id), publicationBlocked);
+      var formatRequests = 0;
+      await expectLater(
+        persistent.prepareDispatch(() async => formatRequests++),
+        publicationBlocked,
+      );
+      expect(formatRequests, 0);
+      await expectLater(runQueue([one]), publicationBlocked);
+      expect(runner.requests, isEmpty);
+      expect((await queue.pendingBatches()).single.pending, [one]);
+    },
+    skip: !Platform.isWindows,
+  );
+
+  test(
+    'P05-R1 protege o reprocessamento elegível e suas origens',
+    () async {
+      final one = await plan(videoId(1), 'Reprocessamento');
+      runner.separate = true;
+      runner.conversionError = 'falha controlada de conversão';
+      expect((await run([one])).single.issue, ExecutionIssue.conversion);
+      final failed = (await repository.tasks()).single;
+      expect(failed.retryAttempt, isNotNull);
+      final origin = File(p.join(failed.stagingPath!, 'origem.input'));
+      final bytes = await origin.readAsBytes();
+      runner.conversionError = null;
+      final owner = await uncertainPublication(videoId(2), authorized: true);
+      await makeAmbiguous(owner);
+      runner.requests.clear();
+      await expectLater(
+        persistent.run(
+          [one],
+          ProcessCancellation(),
+          keepOriginal: true,
+          onProgress: (_) {},
+          onChange: () {},
+          retryAttempt: failed.retryAttempt,
+          control: BatchControl(),
+        ),
+        publicationBlocked,
+      );
+      expect(runner.requests, isEmpty);
+      expect(await origin.readAsBytes(), bytes);
+      expect(
+        (await repository.tasks()).first.retryAttempt,
+        failed.retryAttempt,
+      );
+    },
+    skip: !Platform.isWindows,
+  );
+
+  test(
+    'P05-R1 preserva intenção sem provas de um banco v9 sem lote',
+    () async {
+      final legacy = MediaDatabase.open(
+        File(database),
+        migrations: mediaMigrations.take(9).toList(),
+      );
+      final target = File(p.join(destination.value, 'Arquivo legado.mp4'));
+      await target.writeAsString('arquivo legado desconhecido');
+      final receipt = jsonEncode({'target': target.path});
+      try {
+        final db = legacy.connection;
+        db.execute(
+          "INSERT INTO videos(youtube_id,title) VALUES (?, 'Arquivo legado')",
+          [videoId(1)],
+        );
+        db.execute(
+          '''
+        INSERT INTO jobs(id,youtube_id,output_profile,output_format,quality,destination,destination_key,status,created_at,updated_at)
+        VALUES (1,?,'mp4','mp4','original',?,?,'validating',1,1)
+      ''',
+          [videoId(1), destination.value, destination.identity],
+        );
+        db.execute(
+          "INSERT INTO job_attempts(id,job_id,number,status,started_at) VALUES (1,1,1,'downloading',1)",
+        );
+        db.execute(
+          "INSERT INTO execution_runs(attempt_id,stage,intent,updated_at) VALUES (1,'publishing',?,1)",
+          [receipt],
+        );
+      } finally {
+        legacy.close();
+      }
+      final other = await plan(videoId(2), 'Tarefa após migração');
+      runner.requests.clear();
+      await expectLater(runQueue([other]), publicationBlocked);
+      expect(runner.requests, isEmpty);
+      expect(await target.readAsString(), 'arquivo legado desconhecido');
+      final migrated = MediaDatabase.open(File(database));
+      try {
+        expect(migrated.versions.schemaVersion, 12);
+        expect(
+          migrated.connection
+              .select('SELECT intent FROM execution_runs')
+              .single['intent'],
+          receipt,
+        );
+        expect(
+          migrated.connection
+              .select('SELECT job_id FROM authorized_batch_jobs')
+              .single['job_id'],
+          other,
+        );
+      } finally {
+        migrated.close();
+      }
+    },
+    skip: !Platform.isWindows,
+  );
+
+  for (final authorized in [true, false]) {
+    test(
+      'P05-R1 reconcilia mídia comprovada ${authorized ? 'do lote' : 'sem lote'} e só despacha sob comando',
+      () async {
+        final owner = await uncertainPublication(
+          videoId(1),
+          authorized: authorized,
+        );
+        final original = (await repository.tasks()).single;
+        final target = File(original.plannedPath!);
+        final bytes = await target.readAsBytes();
+        final other = await plan(videoId(2), 'Lote aguardando validação');
+        final queue = SqliteAuthorizedQueue(database);
+        final pending = await queue.authorize(
+          [other],
+          true,
+          const ConversionPreferences(),
+        );
+        runner.requests.clear();
+        expect(await persistent.recover(), isTrue);
+        expect(
+          runner.requests.map(
+            (request) => p.basename(request.executable.value),
+          ),
+          ['ffprobe.exe'],
+        );
+        expect((await repository.tasks()).first.stage, ExecutionStage.done);
+        expect((await repository.tasks()).last.stage, ExecutionStage.waiting);
+        expect(await target.readAsBytes(), bytes);
+        expect((await queue.pendingBatches()).single.pending, [other]);
+        final result = await resumeQueue(pending.id);
+        expect(result.single.stage, ExecutionStage.done);
+        expect((await repository.tasks()).map((task) => task.id), [
+          owner,
+          other,
+        ]);
+      },
+      skip: !Platform.isWindows,
+    );
+  }
+
+  for (final subtitleIntent in [false, true]) {
+    test(
+      'P05-R1 bloqueia operações de legenda quando ${subtitleIntent ? 'a faixa' : 'a mídia'} está incerta',
+      () async {
+        final good = await plan(videoId(1), 'Mídia local verificada');
+        expect((await run([good])).single.stage, ExecutionStage.done);
+        final entry = (await SqliteDownloadLibrary(database).entries()).single;
+        if (subtitleIntent) {
+          final db = MediaDatabase.open(File(database));
+          try {
+            db.connection.execute(
+              '''
+            INSERT INTO subtitle_attempts(youtube_id,format,mode,destination,intent,state,created_at,updated_at)
+            VALUES (?,'srt','separate',?,'{}','publishing',1,1)
+          ''',
+              [entry.videoId, destination.value],
+            );
+          } finally {
+            db.close();
+          }
+        } else {
+          await makeAmbiguous(
+            await uncertainPublication(videoId(2), authorized: true),
+          );
+        }
+        final metadata = _SubtitleMetadata();
+        final settings = FixtureEngineSettings();
+        final engines = EngineManager(runner, FixtureEngineFiles());
+        final lockPath = p.join(scratch.path, 'execution.lock');
+        final queue = SqliteAuthorizedQueue(database);
+        final service = SubtitleService(
+          SqliteSubtitleRepository(database),
+          metadata,
+          settings,
+          engines,
+          runner,
+          lockPath,
+          mediaRecovery: MediaPublicationRecovery(
+            queue,
+            repository,
+            settings,
+            engines,
+            runner,
+            const WindowsPublication(),
+          ),
+        );
+        final options = OutputOptions(
+          subtitles: true,
+          subtitleMode: SubtitleMode.embedded,
+        );
+        Future<SubtitleResult> download() => service.downloadOnly(
+          videoId: entry.videoId,
+          title: entry.title,
+          destination: destination,
+          options: options,
+          signal: ProcessCancellation(),
+        );
+        runner.requests.clear();
+        final lock = await File(lockPath).open(mode: FileMode.append);
+        try {
+          await lock.lock(FileLock.exclusive, 0, 1);
+          await expectLater(
+            download(),
+            throwsA(
+              uncertain.having((e) => e.issue, 'issue', ExecutionIssue.busy),
+            ),
+          );
+        } finally {
+          await lock.close();
+        }
+        await expectLater(
+          service.available(entry.videoId, ProcessCancellation()),
+          publicationBlocked,
+        );
+        await expectLater(download(), publicationBlocked);
+        await expectLater(
+          service.embedExisting(entry, options, ProcessCancellation()),
+          publicationBlocked,
+        );
+        final next = await plan(videoId(3), 'Mídia de outro lote');
+        await expectLater(runQueue([next]), publicationBlocked);
+        expect(metadata.calls, 0);
+        expect(runner.requests, isEmpty);
+        if (subtitleIntent) {
+          expect(
+            (await SqliteSubtitleRepository(database).entries()).single.state,
+            'interrupted',
+          );
+        }
+      },
+      skip: !Platform.isWindows,
+    );
+  }
 
   test(
     'lote sequencial de 50 conclui sem selecionar novamente e exclui o item desmarcado',

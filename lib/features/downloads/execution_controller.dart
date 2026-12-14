@@ -101,6 +101,13 @@ class ExecutionController extends Notifier<ExecutionView> {
   ProcessCancellation? _cancellation;
   BatchControl? _control;
 
+  Future<T> prepareDispatch<T>(Future<T> Function() prepare) {
+    final service = ref.read(executionServiceProvider);
+    return service is ExecutionPipeline
+        ? service.prepareDispatch(prepare)
+        : prepare();
+  }
+
   @override
   ExecutionView build() {
     ref.onDispose(() => _cancellation?.cancel());

@@ -97,6 +97,9 @@ A homologação da P04-R2 identificou quatro correções e ficou pendente. [Rela
 - [x] P05-T09 Exibir eventos da fila e estados de legendas na biblioteca.
 - [x] P05 Executar a regressão Windows e conferir o artefato do GitHub Actions, o manifesto interno e o commit compilado. [Relatório](docs/evidence/p05-subtitles-queue-recovery/REPORT.md)
 - [ ] P05 Registrar a homologação formal do proprietário quando confirmada. [Roteiro](docs/evidence/p05-subtitles-queue-recovery/ACCEPTANCE.md)
+- [x] P05-R1 Reproduzir a falha entre lotes, centralizar o bloqueio sob a trava do perfil e validar tentativas sem lote.
+- [x] P05-R1 Executar a regressão local isolada e o build Release x64. [Evidências](docs/evidence/p05-r1-review/REPORT.md)
+- [ ] P05-R1 Conferir o pacote e as capturas publicadas pelo CI e registrar o aceite formal do proprietário quando confirmado. [Roteiro](docs/evidence/p05-r1-review/ACCEPTANCE.md)
 - [ ] P06-T01 Modos de autenticação exclusivos e teste explícito; nenhum segredo em logs/DB.
 - [ ] P06-T02 Ampliar o diagnóstico de acesso e fornecer logs exportáveis. A classificação operacional, as pausas globais e as tentativas transitórias da fila constam na P05.
 - [ ] P06-T03 Atualizador de motores e app com integridade, teste e rollback.

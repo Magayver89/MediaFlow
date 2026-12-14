@@ -15,3 +15,9 @@ A migração 11 separa tentativas e artefatos de legendas e guarda versões ante
 A migração 12 registra provas de parciais. O handle que escreve atesta identidade, tamanho e SHA-256 antes de fechar. O coordenador só aceita a continuação com o mesmo formato, URI validada, ETag forte, tamanho exato e resposta `206` coerente. O destino e o staging são validados, e a URL assinada fica apenas na memória. Se a prova faltar ou a representação mudar, o parcial original fica preservado. Origens completas e verificadas têm preferência para reprocessamento local.
 
 Na inicialização, a recuperação adquire a trava e verifica intenção, identidade, SHA-256, validação estrutural e confirmação SQLite. Pode comprovar uma publicação já efetuada ou restaurar um predecessor atestado quando o caminho continua livre. A sincronização inicial da biblioteca aguarda a recuperação para evitar disputa pela mesma trava. Casos ambíguos conservam arquivos e estado pendente. O próximo despacho depende de uma ação explícita do usuário.
+
+### Revisão P05-R1
+
+O escopo do bloqueio é o perfil protegido pela trava de execução. O SQLite busca intenções de mídia ainda sem confirmação e intenções pendentes ou interrompidas de legenda, inclusive quando o registro de mídia antecede a autorização de lotes. A recuperação pode confirmar um registro legado a partir das mesmas provas NTFS e FFprobe. O histórico de eventos da fila só recebe evento de lote quando essa associação já existe.
+
+A verificação antecede o despacho, a consulta de formatos vinculada ao início e as operações independentes de legenda. A ligação entre trava, reconciliação e verificação evita uma janela de nova execução entre essas etapas. Guardas por caminho continuam a proteger a transação e a publicação. O escalonador mantém o bloqueio imediato quando a incerteza surge durante a execução. [Reprodução e testes](../evidence/p05-r1-review/REPORT.md)

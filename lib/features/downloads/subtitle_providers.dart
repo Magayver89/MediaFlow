@@ -4,10 +4,13 @@ import 'package:path/path.dart' as p;
 import '../../core/database_startup.dart';
 import '../../data/sqlite/sqlite_subtitle_repository.dart';
 import '../../data/sqlite/sqlite_authorized_queue.dart';
+import '../../data/sqlite/sqlite_execution_repository.dart';
 import '../../domain/catalog/subtitle_repository.dart';
 import '../../services/engines/engine_manager.dart';
 import '../../services/engines/windows_engine_files.dart';
 import '../../services/execution/subtitle_service.dart';
+import '../../services/execution/media_publication_recovery.dart';
+import '../../services/execution/windows_publication.dart';
 import '../../services/process/windows_process_runner.dart';
 import '../catalog/catalog_providers.dart';
 
@@ -20,14 +23,24 @@ final subtitleRepositoryProvider = Provider<SubtitleRepository>(
 final subtitleServiceProvider = Provider<SubtitleService>((ref) {
   final settings = ref.watch(infrastructureSettingsProvider);
   final runner = WindowsProcessRunner();
+  final engines = EngineManager(runner, const WindowsEngineFiles());
+  final queue = SqliteAuthorizedQueue(settings.location);
   return SubtitleService(
     ref.watch(subtitleRepositoryProvider),
     ref.watch(metadataServiceProvider),
     settings,
-    EngineManager(runner, const WindowsEngineFiles()),
+    engines,
     runner,
     p.windows.join(p.windows.dirname(settings.location), 'execution.lock'),
-    onProviderLimit: SqliteAuthorizedQueue(settings.location).noteProviderLimit,
+    onProviderLimit: queue.noteProviderLimit,
+    mediaRecovery: MediaPublicationRecovery(
+      queue,
+      SqliteExecutionRepository(settings.location),
+      settings,
+      engines,
+      runner,
+      const WindowsPublication(),
+    ),
   );
 });
 

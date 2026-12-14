@@ -66,3 +66,7 @@ P04-R4 aprovada formalmente em 11/12/2026. P05 autorizada. Antes de implementar,
 2. Ligar os controles e indicadores ao lote persistido. Preservar os controles homologados e usar as referências clara e escura para comparar os estados da fila.
 3. Registrar o estado de legendas e suas intenções independentemente da mídia. Reconciliar a publicação com prova física e preservar origens verificadas para reprocessamento e retomada.
 4. Reexecutar as suítes com perfis isolados, comparar capturas de widgets, medir a fila controlada e conferir o artefato Windows x64 publicado no CI. [ADR 0013](docs/decisions/0013-p05-queue-subtitles-recovery.md) · [Critérios do proprietário](docs/evidence/p05-subtitles-queue-recovery/ACCEPTANCE.md)
+
+### Revisão P05-R1
+
+Reproduzir o bloqueio entre lotes em banco e destino isolados. Aplicar a verificação a todas as rotas de despacho e legendas sob a trava do perfil. Verificar registros pré-P05, reconciliação comprovada e arquivos de identidade desconhecida. Publicar a candidata Windows e as capturas de widgets em artefatos distintos do CI. [Relatório](docs/evidence/p05-r1-review/REPORT.md)

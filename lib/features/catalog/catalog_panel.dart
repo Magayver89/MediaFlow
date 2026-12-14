@@ -414,6 +414,7 @@ class _CatalogPanelState extends ConsumerState<CatalogPanel> {
           final cancellation = ProcessCancellation();
           setState(() => _query = cancellation);
           final service = ref.read(metadataServiceProvider);
+          final execution = ref.read(executionControllerProvider.notifier);
           final catalog = ref.read(catalogRepositoryProvider);
           final workspace = ref.read(workspaceRepositoryProvider);
           final rejected = <String>{};
@@ -423,10 +424,12 @@ class _CatalogPanelState extends ConsumerState<CatalogPanel> {
                   'Consultando formatos: ${index + 1} de ${incomplete.length} vídeos',
             );
             try {
-              final result = await service.query(
-                YoutubeLink.parse('https://www.youtube.com/watch?v=$id'),
-                QueryKind.video,
-                cancellation,
+              final result = await execution.prepareDispatch(
+                () => service.query(
+                  YoutubeLink.parse('https://www.youtube.com/watch?v=$id'),
+                  QueryKind.video,
+                  cancellation,
+                ),
               );
               if (cancellation.isCancelled || !mounted) return;
               final resultStored = await catalog.saveMetadata(result);
@@ -634,6 +637,8 @@ class _CatalogPanelState extends ConsumerState<CatalogPanel> {
       ref.invalidate(executionTasksProvider);
       ref.invalidate(queuedPlansProvider);
       await _refresh();
+    } on ExecutionFailure catch (error) {
+      if (mounted) _message = error.issue.label;
     } on QueryFailure catch (error) {
       if (mounted) _message = _failure(error.problem);
     } on FormatException catch (error) {

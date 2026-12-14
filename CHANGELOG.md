@@ -1,5 +1,10 @@
 # Changelog
 
+## P05-R1 — 14/12/2026
+
+- Publicações incertas de mídia ou legenda suspendem novos despachos em todo o perfil. A recuperação usa a trava existente e conserva arquivos, origens, reservas e histórico quando faltam provas.
+- A proteção cobre lotes distintos, consultas de formatos do início, reprocessamento, tarefas individuais e operações exclusivas de legenda. O CI publica as capturas de widgets em artefato próprio. [Revisão P05-R1](docs/evidence/p05-r1-review/REPORT.md)
+
 ## P05 — 13 e 14/12/2026
 
 - Lotes duráveis, concorrência separada para download e processamento, pausa, parada e ações individuais. Progresso da playlist por sucessos confirmados e total autorizado do lote.

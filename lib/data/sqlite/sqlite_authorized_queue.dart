@@ -367,9 +367,10 @@ final class SqliteAuthorizedQueue implements AuthorizedQueue {
   Future<void> recoverAttempts() => _use((db) {
     final dangling = db.select('''
       SELECT attempt.id,attempt.job_id,q.batch_id,run.intent,q.interruption
-      FROM job_attempts attempt JOIN authorized_batch_jobs q ON q.job_id=attempt.job_id
+      FROM job_attempts attempt LEFT JOIN authorized_batch_jobs q ON q.job_id=attempt.job_id
       JOIN execution_runs run ON run.attempt_id=attempt.id
-      WHERE attempt.ended_at IS NULL
+      WHERE attempt.ended_at IS NULL AND
+        (q.job_id IS NOT NULL OR (run.intent IS NOT NULL AND run.stage<>'done'))
     ''');
     for (final row in dangling) {
       final uncertain = row['intent'] != null;
@@ -414,13 +415,15 @@ final class SqliteAuthorizedQueue implements AuthorizedQueue {
           ],
         );
       }
-      _event(
-        db,
-        row['batch_id'] as int,
-        'recovered',
-        job: row['job_id'] as int,
-        issue: reason,
-      );
+      if (row['batch_id'] case final int batch) {
+        _event(
+          db,
+          batch,
+          'recovered',
+          job: row['job_id'] as int,
+          issue: reason,
+        );
+      }
     }
     final finished = db.select('''
       SELECT q.batch_id,q.job_id,q.interruption,j.status,r.stage
@@ -511,26 +514,25 @@ final class SqliteAuthorizedQueue implements AuthorizedQueue {
   });
 
   @override
-  Future<void> begin(int id) => _use((db) {
-    if (_blockedUntil(db) case final time?) {
-      throw ExecutionFailure(ExecutionIssue.providerLimit, null, time);
-    }
-    // A execução chama este método sob a exclusividade do arquivo de bloqueio.
-    // Uma tentativa com publicação incerta exige intervenção antes de retomar.
-    if (db
-        .select(
-          '''
-      SELECT 1 FROM authorized_batch_jobs q JOIN job_attempts a ON a.job_id=q.job_id
-      JOIN execution_runs r ON r.attempt_id=a.id
-      WHERE q.batch_id=? AND r.intent IS NOT NULL AND r.stage<>'done'
+  Future<void> assertPublicationsSettled() => _use(_assertPublicationsSettled);
+
+  static void _assertPublicationsSettled(Database db) {
+    if (db.select('''
+      SELECT 1 FROM execution_runs WHERE intent IS NOT NULL AND stage<>'done'
       UNION ALL
       SELECT 1 FROM subtitle_attempts WHERE intent IS NOT NULL
       AND state IN ('pending','publishing','interrupted')
-      ''',
-          [id],
-        )
-        .isNotEmpty) {
+      LIMIT 1
+    ''').isNotEmpty) {
       throw const ExecutionFailure(ExecutionIssue.uncertain);
+    }
+  }
+
+  @override
+  Future<void> begin(int id) => _use((db) {
+    _assertPublicationsSettled(db);
+    if (_blockedUntil(db) case final time?) {
+      throw ExecutionFailure(ExecutionIssue.providerLimit, null, time);
     }
     db.execute(
       "UPDATE authorized_batches SET state='running',issue=NULL WHERE id=?",

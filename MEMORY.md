@@ -124,3 +124,9 @@
 ## 14/12/2026 — Candidata P05
 
 - **P05 READY FOR ACCEPTANCE.** O GitHub Actions compilou `d6fd998e8702222027b2a55f74e4018aa4598ea8`. O ZIP e os 15 arquivos foram conferidos e a homologação manual permanece pendente. O credenciador Git do terminal não autenticou em modo não interativo. O conector GitHub publicou a árvore validada com avanço normal de `main`, e as referências locais foram sincronizadas com o mesmo objeto de commit. [CI](https://github.com/Magayver89/MediaFlow/actions/runs/49204820037) · [Relatório](docs/evidence/p05-subtitles-queue-recovery/REPORT.md)
+
+## 14/12/2026 — Revisão P05-R1
+
+- O GitHub Desktop concluiu `Fetch origin`. `main` e `origin/main` estavam limpas e alinhadas em `d32221b4df77f7eda7ff85e287e736c9af3c4ea4`.
+- A reprodução em SQLite e NTFS isolados confirmou que a proteção restrita à associação do lote permitia executar o lote B. O perfil passa a usar o mesmo predicado de publicação incerta para mídia e legendas, com tentativa de reconciliação sob a trava antes de despachar. A regra alcança registros sem lote. Um registro legado com provas insuficientes permanece protegido.
+- A execução individual, o reprocessamento, a consulta de formatos do início e as operações exclusivas de legenda usam a proteção. O escalonador continua interrompendo novos despachos ao detectar incerteza durante a execução. As migrações 1–12 e as referências visuais permanecem idênticas. [ADR 0013](docs/decisions/0013-p05-queue-subtitles-recovery.md) · [Evidências da revisão](docs/evidence/p05-r1-review/REPORT.md)
