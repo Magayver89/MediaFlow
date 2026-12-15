@@ -68,7 +68,7 @@ final class _Laboratory {
     final profile = Platform.environment['LOCALAPPDATA'];
     if (profile == null ||
         profile != Platform.environment['MEDIAFLOW_P06_R2_PROFILE'] ||
-        !p.windows.isWithin(Directory.systemTemp.path, profile) ||
+        !isWithinTestTemp(profile) ||
         !p.windows.basename(profile).startsWith('mediaflow-p06-r2-')) {
       throw StateError('O perfil precisa ser uma fixture temporária P06-R2');
     }

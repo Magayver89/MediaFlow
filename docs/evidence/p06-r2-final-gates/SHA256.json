@@ -4,23 +4,23 @@
   "files": [
     {
       "path": "docs/evidence/p06-r2-final-gates/REPORT.md",
-      "size": 6208,
-      "sha256": "e1575fa0bac046526f15b98cdaff9fd0f6bb140daff6a7001097c36449eacb7c"
+      "size": 7291,
+      "sha256": "8a259d22c3a2d60bc5f7b77cf6bb405edacb653a69aae6ad81b49769cd5f193c"
     },
     {
       "path": "docs/evidence/p06-r2-final-gates/ACCEPTANCE.md",
-      "size": 2014,
-      "sha256": "307b4fd6834b42af19bc555f1f736b8ba45282bfe4e9f797125b16c651cc2a65"
+      "size": 2067,
+      "sha256": "f7c20f78ee59ca6dc660f50700917548b839689d5dead0c6f4f72f0f2175979f"
     },
     {
       "path": "docs/evidence/p06-r2-final-gates/MATRIX.md",
-      "size": 1428,
-      "sha256": "838bc796a19f33bf207b9b239a60ac6ad334698ec9ededb59f4f5944ef71d273"
+      "size": 1359,
+      "sha256": "89c813e674f104f3c481abe401b3b6d242f6d114c583077923c6d12490a0a9a4"
     },
     {
       "path": "docs/evidence/p06-r2-final-gates/resultados.json",
-      "size": 26129,
-      "sha256": "85f946e5ea0c3c053562db446752ce523fbf1f1bc97ed6fa7ee5e65772793574"
+      "size": 27947,
+      "sha256": "67910ea30227f21e183221f06fd3d2ce7bd1acfb40c5b5bfc7b9f095be7b4718"
     }
   ],
   "localRelease": {
@@ -29,8 +29,8 @@
     "files": [
       {
         "path": "data/app.so",
-        "bytes": 9585552,
-        "sha256": "9AE5CBDD616E00B39A1DBF806426805ACA3E79FEBE9DD3DFB685D9F83EC18248"
+        "bytes": 9634704,
+        "sha256": "0DDB5860117FE7FFA1039517EC7BA63491049233CAEC390B7B61989B76ED7802"
       },
       {
         "path": "data/flutter_assets/AssetManifest.bin",
@@ -103,6 +103,7 @@
         "sha256": "2BF39F2AADAFDC59A90B260F582A8FCCEBC5B89EB94175FDBAA9148C1E1F084D"
       }
     ],
+    "workingTreeBase": "01a4233f69426af24338a9edd31262c9fea93187",
     "baseCommit": "51a39de33a8d42387708bcd0266ff28bc94b3181",
     "workingTreeBuild": true,
     "executable": {
@@ -178,8 +179,8 @@
     },
     {
       "path": "build/p06-r2-validation/captures/1280x720-p06-r2-exportacao-sanitizada.png",
-      "size": 48057,
-      "sha256": "86942110fbded7baa241949a5f29de495f4f0c8522dcf518c2e4dec180a292f2",
+      "size": 48278,
+      "sha256": "f1a5486fc6866708c93e9c99d21084d2d5a957c3231d6548c2a076f92a6c112f",
       "width": 1280,
       "height": 720
     },
@@ -206,36 +207,36 @@
     },
     {
       "path": "build/p06-r2-validation/captures/1280x720-p06-r2-pacote-recusado.png",
-      "size": 44700,
-      "sha256": "d9ad20c780a2dda2ee123c6f8c9b5997e3ef3642c07cba6253cb854533f81404",
+      "size": 44873,
+      "sha256": "da66c50e4e02a631d52db710a1cd61bccf0ea1afe366c1da912d2f294804effe",
       "width": 1280,
       "height": 720
     },
     {
       "path": "build/p06-r2-validation/captures/1280x720-p06-r2-progresso-atualizacao.png",
-      "size": 43867,
-      "sha256": "bfdc712047e4eeff0e8fec3c9eefd24f9a4aca37c68dfa394ad34998c0638e8e",
+      "size": 44030,
+      "sha256": "f6f0c9160d2c1e69c19caec45c68aa7de783ef36f06e8081b26e4b6a1d797878",
       "width": 1280,
       "height": 720
     },
     {
       "path": "build/p06-r2-validation/captures/1280x720-p06-r2-teste-acesso-andamento.png",
-      "size": 43095,
-      "sha256": "c83ef56cdcfc689f170f9e5b121ff2fd1dc892e5a207a985e372e588073c9830",
+      "size": 43097,
+      "sha256": "3a338bb1fcbd202e89ca3e2017a6d8d24eb309542d8e584d34e2139d103a2c11",
       "width": 1280,
       "height": 720
     },
     {
       "path": "build/p06-r2-validation/captures/1280x720-p06-r2-teste-acesso-falha.png",
-      "size": 44151,
-      "sha256": "b783c08d045d9bfe31279993fe869195f80415ff48e7d6542dd386794aa19dd4",
+      "size": 44296,
+      "sha256": "8eeb64d63d1711e4a1fd4db25b765d660531b15578bdfe7dba29934c40068ffc",
       "width": 1280,
       "height": 720
     },
     {
       "path": "build/p06-r2-validation/captures/1280x720-p06-r2-teste-acesso-sucesso.png",
-      "size": 45049,
-      "sha256": "488873629f9b66de5aefed2cb4b8613fa1a0b667c78436d772cf24c696568b97",
+      "size": 45259,
+      "sha256": "ca947a8664664d3330a9e9976bf4e2236da2de00b2838c29b58cc71577ec60f9",
       "width": 1280,
       "height": 720
     },
@@ -269,22 +270,22 @@
     },
     {
       "path": "build/p06-r2-validation/captures/1920x1080-p06-atualizacao-disponivel-fixture.png",
-      "size": 82022,
-      "sha256": "91d58e8d6e1300303af0651d98efeb50d855345fc54a3d888d52666cc53e1930",
+      "size": 82048,
+      "sha256": "706a2c87307df28f771e76c289112c1b3d2f047ccb9f5da8cc8d29d3668743dd",
       "width": 1920,
       "height": 1080
     },
     {
       "path": "build/p06-r2-validation/captures/1920x1080-p06-logs-filtrados.png",
-      "size": 76697,
-      "sha256": "31a1ccc2d871f94922085b7766615f70c3dbb0c8044c5157bed3e3164e969242",
+      "size": 76720,
+      "sha256": "2f4fb81c1ca63307625ff8d1f78cafc95a3da3332291bf64ba2eb32e94972a69",
       "width": 1920,
       "height": 1080
     },
     {
       "path": "build/p06-r2-validation/captures/1920x1080-p06-logs-sanitizados.png",
-      "size": 78760,
-      "sha256": "53199be78049dc3c88283ba2fbea54b7101b835ec10e425a425af63795459c41",
+      "size": 78785,
+      "sha256": "57b767419a050d9270ba5c1d110f247216fd71fd8c5d94e0f37e0d52f8828b7d",
       "width": 1920,
       "height": 1080
     },
@@ -297,8 +298,8 @@
     },
     {
       "path": "build/p06-r2-validation/captures/1920x1080-p06-sem-release-oficial.png",
-      "size": 78134,
-      "sha256": "ebd16ddf59953b420c0a7647cda96f94aaa3027de7a48e49aaccbecba5b4e762",
+      "size": 78159,
+      "sha256": "d540ee0aaa055ac50ac8712fb2d82f90aa8efc2e5ca1a350da8cfe64e3c42e20",
       "width": 1920,
       "height": 1080
     }

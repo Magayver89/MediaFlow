@@ -16,10 +16,16 @@ const _integrity = UpdateFailure(UpdateProblem.integrity);
 typedef ApplicationFile = ({int bytes, String sha256});
 
 final class ApplicationManifest {
-  ApplicationManifest._(this.version, this.schema, this.files);
+  ApplicationManifest._(
+    this.version,
+    this.schema,
+    this.files,
+    this.compatibleSourceSchemas,
+  );
   final String version;
   final int schema;
   final Map<String, ApplicationFile> files;
+  final Set<int> compatibleSourceSchemas;
 
   factory ApplicationManifest.parse(List<int> bytes) {
     try {
@@ -33,6 +39,18 @@ final class ApplicationManifest {
           !RegExp(r'^\d{1,5}\.\d{1,5}\.\d{1,5}$').hasMatch(version) ||
           schema <= 0) {
         throw _integrity;
+      }
+      final declaredSources = json.containsKey('compatibleSourceSchemas')
+          ? json['compatibleSourceSchemas'] as List
+          : const <int>[];
+      final compatibleSourceSchemas = <int>{};
+      for (final source in declaredSources) {
+        if (source is! int ||
+            source <= 0 ||
+            source >= schema ||
+            !compatibleSourceSchemas.add(source)) {
+          throw _integrity;
+        }
       }
       final entries = json['files'] as List;
       if (entries.length > 900) throw _integrity;
@@ -89,7 +107,12 @@ final class ApplicationManifest {
           )) {
         throw _integrity;
       }
-      return ApplicationManifest._(version, schema, Map.unmodifiable(files));
+      return ApplicationManifest._(
+        version,
+        schema,
+        Map.unmodifiable(files),
+        Set.unmodifiable(compatibleSourceSchemas),
+      );
     } on UpdateFailure {
       rethrow;
     } catch (_) {

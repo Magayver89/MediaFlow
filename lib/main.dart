@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'core/database_startup.dart';
 import 'core/mediaflow_app.dart';
 import 'core/windows_path.dart';
 import 'data/sqlite/sqlite_infrastructure_settings.dart';
@@ -14,6 +15,18 @@ import 'services/infrastructure/official_releases.dart';
 import 'services/process/windows_process_runner.dart';
 
 RandomAccessFile? _profileLease;
+ProfileDatabaseLease? _databaseLease;
+
+void _retainProfile(
+  RandomAccessFile lease,
+  ProfileDatabaseLease? databaseLease,
+) {
+  if (_profileLease != null || _databaseLease != null) {
+    throw StateError('Perfil já aberto');
+  }
+  _profileLease = lease;
+  _databaseLease = databaseLease;
+}
 
 Future<void> main(List<String> arguments) async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -21,6 +34,7 @@ Future<void> main(List<String> arguments) async {
     await _applicationHealth(arguments);
     return;
   }
+  String? databasePath;
   if (Platform.isWindows) {
     ApplicationUpdates? updates;
     try {
@@ -34,10 +48,16 @@ Future<void> main(List<String> arguments) async {
         await _operationalStartup(updates, arguments);
         return;
       }
+      if (arguments.contains('--mediaflow-update-migrate')) {
+        await _migrationStartup(updates, arguments);
+        return;
+      }
       final startup = await updates.boot();
       if (startup.delegated) exit(0);
-      _profileLease = startup.lease;
-      if (_profileLease == null) throw StateError('Perfil indisponível');
+      final lease = startup.lease;
+      if (lease == null) throw StateError('Perfil indisponível');
+      _retainProfile(lease, startup.databaseLease);
+      databasePath = startup.databasePath;
     } catch (_) {
       var message =
           'O perfil aguarda recuperação ou o encerramento de outra instância.';
@@ -62,7 +82,42 @@ Future<void> main(List<String> arguments) async {
       await stdout.flush();
     });
   }
-  runApp(const ProviderScope(child: MediaFlowApp()));
+  runApp(_profileApp(databasePath));
+}
+
+ProviderScope _profileApp(String? databasePath, {Key? key}) => ProviderScope(
+  key: key,
+  overrides: [
+    if (databasePath != null)
+      infrastructureSettingsProvider.overrideWithValue(
+        SqliteInfrastructureSettings(databasePath),
+      ),
+  ],
+  child: const MediaFlowApp(),
+);
+
+Future<void> _migrationStartup(
+  ApplicationUpdates updates,
+  List<String> arguments,
+) async {
+  if (arguments.length != 2 ||
+      arguments.first != '--mediaflow-update-migrate') {
+    exit(2);
+  }
+  try {
+    final info = await const MethodChannel(
+      'mediaflow/windows_paths',
+    ).invokeMapMethod<String, String>('buildInformation');
+    final version = info?['version']?.split('+').first;
+    if (info?['architecture'] != 'x64' || version == null) exit(3);
+    final challenge = arguments.last;
+    final schema = await updates.migrateCandidate(challenge, version);
+    stdout.writeln(migrationProof(challenge, version, schema));
+    await stdout.flush();
+  } catch (_) {
+    exit(3);
+  }
+  exit(0);
 }
 
 Future<void> _operationalStartup(
@@ -80,6 +135,7 @@ Future<void> _operationalStartup(
   try {
     startup = await updates.beginOperationalStartup(challenge);
     final activation = startup.activation;
+    final databasePath = startup.databasePath;
     final info = await const MethodChannel(
       'mediaflow/windows_paths',
     ).invokeMapMethod<String, String>('buildInformation');
@@ -102,10 +158,7 @@ Future<void> _operationalStartup(
             excluding: !allowed,
             child: AbsorbPointer(
               absorbing: !allowed,
-              child: ProviderScope(
-                key: ValueKey(allowed),
-                child: const MediaFlowApp(),
-              ),
+              child: _profileApp(databasePath, key: ValueKey(allowed)),
             ),
           ),
         ),
@@ -123,9 +176,10 @@ Future<void> _operationalStartup(
     );
     await stdout.flush();
     await updates.waitForOperationalCommit(startup);
-    _profileLease = startup.lease;
+    _retainProfile(startup.lease, startup.databaseLease);
     ready.value = true;
   } catch (_) {
+    await startup?.databaseLease?.close();
     await startup?.lease.close();
     exit(3);
   } finally {

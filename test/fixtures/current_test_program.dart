@@ -12,3 +12,13 @@ List<String> get currentTestProgram {
         ]
       : const [];
 }
+
+bool isWithinTestTemp(String profile) {
+  try {
+    final base = Directory.systemTemp.resolveSymbolicLinksSync();
+    final actual = Directory(profile).resolveSymbolicLinksSync();
+    return p.windows.isWithin(base, actual);
+  } on FileSystemException {
+    return false;
+  }
+}

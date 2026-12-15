@@ -90,6 +90,10 @@ jobs:
         shell: pwsh
         run: |
           ./scripts/test-p06-r2-update.ps1 -EvidenceDirectory "$env:RUNNER_TEMP/mediaflow-p06-r2" -Commit $env:GITHUB_SHA
+      - name: Validar evolução SQLite pelo atualizador do aplicativo
+        shell: pwsh
+        run: |
+          ./scripts/test-p06-r2-schema-activation.ps1 -EvidenceDirectory "$env:RUNNER_TEMP/mediaflow-p06-r2"
       - name: Publicar capturas de widgets sintéticos da P06-R2
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

@@ -134,7 +134,7 @@ A homologação da P04-R2 identificou quatro correções e ficou pendente. [Rela
 - [x] Vincular Firefox à identidade física e uniformizar a política de miniaturas no catálogo, SQLite e cliente HTTP.
 - [x] Separar saúde preliminar de abertura operacional no diário de atualização.
 - [x] Executar os pontos de interrupção do atualizador Windows, incluindo G em migração sintética com rollback transacional.
-- [ ] Resolver ou obter aprovação formal para o limite de evolução de esquema em produção.
+- [x] Validar a evolução SQLite pelo atualizador real com candidata sintética v15, falha, interrupção e bloqueio do rollback incompatível após gravações.
 - [ ] Concluir a matriz de homologação visual nos estados pendentes.
 - [ ] Registrar o parecer de entrega com regressão, CI e artefatos conferidos.
 

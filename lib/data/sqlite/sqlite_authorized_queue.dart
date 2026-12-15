@@ -516,6 +516,19 @@ final class SqliteAuthorizedQueue implements AuthorizedQueue {
   @override
   Future<void> assertPublicationsSettled() => _use(_assertPublicationsSettled);
 
+  /// O lançador pode precisar verificar a trava de publicação de um banco
+  /// mais novo sem abrir o esquema em modo de escrita ou executar migrações.
+  static Future<void> assertPublicationsSettledReadOnly(String path) =>
+      Isolate.run(() {
+        final db = sqlite3.open(path, mode: OpenMode.readOnly);
+        try {
+          db.execute('PRAGMA busy_timeout=3000;');
+          _assertPublicationsSettled(db);
+        } finally {
+          db.close();
+        }
+      });
+
   static void _assertPublicationsSettled(Database db) {
     if (db.select('''
       SELECT 1 FROM execution_runs WHERE intent IS NOT NULL AND stage<>'done'

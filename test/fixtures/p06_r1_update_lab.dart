@@ -144,7 +144,7 @@ Future<void> main(List<String> args) async {
         rejected: true,
       );
       await _verifyBadPackage(path, runner, args[3], args[4], args[2]);
-      await _verifyOlderSchema(root, (await first.journal.read())!.active!);
+      await _verifyOlderSchema(root, origin, args[2]);
       if (startup != null) {
         await _verifyOperationalFailure(
           root,
@@ -349,7 +349,7 @@ String? _isolatedStartupDirectory() {
   if (directory != null) {
     _verify(
       directory == Platform.environment['LOCALAPPDATA'] &&
-          p.windows.isWithin(Directory.systemTemp.path, directory) &&
+          isWithinTestTemp(directory) &&
           p.windows.basename(directory).startsWith('mediaflow-p06-r1-start-'),
       'Perfil de inicialização isolado',
     );
@@ -394,7 +394,8 @@ Future<void> _completeFixture(
 
 Future<void> _verifyOlderSchema(
   Directory root,
-  ApplicationBundle candidate,
+  WindowsPath original,
+  String version,
 ) async {
   final file = File(p.join(root.path, 'compatibility', 'v13.db'));
   final db = MediaDatabase.open(
@@ -412,6 +413,18 @@ Future<void> _verifyOlderSchema(
   final before = await sha256.bind(file.openRead()).first;
   final runner = _NeverLaunch();
   final updates = ApplicationUpdates(file.path, _FixtureArchive(file), runner);
+  final candidate = await withPinnedUpdateDirectory(
+    updates.versions,
+    (_) => preserveInstalledApplication(
+      original,
+      updates.versions,
+      version,
+      14,
+      registerStage: updates.journal.registerStage,
+      registerEntry: updates.journal.registerEntry,
+    ),
+    create: true,
+  );
   await updates.journal.change(ApplicationUpdatePhase.idle, (
     phase: ApplicationUpdatePhase.waiting,
     active: null,
@@ -431,7 +444,7 @@ Future<void> _verifyOlderSchema(
     'Esquema v13 e intenção preservados, sem ativação ou migração',
   );
   stdout.writeln(
-    'Esquema v13 preenchido preservado antes de qualquer ativação.',
+    'Esquema v13 preenchido preservado pela recusa de pacote sem compatibilidade declarada.',
   );
 }
 

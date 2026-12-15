@@ -217,7 +217,7 @@
       "sentinelsChecked": 4,
       "isolatedProfileUnchanged": true,
       "originalProfileUnchanged": true,
-      "passed": 238,
+      "passed": 244,
       "status": "PASS"
     },
     "native": {
@@ -311,6 +311,26 @@
       "testExitCode": 0,
       "originalProfileUnchanged": true,
       "sentinelsChecked": 4
+    },
+    "ytDlpOfficialExternal": "yt-dlp oficial: version=2026.12.12 releaseSha256=4ecf269cf8d492df9a1e5c8b52658a2b531bb18cb7739045229707fa3d8c76b6 PE x64, assinatura e sondagem funcional aprovadas.",
+    "ytDlpExternalIsolation": {
+      "exitCode": 0,
+      "isolatedProfileUnchanged": true,
+      "originalProfileUnchanged": true,
+      "sentinelsChecked": 4
+    },
+    "ytDlpInvalidSignature": "yt-dlp 2026.12.12: assinatura oficial alterada recusada pelo GnuPG real; nenhuma candidata iniciada ou ativada.",
+    "manualRestoration": [
+      "yt-dlp: restauração verificada e mudança de identidade recusada.",
+      "FFmpeg e FFprobe: restauração verificada e mudança de identidade recusada.",
+      "Deno: restauração verificada e mudança de identidade recusada."
+    ],
+    "extraIsolation": {
+      "signatureExit": 0,
+      "isolatedProfileUnchanged": true,
+      "sentinelsChecked": 4,
+      "manualRestoreExit": 0,
+      "originalProfileUnchanged": true
     }
   },
   "interruption": {
@@ -331,8 +351,8 @@
           "schema": 14,
           "integrity": true,
           "foreignKeyViolations": 0,
-          "sha256": "b8d43d7bc20776970ba420c28c45d90f41e2476688874b71598c9edb1c55c01a",
-          "identitySha256": "0443abc8fe50282afb3fd0f8458c064475e1384251ed50d185df7bd081f21ec8"
+          "sha256": "364be86bfaf802fc9c4243168584e4293e78a99e9f5714674d3f3522bc8015d8",
+          "identitySha256": "3a6f84061f6e986ea5633c607fa386f415123fe7aa8d4480e8e67d92247376d4"
         },
         "preservedFiles": [],
         "result": "PASS"
@@ -353,8 +373,8 @@
           "schema": 14,
           "integrity": true,
           "foreignKeyViolations": 0,
-          "sha256": "f9855c811122cbce914fa7816aef4bd9fc4f8ac8e9649e29677428e173d59ed6",
-          "identitySha256": "387d3e64da8f5514ba5480357e11c34bf7164c403e209a21ff9b9e168e907013"
+          "sha256": "4da501d6d0116f66f7904ce6e6ff6c7641f9a1a73b14aa22d8cdfeec7b4ee7ba",
+          "identitySha256": "80e022b9809304d88018d7a5cefd9693f58b86b0e39a806467f9c3db5d3bd570"
         },
         "preservedFiles": [
           "unknown.txt"
@@ -375,21 +395,21 @@
             "version": "0.1.0",
             "schema": 14,
             "manifestSha256": "c88a4387bf5cdf09c1bc3e0e84937daeb232296027b822c2e7a3740abf8bece2",
-            "identitySha256": "05acd62b19cb65b8b5c9f31f890c2630b0bd8bd476aa84d7701a1e364f5d79f4"
+            "identitySha256": "2d88dd8cfed64ba7a1c6746f17bbac490fa34cf70eb3e1a1891058f7d9d1b381"
           },
           "candidate": {
             "version": "0.1.1",
             "schema": 14,
             "manifestSha256": "727463fca8f7b50c8a0625f99a979d202f345a2e1256ad44c215b03c0474bfb2",
-            "identitySha256": "f53a2eb9351af27b8943d12ed271a92cbb0acfe24cb3f2c73cc4fb2e9ea1b5e8"
+            "identitySha256": "4f8a5fb9175c5c4aeb1367c1bcff3565666e35d20a884d280b35109076e486d3"
           }
         },
         "sqlite": {
           "schema": 14,
           "integrity": true,
           "foreignKeyViolations": 0,
-          "sha256": "e3804eece78723f4f204a1f7fb0bafc8132cf3b3017b02cc12f25e92b2d33a98",
-          "identitySha256": "f05754cd571aaea0339425cf9b1d6862c1d503f0ab9ef8d35183b87ed660b3e5"
+          "sha256": "140ef0273526c4d93000513946efb10fdf90c7d46db647670fe82012c9a8e51c",
+          "identitySha256": "422301c2a3d1d2651af515f1ee8fe90bd06495c3ecd94ac31dd2fb89a3125da6"
         },
         "preservedFiles": [],
         "result": "PASS",
@@ -408,21 +428,21 @@
             "version": "0.1.0",
             "schema": 14,
             "manifestSha256": "c88a4387bf5cdf09c1bc3e0e84937daeb232296027b822c2e7a3740abf8bece2",
-            "identitySha256": "4459989f912788641f8c064d9084bd8b58ec412336487a2354a30b66c55a39d5"
+            "identitySha256": "ee41592f9734119922f44700c275fc72ac8261561e00b46877bf8823809520d8"
           },
           "candidate": {
             "version": "0.1.1",
             "schema": 14,
             "manifestSha256": "727463fca8f7b50c8a0625f99a979d202f345a2e1256ad44c215b03c0474bfb2",
-            "identitySha256": "fe51fc9dd0f4e5a52cd14610d9c69cf16b399b510e0ab5e2c47e64a4b57bff20"
+            "identitySha256": "2f3096a90862727b81bbe641a9fccec7186418ea63707c66b78a8a33f68070d5"
           }
         },
         "sqlite": {
           "schema": 14,
           "integrity": true,
           "foreignKeyViolations": 0,
-          "sha256": "48469e7548da1699490d39903c5f0ac592eaefe94dcdd050e63db3b9a2195dc3",
-          "identitySha256": "aaacac1a3bcbb8f3aa9603d31af8092aea8c649104ae92d63e8d5bc3f704a35d"
+          "sha256": "415e6ee8755e91ea3d4a0291d52324c40ef059f9c58fccdbfb73c3a051d34481",
+          "identitySha256": "73a1f98be25d254b9dea16f8f7c4888fe31475e87b6f15403a56acf8022b4ab9"
         },
         "preservedFiles": [],
         "result": "PASS",
@@ -441,21 +461,21 @@
             "version": "0.1.0",
             "schema": 14,
             "manifestSha256": "c88a4387bf5cdf09c1bc3e0e84937daeb232296027b822c2e7a3740abf8bece2",
-            "identitySha256": "248e37148e26709d15f8c0f93874ba39aad770d92394cdfa08f03415fe40c231"
+            "identitySha256": "955773edb50def77e40d089aabf8bd1d09d9ad3ec36f014c09f5da511e660692"
           },
           "candidate": {
             "version": "0.1.1",
             "schema": 14,
             "manifestSha256": "727463fca8f7b50c8a0625f99a979d202f345a2e1256ad44c215b03c0474bfb2",
-            "identitySha256": "c7a3cc8a3d972faaf9dde8b00ea08edad186848cffc84c6fcd1c98947c3d651f"
+            "identitySha256": "709420d0b901774c08651964cccef94c48395f60fad9d327f5e6616bf59e70a7"
           }
         },
         "sqlite": {
           "schema": 14,
           "integrity": true,
           "foreignKeyViolations": 0,
-          "sha256": "6c27f305261887712f3125dfd20f40b0f76c796cb57400f855b877719f918ebe",
-          "identitySha256": "886ab471e8a64a0f2657cc9a8de02e231bfc7fa2123a018faa849b76fb475509"
+          "sha256": "d94db592133c2f3558076dc4ac5e47d1b16de022109fcb242f01a63828b9616c",
+          "identitySha256": "30440afb67278be0131534c8ca2d9ba73ccaac81403867a1c1e8daf78e79e320"
         },
         "preservedFiles": [],
         "result": "PASS"
@@ -473,21 +493,21 @@
             "version": "0.1.0",
             "schema": 14,
             "manifestSha256": "c88a4387bf5cdf09c1bc3e0e84937daeb232296027b822c2e7a3740abf8bece2",
-            "identitySha256": "81570e81a76f36ca68202b44149467aca2b4eb12fe9872f4de218f0b935ae190"
+            "identitySha256": "b3678f350439703a2e6c3430a1b9a5d946d17d72e49c8ced2409149cc04a1bdf"
           },
           "candidate": {
             "version": "0.1.1",
             "schema": 14,
             "manifestSha256": "727463fca8f7b50c8a0625f99a979d202f345a2e1256ad44c215b03c0474bfb2",
-            "identitySha256": "c5a32e867816c106922a9e82dcfeaf3f538d95278d8736ec94e340ebbfa5237c"
+            "identitySha256": "071d0f175ca72c2f3f7c3cc77389a4802b81a875f39aef95dccf59f9423f9676"
           }
         },
         "sqlite": {
           "schema": 14,
           "integrity": true,
           "foreignKeyViolations": 0,
-          "sha256": "5c5559f6957a5bb6ea84ddec7fa6eb190bfd4dbbbc223e9a5c9e6314420c4394",
-          "identitySha256": "acbf3f2d40ce010093fc81be884d258174adcd78bb4cc20f105eb18cffedc20e"
+          "sha256": "8d443dec8e407abfcc7f75403b2dacc1ccf2db4dcbe88568d6f7a351c7cb7b8a",
+          "identitySha256": "7767bfebff9f50a9a031ab20056c13fd276ecf26339130c6e462e635c61d4e87"
         },
         "preservedFiles": [],
         "result": "PASS",
@@ -506,21 +526,21 @@
             "version": "0.1.0",
             "schema": 14,
             "manifestSha256": "c88a4387bf5cdf09c1bc3e0e84937daeb232296027b822c2e7a3740abf8bece2",
-            "identitySha256": "d1d198451b56a3fdfe6569ffd726e7b582cdb1d746494356bd9627c5f89dfbf5"
+            "identitySha256": "f1b8b2e1eb9e2b6812615ea434660d4fedf54a9e1c58fa7a1f25819a4a45947a"
           },
           "candidate": {
             "version": "0.1.1",
             "schema": 14,
             "manifestSha256": "727463fca8f7b50c8a0625f99a979d202f345a2e1256ad44c215b03c0474bfb2",
-            "identitySha256": "4ac64e3008666138e10e9eb17b960fbbac6f55b3ef0f500758680d720617c42c"
+            "identitySha256": "9084eafcef84e401031449dfda18176c4c92e12f219dc3dc11790ca79de5349a"
           }
         },
         "sqlite": {
           "schema": 14,
           "integrity": true,
           "foreignKeyViolations": 0,
-          "sha256": "3db640c822c6b0f9cc9eeab37e9c5881b4c36c76ce557009225c1e103964de39",
-          "identitySha256": "5774951ee53e9d24de89bd1ab1e1bc5f2136a928f83a4427350547365dea256f"
+          "sha256": "aa81c4b75822c5fad5feb67d53cd087098abddd83a8bbc29696ce2f426eee325",
+          "identitySha256": "e9fc0622121ed6fad91cfe01255ad849c29c726ec61e650d05327cd5612abf47"
         },
         "preservedFiles": [],
         "result": "PASS"
@@ -537,27 +557,27 @@
             "version": "0.1.1",
             "schema": 14,
             "manifestSha256": "727463fca8f7b50c8a0625f99a979d202f345a2e1256ad44c215b03c0474bfb2",
-            "identitySha256": "e35701d625000f93e0ed68c2af55843573deffba5902928c3abad6d594120bcc"
+            "identitySha256": "4b8b029691e7cd3b466f35319f536b49067989773234b0f89db45e5067678a32"
           },
           "previous": {
             "version": "0.1.0",
             "schema": 14,
             "manifestSha256": "c88a4387bf5cdf09c1bc3e0e84937daeb232296027b822c2e7a3740abf8bece2",
-            "identitySha256": "ed9d445520e6b35e4878da7fa27d07953ed79f296ee648c5e68ea08c8b02729d"
+            "identitySha256": "ded8067bff01d032e848cc4fced1006f80481aa74a03fdaffad20b6cbe160a59"
           },
           "candidate": {
             "version": "0.1.0",
             "schema": 14,
             "manifestSha256": "c88a4387bf5cdf09c1bc3e0e84937daeb232296027b822c2e7a3740abf8bece2",
-            "identitySha256": "ed9d445520e6b35e4878da7fa27d07953ed79f296ee648c5e68ea08c8b02729d"
+            "identitySha256": "ded8067bff01d032e848cc4fced1006f80481aa74a03fdaffad20b6cbe160a59"
           }
         },
         "sqlite": {
           "schema": 14,
           "integrity": true,
           "foreignKeyViolations": 0,
-          "sha256": "862ec295746aa81f94ada9111b049beb8c869d2028e2bcb849f990e42e8dd90b",
-          "identitySha256": "4c3ea08a4e0f46358d549fe07f2827be8492784472efb9044441765f8bbecc62"
+          "sha256": "20c2bc08d637552faa9e25ca67c947fe2549e8c02de15f2686d74531913bdee5",
+          "identitySha256": "7501b4fc6c85b42b95311d2dd534f8d747f82b4c6574ce5bd002e45b5ce90731"
         },
         "preservedFiles": [],
         "result": "PASS"
@@ -574,13 +594,13 @@
             "version": "0.1.1",
             "schema": 14,
             "manifestSha256": "727463fca8f7b50c8a0625f99a979d202f345a2e1256ad44c215b03c0474bfb2",
-            "identitySha256": "bea57a15af918dfe9c2af04fa306907b6a8e2370d61b9185c5d3754d34611ccf"
+            "identitySha256": "ccc3418e39b2c2a4300074373f57539a48638c747ebe6f3d977ddfbd7485c3d4"
           },
           "previous": {
             "version": "0.1.0",
             "schema": 14,
             "manifestSha256": "c88a4387bf5cdf09c1bc3e0e84937daeb232296027b822c2e7a3740abf8bece2",
-            "identitySha256": "f26786a81a5596088c178b8840942478eddc99a567e562521186cd7d22c69dfd"
+            "identitySha256": "5e7720246df8e8ed8b43bf7ce49ada63d905adf09946e2dc214a295e93552506"
           },
           "candidate": null
         },
@@ -588,8 +608,8 @@
           "schema": 14,
           "integrity": true,
           "foreignKeyViolations": 0,
-          "sha256": "be88bcf8e324b8ea3c138c402e16954bf74809b252db82b1c99424ae958ecf57",
-          "identitySha256": "5261a4b365e414968ed00fb114bf1962e462ff09f2439fe015cb01c25182fbe0"
+          "sha256": "18c2eaec3981678096494603563fe2e051efb35f917d11b75e973ceacdd68a01",
+          "identitySha256": "4f849c0588d471111bd8b9d639b5326d5d40f37f079775cd331e1e564ef2f57d"
         },
         "preservedFiles": [
           "unknown.txt"
@@ -597,6 +617,7 @@
         "result": "PASS"
       }
     ],
+    "operationalHandoffExitCode": null,
     "sentinelCount": 4,
     "originalProfileUnchanged": true,
     "isolatedSentinelsUnchanged": true
@@ -605,24 +626,24 @@
     "laboratory": "P06-R2 SQLite migration",
     "productionSchemaChanged": false,
     "sourceBeforeAndAfter": {
-      "sha256": "c63d8c10abe22b50b7f53cabcd0cfe56404d6e1dc61c23c16d677651cd30afb2",
-      "ntfsIdentitySha256": "614eb1a92fa9fd6d1c989ab43dcda21bffc65e11af1bcbe7988f5a72ac17488d",
+      "sha256": "a254640e43e338e551fc2ee776a2cd7324134cd650c1658a79c9a46bf12b9e68",
+      "ntfsIdentitySha256": "61b7334329359961542cefdc0b1540f6a9676c13759e21d648ba9b1469f7fc09",
       "bytes": 397312
     },
-    "committedWalSha256": "7317a6017204efe4ee5a988bee8d71c94c81ddc7478e69591af93fd3466f57e7",
+    "committedWalSha256": "3e1297dfb3dc12fe79fce059f8977eceb31f07bb9e1723f7ecf472864f144bdf",
     "consistentBackup": {
-      "sha256": "bd9077a1634c513f5bf268a417f917b687ace446a6f633aba63850090321ca1f",
-      "ntfsIdentitySha256": "f79783a14283c391394932014aff04b3b8bbc117fa608a1c80466d8893923d73",
+      "sha256": "0b08609715060d8295c53d60c86f76e5c3a28aa8fedc6585c226012112644b4e",
+      "ntfsIdentitySha256": "2d8897e5e9dce01c57a40881405755a0388d142d16b7c904e3ed94c177904214",
       "bytes": 397312
     },
     "validatedCandidate": {
-      "sha256": "f50ea0276c06bda0e7642b45de4d118aaad10816089c218db4953a3a2189d80f",
-      "ntfsIdentitySha256": "84884504554d5d73d069723e655f9bfe455060c3cb6780b5d1d18362cd830d97",
+      "sha256": "39651ff4fb940be8938af621c897335c37ce7df40d6e2d5eff55a4af53cb73e9",
+      "ntfsIdentitySha256": "60e846e39352fbd5034931f6c188ac52c614aecf256f9f710a9a5681ed928796",
       "bytes": 401408
     },
     "currentDatabaseAfterUserWriteAndRollback": {
-      "sha256": "6e39ed48fbcc516e0043ad78f7350edecf50fbda7798da385ca289a8192b829d",
-      "ntfsIdentitySha256": "84884504554d5d73d069723e655f9bfe455060c3cb6780b5d1d18362cd830d97",
+      "sha256": "9ecfade443e4eb21eb2f8290c65526bd37a9eb08dff3fc3d5fc32fb806162536",
+      "ntfsIdentitySha256": "60e846e39352fbd5034931f6c188ac52c614aecf256f9f710a9a5681ed928796",
       "bytes": 401408
     },
     "checks": {
@@ -645,13 +666,13 @@
       "originalSchema": 14,
       "stagingSchemaAfterRecovery": 14,
       "stagingDatabaseBefore": {
-        "sha256": "bd9077a1634c513f5bf268a417f917b687ace446a6f633aba63850090321ca1f",
-        "ntfsIdentitySha256": "bdd11a4738d4043cbb5b3c9def9241bf33e6bec54150a87ebea040659b2accc2",
+        "sha256": "0b08609715060d8295c53d60c86f76e5c3a28aa8fedc6585c226012112644b4e",
+        "ntfsIdentitySha256": "bb479e06dee232889e6283b43ba9c9ddbb11dc3fc2b50e0d230178b4ad92f28f",
         "bytes": 397312
       },
       "stagingDatabaseAfter": {
-        "sha256": "bd9077a1634c513f5bf268a417f917b687ace446a6f633aba63850090321ca1f",
-        "ntfsIdentitySha256": "bdd11a4738d4043cbb5b3c9def9241bf33e6bec54150a87ebea040659b2accc2",
+        "sha256": "0b08609715060d8295c53d60c86f76e5c3a28aa8fedc6585c226012112644b4e",
+        "ntfsIdentitySha256": "bb479e06dee232889e6283b43ba9c9ddbb11dc3fc2b50e0d230178b4ad92f28f",
         "bytes": 397312
       },
       "preservedFiles": [
@@ -666,11 +687,58 @@
     },
     "productionEvolutionApproved": false
   },
+  "sqliteIsolation": {
+    "sentinelsChecked": 4,
+    "exitCode": 0,
+    "isolatedProfileUnchanged": true,
+    "originalProfileUnchanged": true
+  },
+  "productionSchemaActivation": {
+    "originalProfileUnchanged": true,
+    "sentinelsChecked": 4,
+    "scenarios": [
+      {
+        "scenario": "success",
+        "originalSchema": 14,
+        "originalSha256": "20f244c8a1f0d3cc8aa6a81cb1173c636553073bc9a6bf71c0c43756538319ef",
+        "originalDataPreserved": true,
+        "journal": "confirmed",
+        "result": "PASS",
+        "selectedSchema": 15,
+        "selectedSha256AfterWrite": "f929b557b2d3ba9e3d7d52c6a78283a14a587ba0602ef87c59a2ea27bd627835",
+        "incompatibleRollbackRejected": true,
+        "olderLauncherDelegated": true
+      },
+      {
+        "scenario": "failure",
+        "originalSchema": 14,
+        "originalSha256": "e9beb3559614314a34f2953de7b9eaf18b0a6aa5202af737b54893efb3e8a92a",
+        "originalDataPreserved": true,
+        "journal": "openingFailed",
+        "result": "PASS"
+      },
+      {
+        "scenario": "interrupt",
+        "before": "migrating",
+        "after": "openingFailed",
+        "observedRollbackJournalBeforeCancellation": true,
+        "processOutcome": "cancelled",
+        "originalSchema": 14,
+        "originalSha256": "9b222a4c3d91243a0f19baef8ccee192ed2a9051f8120f9406f62c8c563ce565",
+        "result": "PASS"
+      }
+    ],
+    "isolatedProfileUnchanged": true
+  },
+  "officialMediaFlowRelease": {
+    "httpStatus": 404,
+    "queriedBy": "anonymous GitHub Releases API"
+  },
   "operationalIsolation": {
     "originalUnchanged": true,
-    "isolatedSentinelsUnchanged": true,
     "sentinels": 4,
-    "exitCode": 0
+    "exitCode": 0,
+    "isolatedSentinelsUnchanged": true
   },
   "managedRollbackIsolation": {
     "sentinels": 4,
@@ -691,7 +759,6 @@
     "Interrupção real em staging recuperada com arquivo desconhecido preservado."
   ],
   "remaining": [
-    "cross-schema activation in production",
     "full visual matrix",
     "remaining real external engine negative cases",
     "owner acceptance"

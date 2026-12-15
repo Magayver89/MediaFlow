@@ -10,7 +10,9 @@ Os bytes 0 e 1 de `execution.lock` permanecem exclusivos durante a transição. 
 
 O laboratório de evolução usa o backup online do SQLite para incluir transações confirmadas no WAL. Migra uma cópia com identidade distinta dentro de uma transação. Os cenários verificam integridade, chaves estrangeiras, interrupção antes do commit e compatibilidade da versão anterior com os dados escritos após a atualização. A recusa de um rollback incompatível preserva o banco atual.
 
-A troca de esquema em produção permanece condicionada à vinculação durável entre o pacote e o banco escolhido e à prova de compatibilidade para rollback. A estratégia de laboratório com esquema sintético serve como evidência técnica. A regra de produção continua exigindo o mesmo esquema efetivo. As migrações 1 a 14 são preservadas.
+O manifesto pode declarar explicitamente `compatibleSourceSchemas` para uma evolução de esquema. O coordenador interrompe os despachos, faz backup consistente do banco ativo e grava uma intenção vinculada à cópia. A candidata usa as suas próprias migrações sobre essa cópia, valida a identidade e emite a prova vinculada à tentativa. A confirmação seleciona o pacote e o banco na mesma transação do diário. O perfil original permanece preservado. Um lançador anterior pode delegar ao pacote selecionado sem tentar reabrir o novo esquema para gravação.
+
+O rollback verifica a compatibilidade com o banco atualmente selecionado. Se o esquema divergir, a operação conserva o conjunto e os dados atuais, incluindo gravações posteriores à ativação. A restauração automática de uma cópia anterior permanece bloqueada. A migração v15 existe apenas no checkout sintético do laboratório. As migrações de produção 1 a 14 são preservadas.
 
 ## Firefox e miniaturas
 

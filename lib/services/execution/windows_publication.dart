@@ -422,6 +422,25 @@ final class UpdateDirectory {
       _close(handle);
     }
   }
+
+  /// SQLite mantém seus próprios locks de leitura/escrita. Este handle impede
+  /// a troca do arquivo sem bloquear as conexões SQLite sobre a mesma identidade.
+  Future<T> withDatabaseFile<T>(
+    String name,
+    Future<T> Function(WindowsPath path, String identity) action,
+  ) async {
+    final value = file(name);
+    final handle = _openRegular(
+      value.value,
+      deletable: false,
+      databaseIdentity: true,
+    )!;
+    try {
+      return await action(value, using((arena) => _physicalKey(handle, arena)));
+    } finally {
+      _close(handle);
+    }
+  }
 }
 
 Future<String> writeNewLocalFile(
@@ -1168,11 +1187,16 @@ int? _openRegular(
   bool deletable = true,
   bool writable = false,
   bool singleLink = true,
+  bool databaseIdentity = false,
 }) => using((arena) {
   final handle = _open(
     path.toNativeUtf16(allocator: arena),
-    _genericRead | (deletable ? _delete : 0) | (writable ? _genericWrite : 0),
-    _shareRead,
+    databaseIdentity
+        ? _genericRead
+        : _genericRead |
+              (deletable ? _delete : 0) |
+              (writable ? _genericWrite : 0),
+    databaseIdentity ? _shareRead | _shareWrite : _shareRead,
     ffi.nullptr,
     _openExisting,
     _noFollow,

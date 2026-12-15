@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:isolate';
@@ -14,6 +15,7 @@ import '../../domain/execution/execution.dart';
 import '../execution/windows_publication.dart';
 import '../process/process_runner.dart';
 import 'application_bundle.dart';
+import 'application_database_evolution.dart';
 import 'application_update_journal.dart';
 import 'managed_bundle.dart';
 import 'official_releases.dart';
@@ -40,7 +42,12 @@ typedef OperationalStartup = ({
   RandomAccessFile lease,
   ApplicationBundle candidate,
   ApplicationActivation activation,
+  String databasePath,
+  ApplicationDatabaseProof? databaseProof,
+  ProfileDatabaseLease? databaseLease,
 });
+
+typedef ProfileDatabaseLease = ({String path, Future<void> Function() close});
 
 enum ApplicationUpdateCheckpoint {
   intentRegistered,
@@ -52,6 +59,7 @@ enum ApplicationUpdateCheckpoint {
   operationalProofReceived,
   rollbackProvisional,
   confirmedBeforeCleanup,
+  migrationStarted,
 }
 
 final class ApplicationUpdates {
@@ -62,6 +70,7 @@ final class ApplicationUpdates {
     this.operationalLauncher = _launchOperational,
     this.checkpoint,
   }) : journal = ApplicationUpdateJournal(database),
+       evolution = ApplicationDatabaseEvolution(database),
        versions = WindowsPath.parse(
          p.windows.join(p.windows.dirname(database), 'application-versions'),
          localOnly: true,
@@ -72,10 +81,28 @@ final class ApplicationUpdates {
   final OperationalLauncher operationalLauncher;
   final Future<void> Function(ApplicationUpdateCheckpoint)? checkpoint;
   final ApplicationUpdateJournal journal;
+  final ApplicationDatabaseEvolution evolution;
   final WindowsPath versions;
 
   String get lockPath =>
       p.windows.join(p.windows.dirname(database), 'execution.lock');
+
+  Future<({String path, int schema, ApplicationDatabaseProof? proof})>
+  _activeDatabase() async {
+    final proof = await journal.activeDatabase();
+    if (proof != null) {
+      return (
+        path: await evolution.openSelected(proof),
+        schema: proof.schema,
+        proof: proof,
+      );
+    }
+    return (
+      path: database,
+      schema: await applicationDatabaseSchema(database),
+      proof: null,
+    );
+  }
 
   Future<void> prepareWhileHeld(
     OfficialRelease release,
@@ -100,10 +127,11 @@ final class ApplicationUpdates {
         0) {
       throw const UpdateFailure(UpdateProblem.downgrade);
     }
-    final schema = await applicationDatabaseSchema(database);
+    final schema = (await _activeDatabase()).schema;
     await journal.change(
       current.phase,
       _withPhase(current, ApplicationUpdatePhase.preparing),
+      clearDatabaseCandidate: true,
     );
     try {
       await checkpoint?.call(ApplicationUpdateCheckpoint.intentRegistered);
@@ -185,7 +213,8 @@ final class ApplicationUpdates {
                 await File(header.value).readAsBytes(),
               );
             });
-            if (parsed.version != release.version || parsed.schema != schema) {
+            if (parsed.version != release.version ||
+                !_acceptsSchema(parsed, schema)) {
               throw const UpdateFailure(UpdateProblem.incompatible);
             }
             if (signal.isCancelled) {
@@ -252,7 +281,7 @@ final class ApplicationUpdates {
             _,
             manifest,
           ) async {
-            if (manifest.schema != schema ||
+            if (!_acceptsSchema(manifest, schema) ||
                 manifest.version != release.version) {
               throw const UpdateFailure(UpdateProblem.integrity);
             }
@@ -312,7 +341,7 @@ final class ApplicationUpdates {
             (!openingFailed && await journal.pending())) {
           throw const UpdateFailure(UpdateProblem.unavailable);
         }
-        final schema = await applicationDatabaseSchema(database);
+        final schema = (await _activeDatabase()).schema;
         await withApplicationBundle(versions, previous, (_, manifest) async {
           if (manifest.schema != schema) {
             throw const UpdateFailure(UpdateProblem.incompatible);
@@ -323,7 +352,7 @@ final class ApplicationUpdates {
             previous: current.previous,
             candidate: previous,
             rollback: true,
-          ));
+          ), clearDatabaseCandidate: true);
         });
       }, updating: true);
 
@@ -331,6 +360,13 @@ final class ApplicationUpdates {
     final current = await journal.read();
     if (current == null) return false;
     if (current.phase != ApplicationUpdatePhase.waiting) {
+      if (current.phase == ApplicationUpdatePhase.health &&
+          (await journal.operationalState()).databases.candidate != null) {
+        await journal.abandonOperational(
+          expected: ApplicationUpdatePhase.health,
+        );
+        return false;
+      }
       if ({
         ApplicationUpdatePhase.preparing,
         ApplicationUpdatePhase.validated,
@@ -353,18 +389,22 @@ final class ApplicationUpdates {
       );
       final candidate = current.candidate;
       if (candidate == null) throw const UpdateFailure(UpdateProblem.integrity);
-      final schema = await applicationDatabaseSchema(database);
-      if (schema != mediaMigrations.last.version) {
-        throw const UpdateFailure(UpdateProblem.incompatible);
-      }
-      await SqliteAuthorizedQueue(database).assertPublicationsSettled();
+      final selected = await _activeDatabase();
+      await SqliteAuthorizedQueue.assertPublicationsSettledReadOnly(
+        selected.path,
+      );
       await withApplicationBundle(versions, candidate, (
         executable,
         manifest,
       ) async {
-        if (manifest.schema != schema) {
+        if (!_acceptsSchema(manifest, selected.schema) ||
+            (current.rollback && manifest.schema != selected.schema)) {
           throw const UpdateFailure(UpdateProblem.incompatible);
         }
+        if (manifest.schema != selected.schema) {
+          await _migrate(executable, manifest, selected);
+        }
+        final schema = manifest.schema;
         final challenge = _challenge();
         final report = await runner.run(
           ProcessRequest(
@@ -424,16 +464,113 @@ final class ApplicationUpdates {
       switch ((await journal.read())?.phase) {
         case ApplicationUpdatePhase.opening:
           await journal.abandonOperational();
-        case ApplicationUpdatePhase.health:
-          await journal.change(
-            ApplicationUpdatePhase.health,
-            _withPhase(current, ApplicationUpdatePhase.recovery),
+        case ApplicationUpdatePhase.migrating:
+          await journal.abandonOperational(
+            expected: ApplicationUpdatePhase.migrating,
           );
+        case ApplicationUpdatePhase.health:
+          if ((await journal.operationalState()).databases.candidate != null) {
+            await journal.abandonOperational(
+              expected: ApplicationUpdatePhase.health,
+            );
+          } else {
+            await journal.change(
+              ApplicationUpdatePhase.health,
+              _withPhase(current, ApplicationUpdatePhase.recovery),
+            );
+          }
         default:
           break;
       }
       rethrow;
     }
+  }
+
+  static bool _acceptsSchema(ApplicationManifest manifest, int schema) =>
+      manifest.schema == schema ||
+      (manifest.schema > schema &&
+          manifest.compatibleSourceSchemas.contains(schema));
+
+  Future<void> _migrate(
+    WindowsPath executable,
+    ApplicationManifest manifest,
+    ({String path, int schema, ApplicationDatabaseProof? proof}) selected,
+  ) async {
+    final challenge = _challenge();
+    final snapshot = await evolution.stageSnapshot(
+      sourcePath: selected.path,
+      sourceSchema: selected.schema,
+      nonce: _challenge(),
+      sourceProof: selected.proof,
+      registerStaging: journal.registerDatabaseStaging,
+    );
+    final activation = (
+      challengeHash: _challengeHash(challenge),
+      version: manifest.version,
+      schema: manifest.schema,
+    );
+    await journal.beginMigration(activation, snapshot);
+    await checkpoint?.call(ApplicationUpdateCheckpoint.migrationStarted);
+    final report = await runner.run(
+      ProcessRequest(
+        executable: executable,
+        workingDirectory: WindowsPath.parse(
+          p.windows.dirname(executable.value),
+        ),
+        arguments: ['--mediaflow-update-migrate', challenge],
+        timeout: const Duration(minutes: 5),
+        outputLimit: 4096,
+      ),
+    );
+    if (report.outcome != ProcessOutcome.exited ||
+        report.exitCode != 0 ||
+        !report.stdout
+            .split(RegExp(r'[\r\n]+'))
+            .contains(
+              migrationProof(challenge, manifest.version, manifest.schema),
+            )) {
+      throw const UpdateFailure(UpdateProblem.health);
+    }
+    await journal.finishMigration(
+      activation,
+      await evolution.verifyStaged(snapshot, expectedSchema: manifest.schema),
+    );
+  }
+
+  /// Entrada independente do aplicativo que migra somente a cópia autorizada.
+  Future<int> migrateCandidate(String challenge, String version) async {
+    if (!RegExp(r'^[a-f0-9]{48}$').hasMatch(challenge)) {
+      throw const UpdateFailure(UpdateProblem.health);
+    }
+    final state = await journal.operationalState();
+    final candidate = state.selection.candidate;
+    final snapshot = state.databases.candidate;
+    final activation = state.activation;
+    if (state.selection.phase != ApplicationUpdatePhase.migrating ||
+        candidate == null ||
+        snapshot == null ||
+        activation == null ||
+        activation.challengeHash != _challengeHash(challenge) ||
+        activation.version != version) {
+      throw const UpdateFailure(UpdateProblem.health);
+    }
+    return withApplicationBundle(versions, candidate, (
+      executable,
+      manifest,
+    ) async {
+      final runtime = WindowsPath.parse(
+        Platform.resolvedExecutable,
+        localOnly: true,
+      );
+      if (runtime.identity != executable.identity ||
+          manifest.version != version ||
+          manifest.schema != activation.schema ||
+          !manifest.compatibleSourceSchemas.contains(snapshot.schema)) {
+        throw const UpdateFailure(UpdateProblem.incompatible);
+      }
+      await evolution.migrateStaged(snapshot, targetSchema: manifest.schema);
+      return manifest.schema;
+    });
   }
 
   static Future<void> _assertOperationalWindow(
@@ -453,11 +590,26 @@ final class ApplicationUpdates {
 
   /// O mesmo ponto de entrada atende à versão inicial e às versões lado a lado.
   /// Mantém o byte 2 compartilhado até o encerramento de uma janela normal.
-  Future<({RandomAccessFile? lease, bool delegated})> boot() async {
+  Future<
+    ({
+      RandomAccessFile? lease,
+      bool delegated,
+      String? databasePath,
+      ProfileDatabaseLease? databaseLease,
+    })
+  >
+  boot() async {
     await File(database).parent.create(recursive: true);
     if (await journal.pending() ||
         (await journal.read())?.phase == ApplicationUpdatePhase.recovery) {
-      if (await completePending()) return (lease: null, delegated: true);
+      if (await completePending()) {
+        return (
+          lease: null,
+          delegated: true,
+          databasePath: null,
+          databaseLease: null,
+        );
+      }
     } else if (await journal.hasStaging()) {
       try {
         await completePending();
@@ -467,6 +619,8 @@ final class ApplicationUpdates {
     }
     final lease = await File(lockPath).open(mode: FileMode.append);
     var retain = false;
+    var databasePath = database;
+    ProfileDatabaseLease? databaseLease;
     try {
       await lease.lock(FileLock.shared, 2, 3);
       if (await journal.pending()) {
@@ -474,18 +628,28 @@ final class ApplicationUpdates {
       }
       final selected = (await journal.read())?.active;
       if (selected != null) {
+        final profile = await _activeDatabase();
+        databasePath = profile.path;
         final delegated = await withApplicationBundle(versions, selected, (
           executable,
           manifest,
         ) async {
-          if (manifest.schema != await applicationDatabaseSchema(database)) {
+          if (manifest.schema != profile.schema) {
             throw const UpdateFailure(UpdateProblem.incompatible);
           }
           final thisApp = WindowsPath.parse(
             Platform.resolvedExecutable,
             localOnly: true,
           );
-          if (thisApp.identity == executable.identity) return false;
+          if (thisApp.identity == executable.identity) {
+            databaseLease = await _holdProfileDatabase(profile.proof);
+            databasePath = databaseLease?.path ?? profile.path;
+            if (await applicationDatabaseSchema(databasePath) !=
+                manifest.schema) {
+              throw const UpdateFailure(UpdateProblem.incompatible);
+            }
+            return false;
+          }
           final challenge = _challenge();
           await _launchWithProof(executable, [
             '--mediaflow-launch-ack',
@@ -493,12 +657,29 @@ final class ApplicationUpdates {
           ], 'MEDIAFLOW_STARTED $challenge');
           return true;
         });
-        if (delegated) return (lease: null, delegated: true);
+        if (delegated) {
+          return (
+            lease: null,
+            delegated: true,
+            databasePath: null,
+            databaseLease: null,
+          );
+        }
+      } else if (await journal.activeDatabase() != null) {
+        throw const UpdateFailure(UpdateProblem.integrity);
       }
       retain = true;
-      return (lease: lease, delegated: false);
+      return (
+        lease: lease,
+        delegated: false,
+        databasePath: databasePath,
+        databaseLease: databaseLease,
+      );
     } finally {
-      if (!retain) await lease.close();
+      if (!retain) {
+        await databaseLease?.close();
+        await lease.close();
+      }
     }
   }
 
@@ -510,17 +691,24 @@ final class ApplicationUpdates {
     }
     final lease = await File(lockPath).open(mode: FileMode.append);
     var retain = false;
+    ProfileDatabaseLease? databaseLease;
     try {
       await lease.lock(FileLock.shared, 2, 3);
       final state = await journal.operationalState();
       final activation = state.activation;
       final candidate = state.selection.candidate;
+      final databaseProof = state.databases.candidate ?? state.databases.active;
       if (state.selection.phase != ApplicationUpdatePhase.opening ||
           activation == null ||
           candidate == null ||
           activation.challengeHash != _challengeHash(challenge)) {
         throw const UpdateFailure(UpdateProblem.health);
       }
+      if (state.databases.candidate case final staged?) {
+        await evolution.verifyStaged(staged, expectedSchema: activation.schema);
+      }
+      databaseLease = await _holdProfileDatabase(databaseProof);
+      final databasePath = databaseLease?.path ?? database;
       await withApplicationBundle(versions, candidate, (
         executable,
         manifest,
@@ -532,16 +720,54 @@ final class ApplicationUpdates {
         if (runtime.identity != executable.identity ||
             manifest.version != activation.version ||
             manifest.schema != activation.schema ||
-            await applicationDatabaseSchema(database, operational: true) !=
+            await applicationDatabaseSchema(databasePath, operational: true) !=
                 activation.schema) {
           throw const UpdateFailure(UpdateProblem.incompatible);
         }
       });
       retain = true;
-      return (lease: lease, activation: activation, candidate: candidate);
+      return (
+        lease: lease,
+        activation: activation,
+        candidate: candidate,
+        databasePath: databasePath,
+        databaseProof: databaseProof,
+        databaseLease: databaseLease,
+      );
     } finally {
-      if (!retain) await lease.close();
+      if (!retain) {
+        await databaseLease?.close();
+        await lease.close();
+      }
     }
+  }
+
+  /// Mantém a identidade da geração selecionada até o encerramento da janela.
+  Future<ProfileDatabaseLease?> _holdProfileDatabase(
+    ApplicationDatabaseProof? proof,
+  ) async {
+    if (proof == null) return null;
+    final resolved = Completer<String>();
+    final release = Completer<void>();
+    final pinned = evolution.withSelected(proof, (path) async {
+      resolved.complete(path);
+      await release.future;
+    });
+    unawaited(
+      pinned.then<void>(
+        (_) {},
+        onError: (Object error, StackTrace trace) {
+          if (!resolved.isCompleted) resolved.completeError(error, trace);
+        },
+      ),
+    );
+    return (
+      path: await resolved.future,
+      close: () async {
+        if (!release.isCompleted) release.complete();
+        await pinned;
+      },
+    );
   }
 
   Future<void> waitForOperationalCommit(OperationalStartup startup) async {
@@ -552,7 +778,10 @@ final class ApplicationUpdates {
       if (state.activation != startup.activation) break;
       if (phase == ApplicationUpdatePhase.confirmed ||
           phase == ApplicationUpdatePhase.rolledBack) {
-        if (state.selection.active != startup.candidate) break;
+        if (state.selection.active != startup.candidate ||
+            state.databases.active != startup.databaseProof) {
+          break;
+        }
         // Evita iniciar a recuperação da fila antes de o lançador devolver a trava.
         try {
           await startup.lease.lock(FileLock.shared, 0, 1);
@@ -575,10 +804,11 @@ final class ApplicationUpdates {
       // A seleção só muda depois que fila, motores e janelas liberam o perfil.
       await lock.lock(FileLock.exclusive, 0, 2);
       final phase = (await journal.read())?.phase;
-      if (phase == ApplicationUpdatePhase.opening) {
+      if (phase == ApplicationUpdatePhase.opening ||
+          phase == ApplicationUpdatePhase.migrating) {
         // Sem o coordenador, a candidata pode estar aguardando o diário com o
         // byte 2 compartilhado. Sinalize a falha antes de exigir esse byte.
-        await journal.abandonOperational();
+        await journal.abandonOperational(expected: phase!);
         return false;
       }
       if (phase == ApplicationUpdatePhase.openingFailed) return false;
@@ -597,7 +827,7 @@ final class ApplicationUpdates {
         );
       }
       try {
-        await _recoverStaging();
+        await _recoverStaging(recoverDatabase: true);
       } catch (_) {
         if (!delegated) rethrow;
         // Uma limpeza adiada não revoga a confirmação durável já gravada.
@@ -608,13 +838,11 @@ final class ApplicationUpdates {
     }
   }
 
-  Future<void> _recoverStaging() async {
+  Future<void> _recoverStaging({bool recoverDatabase = false}) async {
     final observed = await journal.read();
-    if (observed == null ||
-        await journal.pending() ||
-        !await Directory(versions.value).exists()) {
-      return;
-    }
+    if (observed == null || await journal.pending()) return;
+    if (recoverDatabase) await _recoverUnmigratedDatabases();
+    if (!await Directory(versions.value).exists()) return;
     final protected = {
       observed.active?.directory,
       observed.previous?.directory,
@@ -673,11 +901,49 @@ final class ApplicationUpdates {
     });
   }
 
+  Future<void> _recoverUnmigratedDatabases() async {
+    final pending = await journal.unfinishedDatabaseStaging();
+    if (pending.isEmpty) return;
+    final selection = (await journal.operationalState()).databases;
+    final protected = {selection.active?.name, selection.candidate?.name};
+    final parent = WindowsPath.parse(
+      p.windows.dirname(database),
+      localOnly: true,
+    );
+    await withPinnedUpdateDirectory(parent, (directory) async {
+      for (final snapshot in pending) {
+        if (protected.contains(snapshot.name) ||
+            directory.physicalKey != snapshot.directoryIdentity ||
+            !RegExp(
+              r'^application-db-[a-f0-9]{48}\.sqlite$',
+            ).hasMatch(snapshot.name)) {
+          continue;
+        }
+        final path = directory.file(snapshot.name);
+        if (['-wal', '-shm', '-journal'].any(
+          (suffix) =>
+              FileSystemEntity.typeSync(
+                '${path.value}$suffix',
+                followLinks: false,
+              ) !=
+              FileSystemEntityType.notFound,
+        )) {
+          continue;
+        }
+        if (removeRegisteredLocalFile(path, snapshot.fileIdentity)) {
+          await journal.forgetUnmigratedDatabase(snapshot.name);
+        }
+      }
+    });
+  }
+
   Future<void> restoreFromRecovery() async {
     final lock = await File(lockPath).open(mode: FileMode.append);
     try {
       await lock.lock(FileLock.exclusive, 0, 1);
-      await SqliteAuthorizedQueue(database).assertPublicationsSettled();
+      await SqliteAuthorizedQueue.assertPublicationsSettledReadOnly(
+        (await _activeDatabase()).path,
+      );
       await requestRollbackWhileHeld();
     } finally {
       await lock.close();
@@ -706,6 +972,9 @@ final class ApplicationUpdates {
     rollback: current.rollback,
   );
 }
+
+String migrationProof(String challenge, String version, int schema) =>
+    'MEDIAFLOW_MIGRATED $challenge $version $schema';
 
 Future<void> _launchOperational(
   WindowsPath executable,

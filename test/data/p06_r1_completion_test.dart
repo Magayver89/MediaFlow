@@ -163,6 +163,37 @@ void main() {
   });
 
   test(
+    'manifesto declara explicitamente os esquemas de origem compatíveis',
+    () {
+      ApplicationManifest parse(Map<String, Object?> json) =>
+          ApplicationManifest.parse(utf8.encode(jsonEncode(json)));
+      expect(parse(_manifest()).compatibleSourceSchemas, isEmpty);
+      final target = {..._manifest(), 'schema': 15};
+      expect(
+        parse({
+          ...target,
+          'compatibleSourceSchemas': [13, 14],
+        }).compatibleSourceSchemas,
+        {13, 14},
+      );
+      for (final invalid in [
+        null,
+        '14',
+        [14, 14],
+        [15],
+        [0],
+        [16],
+        [14.0],
+      ]) {
+        expect(
+          () => parse({...target, 'compatibleSourceSchemas': invalid}),
+          throwsA(isA<UpdateFailure>()),
+        );
+      }
+    },
+  );
+
+  test(
     'diário independente e preflight preservam banco e WAL confirmados',
     () async {
       final db = MediaDatabase.open(file);

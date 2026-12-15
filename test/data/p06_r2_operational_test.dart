@@ -2,8 +2,10 @@ import 'dart:io';
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mediaflow/core/windows_path.dart';
 import 'package:mediaflow/data/sqlite/media_database.dart';
 import 'package:mediaflow/domain/execution/execution.dart';
+import 'package:mediaflow/services/execution/windows_publication.dart';
 import 'package:mediaflow/services/infrastructure/application_update_journal.dart';
 import 'package:mediaflow/services/infrastructure/application_updates.dart';
 import 'package:mediaflow/services/infrastructure/official_releases.dart';
@@ -155,6 +157,106 @@ void main() {
       expect(
         (await updater.journal.read())?.phase,
         ApplicationUpdatePhase.opening,
+      );
+    },
+    skip: !Platform.isWindows,
+  );
+
+  test(
+    'seleciona o banco migrado junto ao binário e recusa rollback de esquema',
+    () async {
+      final target = (challengeHash: 'migration', version: '1.1.0', schema: 15);
+      final snapshot = (
+        name: 'application-db-${'a' * 48}.sqlite',
+        directoryIdentity: 'file-id:${'b' * 48}',
+        fileIdentity: 'file-id:${'c' * 48}',
+        sha256: 'd' * 64,
+        schema: 14,
+      );
+      final migrated = (
+        name: snapshot.name,
+        directoryIdentity: snapshot.directoryIdentity,
+        fileIdentity: snapshot.fileIdentity,
+        sha256: 'e' * 64,
+        schema: 15,
+      );
+      await updater.journal.registerDatabaseStaging(
+        snapshot.name,
+        snapshot.directoryIdentity,
+        snapshot.fileIdentity,
+      );
+      await updater.journal.beginMigration(target, snapshot);
+      final copy = await updater.journal.operationalState();
+      expect(copy.databases.candidate, snapshot);
+      expect(copy.databases.active, isNull);
+      expect(copy.selection.active, _previous);
+      await updater.journal.finishMigration(target, migrated);
+      final opening = (challengeHash: 'opening', version: '1.1.0', schema: 15);
+      await updater.journal.beginOperational(opening);
+      expect(await updater.journal.activeDatabase(), isNull);
+      await updater.journal.finishOperational(opening);
+      final selection = await ApplicationUpdateJournal(
+        profileDatabase.path,
+      ).operationalState();
+      expect(selection.selection.active, _candidate);
+      expect(selection.databases.active, migrated);
+      expect(selection.databases.candidate, isNull);
+
+      await updater.journal.change(ApplicationUpdatePhase.confirmed, (
+        phase: ApplicationUpdatePhase.health,
+        active: _candidate,
+        previous: _previous,
+        candidate: _previous,
+        rollback: true,
+      ));
+      await updater.journal.beginOperational(_activation);
+      await expectLater(
+        updater.journal.finishOperational(_activation),
+        throwsA(isA<UpdateFailure>()),
+      );
+      expect(await updater.journal.activeDatabase(), migrated);
+      expect((await updater.journal.read())?.active, _candidate);
+    },
+    skip: !Platform.isWindows,
+  );
+
+  test(
+    'limpa só o snapshot órfão atestado que ainda não pôde migrar',
+    () async {
+      final known = 'application-db-${'a' * 48}.sqlite';
+      final ambiguous = 'application-db-${'b' * 48}.sqlite';
+      final originalDigest = await sha256
+          .bind(profileDatabase.openRead())
+          .first;
+      await withPinnedUpdateDirectory(WindowsPath.parse(profile.path), (
+        directory,
+      ) async {
+        for (final name in [known, ambiguous]) {
+          await writeNewLocalFile(
+            directory.file(name),
+            Stream.value([1]),
+            register: (identity) => updater.journal.registerDatabaseStaging(
+              name,
+              directory.physicalKey,
+              identity,
+            ),
+          );
+        }
+      });
+      final sidecar = await File(
+        p.join(profile.path, '$ambiguous-wal'),
+      ).writeAsBytes([2]);
+      expect(await updater.completePending(), isFalse);
+      expect(await File(p.join(profile.path, known)).exists(), isFalse);
+      expect(await File(p.join(profile.path, ambiguous)).readAsBytes(), [1]);
+      expect(await sidecar.readAsBytes(), [2]);
+      expect(
+        await sha256.bind(profileDatabase.openRead()).first,
+        originalDigest,
+      );
+      expect(
+        (await updater.journal.unfinishedDatabaseStaging()).single.name,
+        ambiguous,
       );
     },
     skip: !Platform.isWindows,

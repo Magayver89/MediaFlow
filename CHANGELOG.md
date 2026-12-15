@@ -94,4 +94,5 @@
 
 - Vincula a autorização Firefox à identidade física da pasta protegida por DPAPI e unifica a política de miniaturas nos pontos de entrada e saída.
 - Adia a seleção definitiva da atualização até prova da abertura operacional e registra a recuperação de uma abertura interrompida.
+- Permite evolução SQLite comprovada em cópia consistente e confirma pacote e banco na mesma transação. O rollback incompatível preserva as novas gravações do banco ativo.
 - Acrescenta laboratórios Windows para interrupções e backup SQLite com WAL e migração sintética. [Evidências](docs/evidence/p06-r2-final-gates/REPORT.md)

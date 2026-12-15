@@ -56,6 +56,8 @@ String renderSanitizedDiagnostic(
         ApplicationUpdatePhase.waiting =>
           'Atualizações · aguardando fechamento',
         ApplicationUpdatePhase.health => 'Atualizações · verificação de saúde',
+        ApplicationUpdatePhase.migrating =>
+          'Atualizações · verificando evolução do banco em cópia',
         ApplicationUpdatePhase.opening =>
           'Atualizações · verificando abertura operacional',
         ApplicationUpdatePhase.openingFailed =>

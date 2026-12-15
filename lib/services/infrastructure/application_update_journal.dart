@@ -6,6 +6,7 @@ import 'package:path/path.dart' as p;
 import 'package:sqlite3/sqlite3.dart';
 
 import 'application_bundle.dart';
+import 'application_database_evolution.dart';
 import 'official_releases.dart';
 import 'windows_reference_vault.dart';
 
@@ -15,6 +16,7 @@ enum ApplicationUpdatePhase {
   validated,
   waiting,
   health,
+  migrating,
   opening,
   openingFailed,
   confirmed,
@@ -33,6 +35,15 @@ typedef ApplicationActivation = ({
   String challengeHash,
   String version,
   int schema,
+});
+typedef ApplicationDatabaseSelection = ({
+  ApplicationDatabaseProof? active,
+  ApplicationDatabaseProof? candidate,
+});
+typedef ApplicationDatabaseStaging = ({
+  String name,
+  String directoryIdentity,
+  String fileIdentity,
 });
 typedef ApplicationStagingEntry = ({
   String name,
@@ -68,6 +79,15 @@ final class ApplicationUpdateJournal {
           CREATE TABLE IF NOT EXISTS application_activation(
             id INTEGER PRIMARY KEY CHECK(id=1), challenge_hash TEXT NOT NULL,
             version TEXT NOT NULL, schema_version INTEGER NOT NULL
+          ) STRICT;
+          CREATE TABLE IF NOT EXISTS application_database_selection(
+            id INTEGER PRIMARY KEY CHECK(id=1), active TEXT, candidate TEXT
+          ) STRICT;
+          INSERT OR IGNORE INTO application_database_selection VALUES (1,NULL,NULL);
+          CREATE TABLE IF NOT EXISTS application_database_staging(
+            name TEXT PRIMARY KEY, directory_identity TEXT NOT NULL,
+            file_identity TEXT NOT NULL,
+            migration_started INTEGER NOT NULL CHECK(migration_started IN (0,1))
           ) STRICT;
           CREATE TABLE IF NOT EXISTS application_staging(
             folder TEXT PRIMARY KEY, identity TEXT NOT NULL
@@ -105,19 +125,133 @@ final class ApplicationUpdateJournal {
     ApplicationUpdatePhase.validated ||
     ApplicationUpdatePhase.waiting ||
     ApplicationUpdatePhase.health ||
+    ApplicationUpdatePhase.migrating ||
     ApplicationUpdatePhase.opening ||
     ApplicationUpdatePhase.openingFailed => true,
     _ => false,
   };
 
   Future<
-    ({ApplicationUpdateRecord selection, ApplicationActivation? activation})
+    ({
+      ApplicationUpdateRecord selection,
+      ApplicationActivation? activation,
+      ApplicationDatabaseSelection databases,
+    })
   >
   operationalState() => _use(
     (db) => _transaction(
       db,
-      () => (selection: _selection(db), activation: _activation(db)),
+      () => (
+        selection: _selection(db),
+        activation: _activation(db),
+        databases: _databaseSelection(db),
+      ),
     ),
+  );
+
+  Future<ApplicationDatabaseProof?> activeDatabase() async {
+    if (!await File(path).exists()) return null;
+    return _use((db) => _databaseSelection(db).active);
+  }
+
+  static ApplicationDatabaseSelection _databaseSelection(Database db) {
+    final row = db
+        .select('SELECT * FROM application_database_selection')
+        .single;
+    return (
+      active: _decodeDatabase(row['active']),
+      candidate: _decodeDatabase(row['candidate']),
+    );
+  }
+
+  Future<void> registerDatabaseStaging(
+    String name,
+    String directoryIdentity,
+    String fileIdentity,
+  ) => _use(
+    (db) => db.execute(
+      'INSERT INTO application_database_staging VALUES (?,?,?,0)',
+      [name, directoryIdentity, fileIdentity],
+    ),
+  );
+
+  Future<List<ApplicationDatabaseStaging>> unfinishedDatabaseStaging() => _use(
+    (db) => [
+      for (final row in db.select('''
+        SELECT name,directory_identity,file_identity FROM application_database_staging
+        WHERE migration_started=0 ORDER BY name
+      '''))
+        (
+          name: row['name'] as String,
+          directoryIdentity: row['directory_identity'] as String,
+          fileIdentity: row['file_identity'] as String,
+        ),
+    ],
+  );
+
+  Future<void> forgetUnmigratedDatabase(String name) => _use(
+    (db) => db.execute(
+      'DELETE FROM application_database_staging WHERE name=? AND migration_started=0',
+      [name],
+    ),
+  );
+
+  Future<void> beginMigration(
+    ApplicationActivation activation,
+    ApplicationDatabaseProof snapshot,
+  ) => _use(
+    (db) => _transaction(db, () {
+      if (activation.schema <= snapshot.schema) {
+        throw const UpdateFailure(UpdateProblem.incompatible);
+      }
+      db.execute(
+        '''
+        UPDATE application_database_staging SET migration_started=1
+        WHERE name=? AND directory_identity=? AND file_identity=? AND migration_started=0
+      ''',
+        [snapshot.name, snapshot.directoryIdentity, snapshot.fileIdentity],
+      );
+      if (db.updatedRows != 1) {
+        throw const UpdateFailure(UpdateProblem.integrity);
+      }
+      _movePhase(
+        db,
+        ApplicationUpdatePhase.health,
+        ApplicationUpdatePhase.migrating,
+      );
+      _storeActivation(db, activation);
+      db.execute(
+        'UPDATE application_database_selection SET candidate=? WHERE id=1',
+        [_encodeDatabase(snapshot)],
+      );
+    }),
+  );
+
+  Future<void> finishMigration(
+    ApplicationActivation activation,
+    ApplicationDatabaseProof verified,
+  ) => _use(
+    (db) => _transaction(db, () {
+      final initial = _databaseSelection(db).candidate;
+      if (_activation(db) != activation ||
+          initial == null ||
+          initial.name != verified.name ||
+          initial.directoryIdentity != verified.directoryIdentity ||
+          initial.fileIdentity != verified.fileIdentity ||
+          activation.schema != verified.schema) {
+        throw const UpdateFailure(UpdateProblem.integrity);
+      }
+      _movePhase(
+        db,
+        ApplicationUpdatePhase.migrating,
+        ApplicationUpdatePhase.health,
+      );
+      db.execute('DELETE FROM application_activation');
+      db.execute(
+        'UPDATE application_database_selection SET candidate=? WHERE id=1',
+        [_encodeDatabase(verified)],
+      );
+    }),
   );
 
   static ApplicationActivation? _activation(Database db) {
@@ -137,10 +271,7 @@ final class ApplicationUpdateJournal {
         ApplicationUpdatePhase.health,
         ApplicationUpdatePhase.opening,
       );
-      db.execute(
-        'INSERT OR REPLACE INTO application_activation VALUES (1,?,?,?)',
-        [activation.challengeHash, activation.version, activation.schema],
-      );
+      _storeActivation(db, activation);
     }),
   );
 
@@ -148,10 +279,15 @@ final class ApplicationUpdateJournal {
     (db) => _transaction(db, () {
       final current = _selection(db);
       final candidate = current.candidate;
+      final databases = _databaseSelection(db);
       if (current.phase != ApplicationUpdatePhase.opening ||
           candidate == null ||
           _activation(db) != activation) {
         throw const UpdateFailure(UpdateProblem.pending);
+      }
+      final database = databases.candidate ?? databases.active;
+      if (database != null && database.schema != activation.schema) {
+        throw const UpdateFailure(UpdateProblem.incompatible);
       }
       final previous = [
         current.active,
@@ -166,19 +302,32 @@ final class ApplicationUpdateJournal {
         candidate: null,
         rollback: false,
       ));
+      db.execute(
+        'UPDATE application_database_selection SET active=?, candidate=NULL WHERE id=1',
+        [_encodeDatabase(database)],
+      );
+      if (databases.candidate case final published?) {
+        db.execute('DELETE FROM application_database_staging WHERE name=?', [
+          published.name,
+        ]);
+      }
     }),
   );
 
-  Future<void> abandonOperational() => _use(
+  Future<void> abandonOperational({
+    ApplicationUpdatePhase expected = ApplicationUpdatePhase.opening,
+  }) => _use(
     (db) => _transaction(db, () {
-      _movePhase(
-        db,
-        ApplicationUpdatePhase.opening,
-        ApplicationUpdatePhase.openingFailed,
-      );
+      _movePhase(db, expected, ApplicationUpdatePhase.openingFailed);
       db.execute('DELETE FROM application_activation');
     }),
   );
+
+  static void _storeActivation(Database db, ApplicationActivation activation) =>
+      db.execute(
+        'INSERT OR REPLACE INTO application_activation VALUES (1,?,?,?)',
+        [activation.challengeHash, activation.version, activation.schema],
+      );
 
   static void _movePhase(
     Database db,
@@ -214,8 +363,11 @@ final class ApplicationUpdateJournal {
   Future<bool> hasStaging() async =>
       await File(path).exists() &&
       await _use(
-        (db) =>
-            db.select('SELECT 1 FROM application_staging LIMIT 1').isNotEmpty,
+        (db) => db.select('''
+          SELECT 1 FROM application_staging
+          UNION ALL SELECT 1 FROM application_database_staging WHERE migration_started=0
+          LIMIT 1
+        ''').isNotEmpty,
       );
 
   Future<void> registerEntry(
@@ -269,8 +421,17 @@ final class ApplicationUpdateJournal {
 
   Future<void> change(
     ApplicationUpdatePhase expected,
-    ApplicationUpdateRecord next,
-  ) => _use((db) => _change(db, expected, next));
+    ApplicationUpdateRecord next, {
+    bool clearDatabaseCandidate = false,
+  }) => _use((db) {
+    if (!clearDatabaseCandidate) return _change(db, expected, next);
+    return _transaction(db, () {
+      _change(db, expected, next);
+      db.execute(
+        'UPDATE application_database_selection SET candidate=NULL WHERE id=1',
+      );
+    });
+  });
 
   static void _change(
     Database db,
@@ -318,4 +479,22 @@ final class ApplicationUpdateJournal {
       manifestSha256: doc['manifestSha256'] as String,
     );
   }
+
+  static String? _encodeDatabase(ApplicationDatabaseProof? proof) =>
+      proof == null
+      ? null
+      : base64Encode(
+          const WindowsReferenceVault().protect(
+            jsonEncode(applicationDatabaseProofJson(proof)),
+          ),
+        );
+
+  static ApplicationDatabaseProof? _decodeDatabase(Object? value) =>
+      value == null
+      ? null
+      : parseApplicationDatabaseProof(
+          jsonDecode(
+            const WindowsReferenceVault().reveal(base64Decode(value as String)),
+          ),
+        );
 }

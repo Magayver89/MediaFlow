@@ -78,7 +78,7 @@ function Read-Sentinels([string] $Root) {
 }
 
 $environment = @{}
-foreach ($name in 'PATH', 'LOCALAPPDATA', 'APPDATA', 'MEDIAFLOW_P06_R2_PROFILE', 'MEDIAFLOW_P06_R1_STARTUP_LOCAL') {
+foreach ($name in 'PATH', 'LOCALAPPDATA', 'APPDATA', 'TEMP', 'TMP', 'MEDIAFLOW_P06_R2_PROFILE', 'MEDIAFLOW_P06_R1_STARTUP_LOCAL') {
     $environment[$name] = [Environment]::GetEnvironmentVariable($name)
 }
 $realProfile = Join-Path $environment.LOCALAPPDATA 'MediaFlow'
@@ -91,6 +91,7 @@ foreach ($name in 'appearance.txt', 'data/mediaflow.db', 'data/mediaflow.db-wal'
 $guardBefore = @(Read-Sentinels $guard)
 $results = [Collections.Generic.List[object]]::new()
 $handoffExit = $null
+$testTemp = (Get-Item -LiteralPath ([IO.Path]::GetTempPath())).FullName
 Push-Location -LiteralPath $repository
 try {
     $interruptionProgram = Build-Laboratory 'p06_r2_interruption_lab'
@@ -116,8 +117,10 @@ try {
         }
     }
     $env:PATH = "$original;$($environment.PATH)"
+    $env:TEMP = $testTemp
+    $env:TMP = $testTemp
     foreach ($point in $Scenario) {
-        $profile = Join-Path ([IO.Path]::GetTempPath()) ('mediaflow-p06-r2-' + [Guid]::NewGuid().ToString('N').Substring(0, 8))
+        $profile = Join-Path $testTemp ('mediaflow-p06-r2-' + [Guid]::NewGuid().ToString('N').Substring(0, 8))
         $roaming = Join-Path $profile 'roaming'
         $null = New-Item -ItemType Directory -Path $roaming
         $env:LOCALAPPDATA = $profile
@@ -134,10 +137,11 @@ try {
         } else {
             $results.Add([ordered]@{ scenario = $point; result = 'FAIL'; exitCode = $code })
             Write-Output "$point falhou (código $code)."
+            Get-Content -LiteralPath $log -TotalCount 3
         }
     }
     if (!$ReuseFixtures) {
-        $profile = Join-Path ([IO.Path]::GetTempPath()) ('mediaflow-p06-r1-start-' + [Guid]::NewGuid().ToString('N').Substring(0, 8))
+        $profile = Join-Path $testTemp ('mediaflow-p06-r1-start-' + [Guid]::NewGuid().ToString('N').Substring(0, 8))
         $roaming = Join-Path $profile 'roaming'
         $null = New-Item -ItemType Directory -Path $roaming
         $env:LOCALAPPDATA = $profile
@@ -148,7 +152,10 @@ try {
             (Join-Path $original 'MediaFlowProcessHost.exe') $originalArchive '0.1.0' $candidate '0.1.1' (Join-Path $original 'MediaFlow.exe') *> $log
         $handoffExit = $LASTEXITCODE
         if ($handoffExit -eq 0) { Get-Content -LiteralPath $log }
-        else { Write-Output "O laboratório de abertura operacional falhou (código $handoffExit)." }
+        else {
+            Write-Output "O laboratório de abertura operacional falhou (código $handoffExit)."
+            Get-Content -LiteralPath $log -TotalCount 3
+        }
     }
 } finally {
     Pop-Location
