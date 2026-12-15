@@ -80,3 +80,7 @@ O bootstrap local da P06 usa a migração 13, a autorização por revisão e o a
 ## P06-R1 — Conclusão dos gates da P06
 
 Usar o SHA publicado como base do trabalho. Verificar o protocolo de atualização lado a lado, a restauração dos motores, a exportação consolidada e a recuperação de staging em perfis isolados. Manter as evidências iniciais da P06 e registrar a revisão em diretório próprio. [Decisão](docs/decisions/0015-p06-r1-application-activation.md)
+
+## P06-R2 — Segurança e aceitação
+
+Partir da R1 publicada, atestar a pasta Firefox, centralizar miniaturas, confirmar a abertura operacional antes da seleção definitiva e validar interrupções em laboratório Windows. Avaliar evolução de esquema com um banco sintético e rollback seguro diante de novas gravações. Consolidar a regressão, as revisões técnicas e os artefatos da R2. [Evidências](docs/evidence/p06-r2-final-gates/REPORT.md)

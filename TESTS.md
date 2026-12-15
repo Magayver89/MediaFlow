@@ -257,3 +257,7 @@ Passaram 126/126 testes Flutter, 14/14 nativos Windows, 9/9 de publicação NTFS
 Os ensaios da revisão usam diretórios isolados e dados sintéticos. Os casos novos verificam a projeção do diagnóstico, o espelho de eventos da fila, a limpeza por identidade, o manifesto do aplicativo e a leitura do esquema com WAL. Os laboratórios Windows exercitam o pacote completo, a saúde e a restauração. [Resultados da revisão](docs/evidence/p06-r1-completion/REPORT.md)
 
 Foram executados 204 testes Flutter, 16 nativos Windows, 13 ensaios NTFS e 1 validação do ICO. As quatro sentinelas permaneceram iguais em cada suíte. Houve 10 verificações de conversão e bitrate, 6 do modo Original e 3 de legendas. A evidência lista as capturas sintéticas e as lacunas da matriz de recuperação e de interface. [Resultados estruturados](docs/evidence/p06-r1-completion/resultados.json) · [Roteiro de aceite](docs/evidence/p06-r1-completion/ACCEPTANCE.md)
+
+## P06-R2 — Identidade, confirmação operacional e recuperação
+
+Usar perfis Firefox sintéticos, DPAPI, SQLite temporário, HTTP simulado e estado persistido. Verificar perfil original, substituição, referência legada, junction, reautorização de lote, registros legados de miniaturas e redirecionamentos. O laboratório de atualização compila versões de teste e encerra o trabalhador com Job Objects nos pontos duráveis. O laboratório SQLite cobre o ponto G com migração sintética e um processo interrompido antes do commit. As capturas usam apenas widgets e dados de teste. [Resultados e limites](docs/evidence/p06-r2-final-gates/REPORT.md)

@@ -7,6 +7,7 @@ import 'package:path/path.dart' as p;
 import '../../core/windows_path.dart';
 import '../../domain/catalog/metadata.dart';
 import '../../domain/catalog/native_output.dart';
+import '../../domain/catalog/thumbnail_url.dart';
 import '../../domain/catalog/youtube_link.dart';
 import '../../domain/infrastructure/access_configuration.dart';
 import '../../domain/infrastructure/infrastructure_settings.dart';
@@ -241,9 +242,11 @@ final class YoutubeMetadataService implements MetadataService {
     }
     if (failure != null) throw QueryFailure(failure);
     if (malformed) throw const QueryFailure(QueryProblem.invalidJson);
-    final text = output.toString();
-    final count = maxItems;
-    final result = await Isolate.run(() => parseCatalog(text, kind, count));
+    final result = await _parseCatalogInBackground(
+      output.toString(),
+      kind,
+      maxItems,
+    );
     if (cancellation.isCancelled) {
       throw const QueryFailure(QueryProblem.cancelled);
     }
@@ -255,6 +258,12 @@ final class YoutubeMetadataService implements MetadataService {
     return result;
   }
 }
+
+Future<CatalogResult> _parseCatalogInBackground(
+  String text,
+  QueryKind kind,
+  int maxItems,
+) => Isolate.run(() => parseCatalog(text, kind, maxItems));
 
 QueryProblem? classifyDiagnostic(String stderr, QueryKind kind, int? exitCode) {
   final messages = stderr
@@ -457,11 +466,11 @@ VideoMetadata _video(Map<String, dynamic> map, {required bool playlist}) {
   final duration = map['duration'];
   final formats = map['formats'];
   final thumbnail =
-      _image(map['thumbnail']) ??
+      approvedThumbnailUrl(map['thumbnail']) ??
       (map['thumbnails'] is List
           ? (map['thumbnails'] as List)
                 .whereType<Map>()
-                .map((e) => _image(e['url']))
+                .map((e) => approvedThumbnailUrl(e['url']))
                 .nonNulls
                 .lastOrNull
           : null);
@@ -515,24 +524,3 @@ List<String>? _languages(Object? value) => value is Map<String, dynamic>
         ),
       )
     : null;
-
-Uri? _image(Object? value) {
-  final text = _string(value);
-  final uri = text == null ? null : Uri.tryParse(text);
-  if (uri == null ||
-      uri.scheme != 'https' ||
-      uri.authority.contains('@') ||
-      uri.hasPort) {
-    return null;
-  }
-  return {
-        'i.ytimg.com',
-        'i1.ytimg.com',
-        'i2.ytimg.com',
-        'i3.ytimg.com',
-        'i4.ytimg.com',
-        'img.youtube.com',
-      }.contains(uri.host)
-      ? Uri(scheme: 'https', host: uri.host, path: uri.path)
-      : null;
-}

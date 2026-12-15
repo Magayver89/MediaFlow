@@ -101,3 +101,7 @@ Versão planejada: 1.0.0. Licença de distribuição ainda não definida.
 ## Revisão P06-R1
 
 A P06-R1 parte da implementação parcial publicada e trata os gates de atualização, restauração, diagnóstico e validação integrada. A P07 continua condicionada ao aceite formal. [Relatório P06-R1](docs/evidence/p06-r1-completion/REPORT.md)
+
+## Revisão P06-R2
+
+A revisão fortalece a autorização de perfil Firefox, o carregamento de miniaturas e a confirmação operacional da atualização. Os ensaios em perfis sintéticos verificam recuperação, rollback e compatibilidade do SQLite. [Relatório da R2](docs/evidence/p06-r2-final-gates/REPORT.md)

@@ -9,6 +9,7 @@ import '../../domain/catalog/artifact_validation.dart';
 import '../../domain/catalog/native_output.dart';
 import '../../domain/catalog/planning.dart';
 import '../../domain/catalog/subtitle_selection.dart';
+import '../../domain/catalog/thumbnail_url.dart';
 import '../../domain/catalog/youtube_link.dart';
 import '../../domain/execution/execution.dart';
 import '../../domain/execution/partial_transfer.dart';
@@ -16,6 +17,7 @@ import '../../domain/execution/conversion_preferences.dart';
 import '../../domain/infrastructure/infrastructure_settings.dart';
 import '../../domain/infrastructure/access_configuration.dart';
 import '../catalog/local_media_validation.dart';
+import '../catalog/thumbnail_source.dart';
 import '../catalog/youtube_metadata_service.dart';
 import '../engines/engine_manager.dart';
 import '../infrastructure/youtube_access.dart';
@@ -214,7 +216,7 @@ final class YtDlpTransfer {
               : null,
           cover: session?.authenticated == true
               ? null
-              : _thumbnail(value['thumbnail']),
+              : approvedThumbnailUrl(value['thumbnail']),
         ),
       );
     } on FormatException {
@@ -867,49 +869,17 @@ final class CoverSource {
     WindowsPath output,
     ProcessCancellation signal,
   ) async {
-    if (signal.isCancelled) return false;
-    final client = HttpClient()..connectionTimeout = const Duration(seconds: 8);
-    final unsubscribe = signal.listen(() => client.close(force: true));
-    final deadline = Timer(
-      const Duration(seconds: 15),
-      () => client.close(force: true),
-    );
     try {
-      final request = await client
-          .getUrl(uri)
-          .timeout(const Duration(seconds: 8));
-      request.followRedirects = false;
-      final response = await request.close().timeout(
-        const Duration(seconds: 8),
+      final bytes = await const ThumbnailSource().fetch(
+        uri,
+        cancellation: signal,
       );
-      if (response.statusCode != 200 ||
-          response.contentLength > 5 * 1024 * 1024) {
-        return false;
-      }
-      final bytes = <int>[];
-      await for (final chunk in response.timeout(const Duration(seconds: 8))) {
-        if (bytes.length + chunk.length > 5 * 1024 * 1024) return false;
-        bytes.addAll(chunk);
-      }
-      if (bytes.length < 12 ||
-          !(bytes[0] == 0xff && bytes[1] == 0xd8 ||
-              bytes[0] == 0x89 &&
-                  String.fromCharCodes(bytes.getRange(1, 4)) == 'PNG' ||
-              String.fromCharCodes(bytes.getRange(0, 4)) == 'RIFF' &&
-                  String.fromCharCodes(bytes.getRange(8, 12)) == 'WEBP')) {
-        return false;
-      }
+      if (bytes == null) return false;
       await File(output.value).create(exclusive: true);
       await File(output.value).writeAsBytes(bytes, flush: true);
       return true;
-    } on IOException {
+    } on FileSystemException {
       return false;
-    } on TimeoutException {
-      return false;
-    } finally {
-      deadline.cancel();
-      unsubscribe();
-      client.close(force: true);
     }
   }
 }
@@ -1002,26 +972,6 @@ String? _metadataText(Object? value) {
       .replaceAll(RegExp(r'[\x00-\x1f]'), ' ')
       .trim();
   return result.isEmpty || result.length > 512 ? null : result;
-}
-
-Uri? _thumbnail(Object? raw) {
-  final url = raw is String && raw.length <= 2048 ? Uri.tryParse(raw) : null;
-  if (url == null ||
-      url.scheme != 'https' ||
-      url.authority.contains('@') ||
-      url.hasPort) {
-    return null;
-  }
-  return {
-        'i.ytimg.com',
-        'i1.ytimg.com',
-        'i2.ytimg.com',
-        'i3.ytimg.com',
-        'i4.ytimg.com',
-        'img.youtube.com',
-      }.contains(url.host)
-      ? url
-      : null;
 }
 
 ArtifactStamp requireArtifactStamp(ArtifactStamp? stamp) {

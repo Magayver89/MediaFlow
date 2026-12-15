@@ -1,4 +1,5 @@
 // Laboratório local. Os ZIPs são fixtures e nunca são tratados como releases.
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:crypto/crypto.dart';
@@ -14,9 +15,35 @@ import 'package:mediaflow/services/process/process_runner.dart';
 import 'package:mediaflow/services/process/windows_process_runner.dart';
 import 'package:path/path.dart' as p;
 
+RandomAccessFile? _simulatedWindow;
+
 Future<void> main(List<String> args) async {
   if (args.length == 2 && args.first == '--interrupt-staging') {
     await _interruptibleStaging(args.last);
+    return;
+  }
+  if (args.length == 3 && args.first == '--complete-fixture') {
+    final directory = _isolatedStartupDirectory();
+    final expected = directory == null
+        ? null
+        : p.join(directory, 'MediaFlow', 'data', 'mediaflow.db');
+    _verify(
+      expected != null && p.equals(expected, args[1]),
+      'Perfil do processo isolado',
+    );
+    final runner = WindowsProcessRunner(
+      launcher: WindowsPath.parse(args[2], localOnly: true),
+    );
+    final updates = ApplicationUpdates(
+      args[1],
+      _FixtureArchive(File(args[1])),
+      _ObservedHealth(runner),
+      checkpoint: (point) async => stderr.writeln(point.name),
+    );
+    _verify(
+      await updates.completePending(),
+      'A candidata comprovou a abertura operacional',
+    );
     return;
   }
   if (!{3, 5, 6}.contains(args.length)) {
@@ -28,15 +55,7 @@ Future<void> main(List<String> args) async {
   }
   final root = await Directory.systemTemp.createTemp('mediaflow-p06-r1-lab-');
   try {
-    final startup = Platform.environment['MEDIAFLOW_P06_R1_STARTUP_LOCAL'];
-    if (startup != null) {
-      _verify(
-        startup == Platform.environment['LOCALAPPDATA'] &&
-            p.windows.isWithin(Directory.systemTemp.path, startup) &&
-            p.windows.basename(startup).startsWith('mediaflow-p06-r1-start-'),
-        'Perfil de inicialização isolado',
-      );
-    }
+    final startup = _isolatedStartupDirectory();
     final path = startup == null
         ? p.join(root.path, 'lab.db')
         : p.join(startup, 'MediaFlow', 'data', 'mediaflow.db');
@@ -46,17 +65,17 @@ Future<void> main(List<String> args) async {
       "INSERT INTO settings VALUES('destination','C:\\p06-r1-fixture')",
     );
     database.close();
-    final runner = WindowsProcessRunner(
-      launcher: WindowsPath.parse(args[0], localOnly: true),
-    );
+    final host = WindowsPath.parse(args[0], localOnly: true);
+    final runner = WindowsProcessRunner(launcher: host);
     final origin = args.length == 6
         ? WindowsPath.parse(args[5], localOnly: true)
         : null;
     final first = origin == null
-        ? await _activate(path, runner, args[1], args[2], '0.0.0')
+        ? await _activate(path, runner, host, args[1], args[2], '0.0.0')
         : await _activate(
             path,
             runner,
+            host,
             args[3],
             args[4],
             args[2],
@@ -72,7 +91,11 @@ Future<void> main(List<String> args) async {
     ).exists()) {
       throw StateError('Executável ativo ausente');
     }
-    stdout.writeln('Pacote completo ativado com saúde real.');
+    stdout.writeln(
+      startup == null
+          ? 'Pacote completo aprovado na saúde real com abertura simulada.'
+          : 'Pacote completo ativado com saúde e abertura operacional reais.',
+    );
     if (origin != null) {
       if (startup != null) {
         final launch = await runner.run(
@@ -99,7 +122,7 @@ Future<void> main(List<String> args) async {
       await _waitForFixtureExit(
         () => _held(first, first.requestRollbackWhileHeld),
       );
-      await _waitForFixtureExit(first.completePending);
+      await _waitForFixtureExit(() => _completeFixture(first, runner, host));
       final state = (await first.journal.read())!;
       _verify(
         state.phase == ApplicationUpdatePhase.rolledBack &&
@@ -112,6 +135,7 @@ Future<void> main(List<String> args) async {
       await _activate(
         path,
         const _StaleHealth(),
+        host,
         args[3],
         args[4],
         args[2],
@@ -119,14 +143,32 @@ Future<void> main(List<String> args) async {
       );
       await _verifyBadPackage(path, runner, args[3], args[4], args[2]);
       await _verifyOlderSchema(root, (await first.journal.read())!.active!);
+      if (startup != null) {
+        await _verifyOperationalFailure(
+          root,
+          path,
+          runner,
+          host,
+          args[3],
+          args[4],
+          args[2],
+        );
+      }
     } else if (args.length == 5) {
-      final second = await _activate(path, runner, args[3], args[4], args[2]);
+      final second = await _activate(
+        path,
+        runner,
+        host,
+        args[3],
+        args[4],
+        args[2],
+      );
       _verify(
         (await second.journal.read())?.previous == initial,
         'Pacote anterior preservado',
       );
       await _held(second, second.requestRollbackWhileHeld);
-      await second.completePending();
+      await _completeFixture(second, runner, host);
       final state = (await second.journal.read())!;
       _verify(
         state.phase == ApplicationUpdatePhase.rolledBack &&
@@ -154,6 +196,199 @@ Future<void> main(List<String> args) async {
   } finally {
     await root.delete(recursive: true);
   }
+}
+
+final class _ObservedHealth implements ProcessRunner {
+  const _ObservedHealth(this.runner);
+  final ProcessRunner runner;
+
+  @override
+  Future<ProcessReport> run(
+    ProcessRequest request, {
+    ProcessCancellation? cancellation,
+    void Function(OutputChunk)? onOutput,
+  }) async {
+    final report = await runner.run(
+      request,
+      cancellation: cancellation,
+      onOutput: onOutput,
+    );
+    stderr.writeln(
+      'Saúde: ${report.diagnostic}; prova=${report.stdout.contains("MEDIAFLOW_HEALTH")}',
+    );
+    return report;
+  }
+}
+
+Future<void> _verifyOperationalFailure(
+  Directory root,
+  String database,
+  ProcessRunner runner,
+  WindowsPath host,
+  String zip,
+  String version,
+  String installed,
+) async {
+  final alternate = await Directory(p.join(root.path, 'alternate')).create();
+  MediaDatabase.open(
+    File(p.join(alternate.path, 'MediaFlow', 'data', 'mediaflow.db')),
+  ).close();
+  final archive = File(p.absolute(zip));
+  final release = await _fixtureRelease(archive, version);
+  for (final loseProof in [false, true]) {
+    var reachedOperationalLaunch = false;
+    final updater = ApplicationUpdates(
+      database,
+      _FixtureArchive(archive),
+      runner,
+      operationalLauncher:
+          (executable, challenge, nativeVersion, schema) async {
+            reachedOperationalLaunch = true;
+            final proof = operationalProof(challenge, nativeVersion, schema);
+            final process = await Process.start(
+              executable.value,
+              ['--mediaflow-update-start', challenge],
+              workingDirectory: p.dirname(executable.value),
+              environment: loseProof
+                  ? null
+                  : {
+                      'LOCALAPPDATA': alternate.path,
+                      'APPDATA': p.join(alternate.path, 'roaming'),
+                    },
+            );
+            await process.stdin.close();
+            var ended = false;
+            var consumed = 0;
+            final errors = process.stderr.drain<void>();
+            final output = process.stdout
+                .takeWhile((chunk) => (consumed += chunk.length) <= 4096)
+                .transform(utf8.decoder)
+                .transform(const LineSplitter());
+            try {
+              if (loseProof) {
+                await output
+                    .firstWhere((line) => line == proof)
+                    .timeout(const Duration(seconds: 25));
+                _verify(
+                  process.kill(),
+                  'Encerramento real após a janela operacional',
+                );
+                await process.exitCode.timeout(const Duration(seconds: 5));
+                ended = true;
+              } else {
+                final lines = await output.toList().timeout(
+                  const Duration(seconds: 25),
+                );
+                final code = await process.exitCode.timeout(
+                  const Duration(seconds: 5),
+                );
+                ended = true;
+                _verify(
+                  code == 3 && !lines.contains(proof),
+                  'Perfil sintético diferente não produziu confirmação',
+                );
+              }
+            } finally {
+              if (!ended) process.kill();
+              await errors.timeout(const Duration(seconds: 5));
+            }
+            if (!loseProof) throw const UpdateFailure(UpdateProblem.health);
+            // A confirmação chegou no pipe. A janela não está mais viva no CAS.
+          },
+    );
+    final previous = (await updater.journal.read())!.active;
+    await _waitForFixtureExit(
+      () => _held(
+        updater,
+        () => updater.prepareWhileHeld(
+          release,
+          installed,
+          ProcessCancellation(),
+          (_, _) {},
+        ),
+      ),
+    );
+    final expected = (await updater.journal.read())!.candidate!;
+    _verify(
+      !await updater.completePending(),
+      'Operação incompleta não delegou execução',
+    );
+    final failed = (await updater.journal.read())!;
+    _verify(
+      reachedOperationalLaunch &&
+          failed.phase == ApplicationUpdatePhase.openingFailed &&
+          failed.active == previous &&
+          failed.candidate == expected &&
+          await updater.journal.pending(),
+      'Falha ou perda comunicada preservou seleção e bloqueou a fila',
+    );
+    _verify(
+      await applicationDatabaseSchema(database) == mediaMigrations.last.version,
+      'Banco de ensaio preservado',
+    );
+    // A reabertura lê a decisão durável sem repetir a candidata que falhou.
+    _verify(!await updater.completePending(), 'Falha durável após reabertura');
+    stdout.writeln(
+      loseProof
+          ? 'Candidata real abriu a janela e foi encerrada antes da confirmação no diário.'
+          : 'Candidata real passou na saúde, recusou um perfil sintético diferente e preservou a versão anterior.',
+    );
+    await _waitForFixtureExit(updater.restoreFromRecovery);
+    await _waitForFixtureExit(() => _completeFixture(updater, runner, host));
+    _verify(
+      (await updater.journal.read())?.active == previous,
+      'Versão anterior reaberta',
+    );
+  }
+}
+
+String? _isolatedStartupDirectory() {
+  final directory = Platform.environment['MEDIAFLOW_P06_R1_STARTUP_LOCAL'];
+  if (directory != null) {
+    _verify(
+      directory == Platform.environment['LOCALAPPDATA'] &&
+          p.windows.isWithin(Directory.systemTemp.path, directory) &&
+          p.windows.basename(directory).startsWith('mediaflow-p06-r1-start-'),
+      'Perfil de inicialização isolado',
+    );
+  }
+  return directory;
+}
+
+Future<void> _completeFixture(
+  ApplicationUpdates updater,
+  ProcessRunner runner,
+  WindowsPath host,
+) async {
+  if (_isolatedStartupDirectory() == null) {
+    try {
+      await updater.completePending();
+    } finally {
+      await _simulatedWindow?.close();
+      _simulatedWindow = null;
+    }
+    return;
+  }
+  // O host vincula a janela de ensaio e seus descendentes ao processo de teste.
+  final report = await runner.run(
+    ProcessRequest(
+      executable: WindowsPath.parse(Platform.resolvedExecutable),
+      arguments: [
+        '--packages=.dart_tool/package_config.json',
+        Platform.script.toFilePath(),
+        '--complete-fixture',
+        updater.database,
+        host.value,
+      ],
+      workingDirectory: WindowsPath.parse(Directory.current.path),
+      timeout: const Duration(seconds: 90),
+    ),
+  );
+  _verify(
+    report.outcome == ProcessOutcome.exited && report.exitCode == 0,
+    'Ativação operacional em processo isolado: ${report.diagnostic}; '
+    'fase ${(await updater.journal.read())?.phase.name}. ${report.stderr.trim()}',
+  );
 }
 
 Future<void> _verifyOlderSchema(
@@ -369,6 +604,7 @@ Future<void> _verifyInterruptedCleanup(
 Future<ApplicationUpdates> _activate(
   String database,
   ProcessRunner runner,
+  WindowsPath host,
   String zip,
   String version,
   String installed, {
@@ -377,18 +613,22 @@ Future<ApplicationUpdates> _activate(
 }) async {
   final file = File(p.absolute(zip));
   final source = _FixtureArchive(file);
-  final updates = ApplicationUpdates(database, source, runner);
+  final updates = _isolatedStartupDirectory() == null
+      ? ApplicationUpdates(
+          database,
+          source,
+          runner,
+          operationalLauncher: (_, _, _, _) async {
+            final window = await File(
+              p.join(p.dirname(database), 'execution.lock'),
+            ).open(mode: FileMode.append);
+            _simulatedWindow = window;
+            await window.lock(FileLock.shared, 2, 3);
+          },
+        )
+      : ApplicationUpdates(database, source, runner);
   final previous = (await updates.journal.read())?.active;
-  final sha = (await sha256.bind(file.openRead()).first).toString();
-  final release = (
-    component: UpdateComponent.mediaFlow,
-    version: version,
-    tag: 'v$version',
-    publishedAt: DateTime.utc(2026),
-    asset: 'MediaFlow-Windows-x64.zip',
-    sha256: sha,
-    size: await file.length(),
-  );
+  final release = await _fixtureRelease(file, version);
   await _held(
     updates,
     () => updates.prepareWhileHeld(
@@ -416,7 +656,11 @@ Future<ApplicationUpdates> _activate(
   } finally {
     await observer.close();
   }
-  await updates.completePending();
+  if (rejected) {
+    await updates.completePending();
+  } else {
+    await _completeFixture(updates, runner, host);
+  }
   final state = (await updates.journal.read())!;
   if (rejected) {
     _verify(
@@ -436,6 +680,16 @@ Future<ApplicationUpdates> _activate(
   );
   return updates;
 }
+
+Future<OfficialRelease> _fixtureRelease(File file, String version) async => (
+  component: UpdateComponent.mediaFlow,
+  version: version,
+  tag: 'v$version',
+  publishedAt: DateTime.utc(2026),
+  asset: 'MediaFlow-Windows-x64.zip',
+  sha256: (await sha256.bind(file.openRead()).first).toString(),
+  size: await file.length(),
+);
 
 final class _StaleHealth implements ProcessRunner {
   const _StaleHealth();

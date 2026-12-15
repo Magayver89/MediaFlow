@@ -8,6 +8,7 @@ import 'core/mediaflow_app.dart';
 import 'core/windows_path.dart';
 import 'data/sqlite/sqlite_infrastructure_settings.dart';
 import 'services/execution/windows_publication.dart';
+import 'services/infrastructure/application_update_journal.dart';
 import 'services/infrastructure/application_updates.dart';
 import 'services/infrastructure/official_releases.dart';
 import 'services/process/windows_process_runner.dart';
@@ -29,12 +30,27 @@ Future<void> main(List<String> arguments) async {
         const OfficialReleases(),
         WindowsProcessRunner(),
       );
+      if (arguments.contains('--mediaflow-update-start')) {
+        await _operationalStartup(updates, arguments);
+        return;
+      }
       final startup = await updates.boot();
       if (startup.delegated) exit(0);
       _profileLease = startup.lease;
       if (_profileLease == null) throw StateError('Perfil indisponível');
     } catch (_) {
-      runApp(MaterialApp(home: _UpdateRecovery(updates)));
+      var message =
+          'O perfil aguarda recuperação ou o encerramento de outra instância.';
+      try {
+        if ((await updates?.journal.read())?.phase ==
+            ApplicationUpdatePhase.openingFailed) {
+          message =
+              'A candidata não confirmou a abertura. A fila está bloqueada e os conjuntos foram preservados.';
+        }
+      } catch (_) {
+        // Uma falha no diário mantém a recuperação disponível sem expor dados.
+      }
+      runApp(MaterialApp(home: _UpdateRecovery(updates, message)));
       return;
     }
   }
@@ -49,17 +65,85 @@ Future<void> main(List<String> arguments) async {
   runApp(const ProviderScope(child: MediaFlowApp()));
 }
 
+Future<void> _operationalStartup(
+  ApplicationUpdates updates,
+  List<String> arguments,
+) async {
+  if (arguments.length != 2 || arguments.first != '--mediaflow-update-start') {
+    exit(2);
+  }
+  final challenge = arguments.last;
+  OperationalStartup? startup;
+  final ready = ValueNotifier(false);
+  final oldErrorHandler = FlutterError.onError;
+  var startupError = false;
+  try {
+    startup = await updates.beginOperationalStartup(challenge);
+    final activation = startup.activation;
+    final info = await const MethodChannel(
+      'mediaflow/windows_paths',
+    ).invokeMapMethod<String, String>('buildInformation');
+    final logo = await rootBundle.load('assets/logos/mediaflow.svg');
+    if (info?['architecture'] != 'x64' ||
+        info?['version']?.split('+').first != activation.version ||
+        logo.lengthInBytes == 0) {
+      throw const UpdateFailure(UpdateProblem.incompatible);
+    }
+    FlutterError.onError = (details) {
+      startupError = true;
+      oldErrorHandler?.call(details);
+    };
+    runApp(
+      ValueListenableBuilder<bool>(
+        valueListenable: ready,
+        builder: (context, allowed, _) => ExcludeFocus(
+          excluding: !allowed,
+          child: ExcludeSemantics(
+            excluding: !allowed,
+            child: AbsorbPointer(
+              absorbing: !allowed,
+              child: ProviderScope(
+                key: ValueKey(allowed),
+                child: const MediaFlowApp(),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await WidgetsBinding.instance.endOfFrame.timeout(
+      const Duration(seconds: 20),
+    );
+    await WidgetsBinding.instance.waitUntilFirstFrameRasterized.timeout(
+      const Duration(seconds: 5),
+    );
+    if (startupError) throw const UpdateFailure(UpdateProblem.health);
+    stdout.writeln(
+      operationalProof(challenge, activation.version, activation.schema),
+    );
+    await stdout.flush();
+    await updates.waitForOperationalCommit(startup);
+    _profileLease = startup.lease;
+    ready.value = true;
+  } catch (_) {
+    await startup?.lease.close();
+    exit(3);
+  } finally {
+    FlutterError.onError = oldErrorHandler;
+  }
+}
+
 class _UpdateRecovery extends StatefulWidget {
-  const _UpdateRecovery(this.updates);
+  const _UpdateRecovery(this.updates, this.message);
   final ApplicationUpdates? updates;
+  final String message;
 
   @override
   State<_UpdateRecovery> createState() => _UpdateRecoveryState();
 }
 
 class _UpdateRecoveryState extends State<_UpdateRecovery> {
-  String message =
-      'O perfil aguarda recuperação ou o encerramento de outra instância.';
+  late String message = widget.message;
   bool restoring = false;
 
   Future<void> _restore() async {
@@ -69,7 +153,7 @@ class _UpdateRecoveryState extends State<_UpdateRecovery> {
       if (mounted) {
         setState(
           () => message =
-              'Versão anterior restaurada. Feche esta janela e abra o MediaFlow.',
+              'Restauração preparada. Feche esta janela e abra o MediaFlow para verificar a versão anterior.',
         );
       }
     } catch (_) {

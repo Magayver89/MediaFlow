@@ -11,6 +11,7 @@ import '../../domain/catalog/catalog_repository.dart';
 import '../../domain/catalog/metadata.dart';
 import '../../domain/catalog/native_output.dart';
 import '../../domain/catalog/planning.dart';
+import '../../domain/catalog/thumbnail_url.dart';
 import '../../domain/execution/conversion_preferences.dart';
 import '../../domain/execution/queue_limits.dart';
 import 'media_database.dart';
@@ -546,7 +547,7 @@ String encodeCatalogMetadata(VideoMetadata data) => jsonEncode({
   'title': data.title,
   'channel': data.channel,
   'durationMs': data.durationMs,
-  'thumbnail': data.thumbnail?.toString(),
+  'thumbnail': approvedThumbnailUrl(data.thumbnail)?.toString(),
   'availability': data.availability.name,
   'native': data.native?.toJson(),
   'artist': data.artist,
@@ -567,7 +568,6 @@ String encodeCatalogMetadata(VideoMetadata data) => jsonEncode({
 
 VideoMetadata decodeCatalogMetadata(String? id, String text) {
   final json = jsonDecode(text) as Map<String, dynamic>;
-  final thumbnail = json['thumbnail'] as String?;
   return VideoMetadata(
     id: id,
     title: json['title'] as String?,
@@ -575,7 +575,7 @@ VideoMetadata decodeCatalogMetadata(String? id, String text) {
     durationMs: json['durationMs'] as int?,
     native: NativeCatalog.read(json['native']),
     artist: json['artist'] as String?,
-    thumbnail: thumbnail == null ? null : Uri.parse(thumbnail),
+    thumbnail: approvedThumbnailUrl(json['thumbnail']),
     availability: Availability.values.byName(json['availability'] as String),
     formats: (json['formats'] as List?)?.map((value) {
       final f = value as Map;

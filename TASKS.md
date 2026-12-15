@@ -127,3 +127,15 @@ A homologação da P04-R2 identificou quatro correções e ficou pendente. [Rela
 - [ ] Registrar aceite formal antes da P07.
 
 **P06-R1 BLOCKED.** [Evidências da P06-R1](docs/evidence/p06-r1-completion/REPORT.md)
+
+## P06-R2
+
+- [x] Sincronizar a base `51a39de` pelo GitHub Desktop e verificar os artefatos da R1.
+- [x] Vincular Firefox à identidade física e uniformizar a política de miniaturas no catálogo, SQLite e cliente HTTP.
+- [x] Separar saúde preliminar de abertura operacional no diário de atualização.
+- [x] Executar os pontos de interrupção do atualizador Windows, incluindo G em migração sintética com rollback transacional.
+- [ ] Resolver ou obter aprovação formal para o limite de evolução de esquema em produção.
+- [ ] Concluir a matriz de homologação visual nos estados pendentes.
+- [ ] Registrar o parecer de entrega com regressão, CI e artefatos conferidos.
+
+[Evidências da P06-R2](docs/evidence/p06-r2-final-gates/REPORT.md)

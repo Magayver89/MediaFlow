@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:isolate';
 import 'dart:math';
 
+import 'package:crypto/crypto.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqlite3/sqlite3.dart';
 
@@ -27,16 +28,49 @@ const emptyApplicationUpdate = (
   rollback: false,
 );
 
+typedef OperationalLauncher =
+    Future<void> Function(
+      WindowsPath executable,
+      String challenge,
+      String version,
+      int schema,
+    );
+
+typedef OperationalStartup = ({
+  RandomAccessFile lease,
+  ApplicationBundle candidate,
+  ApplicationActivation activation,
+});
+
+enum ApplicationUpdateCheckpoint {
+  intentRegistered,
+  packageValidated,
+  previousVersionPreserved,
+  preliminaryHealthStarted,
+  provisionalSelection,
+  awaitingOperationalProof,
+  operationalProofReceived,
+  rollbackProvisional,
+  confirmedBeforeCleanup,
+}
+
 final class ApplicationUpdates {
-  ApplicationUpdates(this.database, this.source, this.runner)
-    : journal = ApplicationUpdateJournal(database),
-      versions = WindowsPath.parse(
-        p.windows.join(p.windows.dirname(database), 'application-versions'),
-        localOnly: true,
-      );
+  ApplicationUpdates(
+    this.database,
+    this.source,
+    this.runner, {
+    this.operationalLauncher = _launchOperational,
+    this.checkpoint,
+  }) : journal = ApplicationUpdateJournal(database),
+       versions = WindowsPath.parse(
+         p.windows.join(p.windows.dirname(database), 'application-versions'),
+         localOnly: true,
+       );
   final String database;
   final ReleaseSource source;
   final ProcessRunner runner;
+  final OperationalLauncher operationalLauncher;
+  final Future<void> Function(ApplicationUpdateCheckpoint)? checkpoint;
   final ApplicationUpdateJournal journal;
   final WindowsPath versions;
 
@@ -72,6 +106,7 @@ final class ApplicationUpdates {
       _withPhase(current, ApplicationUpdatePhase.preparing),
     );
     try {
+      await checkpoint?.call(ApplicationUpdateCheckpoint.intentRegistered);
       await withPinnedUpdateDirectory(versions, (root) async {
         final disk = await const WindowsStorageProbe().inspect(root.path);
         final needsOriginal =
@@ -236,6 +271,10 @@ final class ApplicationUpdates {
         rollback: false,
       );
       await journal.change(ApplicationUpdatePhase.preparing, validated);
+      await checkpoint?.call(ApplicationUpdateCheckpoint.packageValidated);
+      await checkpoint?.call(
+        ApplicationUpdateCheckpoint.previousVersionPreserved,
+      );
       await journal.change(
         ApplicationUpdatePhase.validated,
         _withPhase(validated, ApplicationUpdatePhase.waiting),
@@ -263,8 +302,14 @@ final class ApplicationUpdates {
   Future<void> requestRollbackWhileHeld() =>
       withEngineActivity(database, () async {
         final current = await journal.read();
-        final previous = current?.previous;
-        if (current == null || previous == null || await journal.pending()) {
+        final openingFailed =
+            current?.phase == ApplicationUpdatePhase.openingFailed;
+        final previous = openingFailed
+            ? current?.active ?? current?.previous
+            : current?.previous;
+        if (current == null ||
+            previous == null ||
+            (!openingFailed && await journal.pending())) {
           throw const UpdateFailure(UpdateProblem.unavailable);
         }
         final schema = await applicationDatabaseSchema(database);
@@ -275,32 +320,39 @@ final class ApplicationUpdates {
           await journal.change(current.phase, (
             phase: ApplicationUpdatePhase.waiting,
             active: current.active,
-            previous: previous,
+            previous: current.previous,
             candidate: previous,
             rollback: true,
           ));
         });
       }, updating: true);
 
-  Future<void> _finish() async {
+  Future<bool> _finish(RandomAccessFile lock) async {
     final current = await journal.read();
-    if (current == null) return;
+    if (current == null) return false;
     if (current.phase != ApplicationUpdatePhase.waiting) {
-      if (await journal.pending()) {
+      if ({
+        ApplicationUpdatePhase.preparing,
+        ApplicationUpdatePhase.validated,
+        ApplicationUpdatePhase.health,
+      }.contains(current.phase)) {
         await journal.change(
           current.phase,
           _withPhase(current, ApplicationUpdatePhase.recovery),
         );
       }
-      return;
+      return false;
     }
-    final candidate = current.candidate;
-    if (candidate == null) throw const UpdateFailure(UpdateProblem.integrity);
     await journal.change(
       ApplicationUpdatePhase.waiting,
       _withPhase(current, ApplicationUpdatePhase.health),
     );
     try {
+      await checkpoint?.call(
+        ApplicationUpdateCheckpoint.preliminaryHealthStarted,
+      );
+      final candidate = current.candidate;
+      if (candidate == null) throw const UpdateFailure(UpdateProblem.integrity);
       final schema = await applicationDatabaseSchema(database);
       if (schema != mediaMigrations.last.version) {
         throw const UpdateFailure(UpdateProblem.incompatible);
@@ -334,23 +386,69 @@ final class ApplicationUpdates {
                 )) {
           throw const UpdateFailure(UpdateProblem.health);
         }
-        await journal.change(ApplicationUpdatePhase.health, (
-          phase: current.rollback
-              ? ApplicationUpdatePhase.rolledBack
-              : ApplicationUpdatePhase.confirmed,
-          active: candidate,
-          previous: current.active ?? current.previous,
-          candidate: null,
-          rollback: false,
-        ));
+        final openingChallenge = _challenge();
+        final activation = (
+          challengeHash: _challengeHash(openingChallenge),
+          version: manifest.version,
+          schema: schema,
+        );
+        await journal.beginOperational(activation);
+        await checkpoint?.call(
+          ApplicationUpdateCheckpoint.provisionalSelection,
+        );
+        if (current.rollback) {
+          await checkpoint?.call(
+            ApplicationUpdateCheckpoint.rollbackProvisional,
+          );
+        }
+        // Fila e motores continuam exclusivos. Somente a candidata autorizada
+        // pode avançar após obter sua própria trava compartilhada de janela.
+        await lock.unlock(2, 3);
+        await checkpoint?.call(
+          ApplicationUpdateCheckpoint.awaitingOperationalProof,
+        );
+        await operationalLauncher(
+          executable,
+          openingChallenge,
+          manifest.version,
+          schema,
+        );
+        await checkpoint?.call(
+          ApplicationUpdateCheckpoint.operationalProofReceived,
+        );
+        await _assertOperationalWindow(lock);
+        await journal.finishOperational(activation);
       });
+      return true;
     } catch (_) {
-      await journal.change(
-        ApplicationUpdatePhase.health,
-        _withPhase(current, ApplicationUpdatePhase.recovery),
-      );
+      switch ((await journal.read())?.phase) {
+        case ApplicationUpdatePhase.opening:
+          await journal.abandonOperational();
+        case ApplicationUpdatePhase.health:
+          await journal.change(
+            ApplicationUpdatePhase.health,
+            _withPhase(current, ApplicationUpdatePhase.recovery),
+          );
+        default:
+          break;
+      }
       rethrow;
     }
+  }
+
+  static Future<void> _assertOperationalWindow(
+    RandomAccessFile coordinator,
+  ) async {
+    try {
+      await coordinator.lock(FileLock.exclusive, 2, 3);
+    } on FileSystemException catch (error) {
+      if (error.osError?.errorCode == 33) return; // ERROR_LOCK_VIOLATION
+      rethrow;
+    }
+    await coordinator.unlock(2, 3);
+    // A prova no pipe pode preceder a morte da candidata. Enquanto o lançador
+    // possui os bytes 0 e 1, só o startup convidado chega ao byte de janela.
+    throw const UpdateFailure(UpdateProblem.health);
   }
 
   /// O mesmo ponto de entrada atende à versão inicial e às versões lado a lado.
@@ -359,7 +457,13 @@ final class ApplicationUpdates {
     await File(database).parent.create(recursive: true);
     if (await journal.pending() ||
         (await journal.read())?.phase == ApplicationUpdatePhase.recovery) {
-      await completePending();
+      if (await completePending()) return (lease: null, delegated: true);
+    } else if (await journal.hasStaging()) {
+      try {
+        await completePending();
+      } on FileSystemException {
+        // Uma janela em uso adia a limpeza dos temporários registrados.
+      }
     }
     final lease = await File(lockPath).open(mode: FileMode.append);
     var retain = false;
@@ -383,34 +487,10 @@ final class ApplicationUpdates {
           );
           if (thisApp.identity == executable.identity) return false;
           final challenge = _challenge();
-          final process = await Process.start(
-            executable.value,
-            ['--mediaflow-launch-ack', challenge],
-            workingDirectory: p.windows.dirname(executable.value),
-            mode: ProcessStartMode.detachedWithStdio,
-            runInShell: false,
-          );
-          try {
-            await process.stdin.close();
-            final errors = process.stderr.listen((_) {});
-            try {
-              var bytes = 0;
-              await process.stdout
-                  .takeWhile((chunk) {
-                    bytes += chunk.length;
-                    return bytes <= 4096;
-                  })
-                  .transform(utf8.decoder)
-                  .transform(const LineSplitter())
-                  .firstWhere((line) => line == 'MEDIAFLOW_STARTED $challenge')
-                  .timeout(const Duration(seconds: 30));
-            } finally {
-              await errors.cancel();
-            }
-          } catch (_) {
-            process.kill();
-            throw const UpdateFailure(UpdateProblem.health);
-          }
+          await _launchWithProof(executable, [
+            '--mediaflow-launch-ack',
+            challenge,
+          ], 'MEDIAFLOW_STARTED $challenge');
           return true;
         });
         if (delegated) return (lease: null, delegated: true);
@@ -422,19 +502,107 @@ final class ApplicationUpdates {
     }
   }
 
-  Future<void> completePending() async {
+  /// O processo indicado precisa comprovar a própria identidade e obter a
+  /// trava de janela enquanto o lançador mantém fila e motores exclusivos.
+  Future<OperationalStartup> beginOperationalStartup(String challenge) async {
+    if (!RegExp(r'^[a-f0-9]{48}$').hasMatch(challenge)) {
+      throw const UpdateFailure(UpdateProblem.health);
+    }
+    final lease = await File(lockPath).open(mode: FileMode.append);
+    var retain = false;
+    try {
+      await lease.lock(FileLock.shared, 2, 3);
+      final state = await journal.operationalState();
+      final activation = state.activation;
+      final candidate = state.selection.candidate;
+      if (state.selection.phase != ApplicationUpdatePhase.opening ||
+          activation == null ||
+          candidate == null ||
+          activation.challengeHash != _challengeHash(challenge)) {
+        throw const UpdateFailure(UpdateProblem.health);
+      }
+      await withApplicationBundle(versions, candidate, (
+        executable,
+        manifest,
+      ) async {
+        final runtime = WindowsPath.parse(
+          Platform.resolvedExecutable,
+          localOnly: true,
+        );
+        if (runtime.identity != executable.identity ||
+            manifest.version != activation.version ||
+            manifest.schema != activation.schema ||
+            await applicationDatabaseSchema(database, operational: true) !=
+                activation.schema) {
+          throw const UpdateFailure(UpdateProblem.incompatible);
+        }
+      });
+      retain = true;
+      return (lease: lease, activation: activation, candidate: candidate);
+    } finally {
+      if (!retain) await lease.close();
+    }
+  }
+
+  Future<void> waitForOperationalCommit(OperationalStartup startup) async {
+    final timer = Stopwatch()..start();
+    while (timer.elapsed < const Duration(seconds: 35)) {
+      final state = await journal.operationalState();
+      final phase = state.selection.phase;
+      if (state.activation != startup.activation) break;
+      if (phase == ApplicationUpdatePhase.confirmed ||
+          phase == ApplicationUpdatePhase.rolledBack) {
+        if (state.selection.active != startup.candidate) break;
+        // Evita iniciar a recuperação da fila antes de o lançador devolver a trava.
+        try {
+          await startup.lease.lock(FileLock.shared, 0, 1);
+          await startup.lease.unlock(0, 1);
+          return;
+        } on FileSystemException {
+          // A janela ainda aguarda o encerramento da transição.
+        }
+      } else if (phase != ApplicationUpdatePhase.opening) {
+        break;
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 80));
+    }
+    throw const UpdateFailure(UpdateProblem.health);
+  }
+
+  Future<bool> completePending() async {
     final lock = await File(lockPath).open(mode: FileMode.append);
     try {
       // A seleção só muda depois que fila, motores e janelas liberam o perfil.
-      await lock.lock(FileLock.exclusive, 0, 3);
+      await lock.lock(FileLock.exclusive, 0, 2);
+      final phase = (await journal.read())?.phase;
+      if (phase == ApplicationUpdatePhase.opening) {
+        // Sem o coordenador, a candidata pode estar aguardando o diário com o
+        // byte 2 compartilhado. Sinalize a falha antes de exigir esse byte.
+        await journal.abandonOperational();
+        return false;
+      }
+      if (phase == ApplicationUpdatePhase.openingFailed) return false;
+      await lock.lock(FileLock.exclusive, 2, 3);
+      var delegated = false;
       try {
-        await _finish();
+        delegated = await _finish(lock);
       } on UpdateFailure {
         // A seleção anterior é conferida novamente no ponto de entrada.
       } on ExecutionFailure catch (error) {
         if (error.issue != ExecutionIssue.uncertain) rethrow;
       }
-      await _recoverStaging();
+      if (delegated) {
+        await checkpoint?.call(
+          ApplicationUpdateCheckpoint.confirmedBeforeCleanup,
+        );
+      }
+      try {
+        await _recoverStaging();
+      } catch (_) {
+        if (!delegated) rethrow;
+        // Uma limpeza adiada não revoga a confirmação durável já gravada.
+      }
+      return delegated;
     } finally {
       await lock.close();
     }
@@ -514,11 +682,10 @@ final class ApplicationUpdates {
     } finally {
       await lock.close();
     }
-    await completePending();
-    if ((await journal.read())?.phase != ApplicationUpdatePhase.rolledBack) {
-      throw const UpdateFailure(UpdateProblem.health);
-    }
   }
+
+  static String _challengeHash(String challenge) =>
+      sha256.convert(utf8.encode(challenge)).toString();
 
   static String _challenge() {
     final random = Random.secure();
@@ -538,6 +705,52 @@ final class ApplicationUpdates {
     candidate: current.candidate,
     rollback: current.rollback,
   );
+}
+
+Future<void> _launchOperational(
+  WindowsPath executable,
+  String challenge,
+  String version,
+  int schema,
+) => _launchWithProof(executable, [
+  '--mediaflow-update-start',
+  challenge,
+], operationalProof(challenge, version, schema));
+
+String operationalProof(String challenge, String version, int schema) =>
+    'MEDIAFLOW_OPERATIONAL $challenge $version $schema';
+
+Future<void> _launchWithProof(
+  WindowsPath executable,
+  List<String> arguments,
+  String proof,
+) async {
+  Process? process;
+  try {
+    process = await Process.start(
+      executable.value,
+      arguments,
+      workingDirectory: p.windows.dirname(executable.value),
+      mode: ProcessStartMode.detachedWithStdio,
+      runInShell: false,
+    );
+    await process.stdin.close();
+    final errors = process.stderr.listen((_) {});
+    try {
+      var bytes = 0;
+      await process.stdout
+          .takeWhile((chunk) => (bytes += chunk.length) <= 4096)
+          .transform(utf8.decoder)
+          .transform(const LineSplitter())
+          .firstWhere((line) => line == proof)
+          .timeout(const Duration(seconds: 30));
+    } finally {
+      await errors.cancel();
+    }
+  } catch (_) {
+    process?.kill();
+    throw const UpdateFailure(UpdateProblem.health);
+  }
 }
 
 Future<Map<String, ExtractedMember>> _extractVerifiedArchive(
@@ -560,7 +773,10 @@ Future<Map<String, ExtractedMember>> _extractVerifiedArchive(
   register: register,
 );
 
-Future<int> applicationDatabaseSchema(String database) => Isolate.run(() {
+Future<int> applicationDatabaseSchema(
+  String database, {
+  bool operational = false,
+}) => Isolate.run(() {
   if (!File(database).existsSync()) {
     throw const UpdateFailure(UpdateProblem.incompatible);
   }
@@ -584,6 +800,12 @@ Future<int> applicationDatabaseSchema(String database) => Isolate.run(() {
               entry.$2['name'] != mediaMigrations[entry.$1].name,
         )) {
       throw const UpdateFailure(UpdateProblem.incompatible);
+    }
+    if (operational) {
+      db.select('SELECT key, value FROM settings');
+      db.select('SELECT download_limit, processing_limit FROM queue_settings');
+      db.select('SELECT id, state FROM authorized_batches LIMIT 1');
+      db.select('SELECT id, status FROM jobs LIMIT 1');
     }
     return schema;
   } finally {

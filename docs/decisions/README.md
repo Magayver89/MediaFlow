@@ -12,3 +12,4 @@ Registrar ADRs conforme escolhas de dependências, schema, cancelamento de proce
 - [0013 — Fila concorrente, legendas e recuperação](0013-p05-queue-subtitles-recovery.md)
 - [0014 — Acesso, logs e atualização gerenciada na P06](0014-p06-access-logging-managed-updates.md)
 - [0015 — Ativação lado a lado do MediaFlow](0015-p06-r1-application-activation.md)
+- [0016 — Confirmação operacional e fontes atestadas](0016-p06-r2-operational-activation.md)

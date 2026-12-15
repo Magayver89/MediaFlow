@@ -89,3 +89,9 @@
 - Acrescenta seleção de pacotes intactos lado a lado, diário independente e protocolo de saúde binária isolada.
 - Acrescenta restauração da configuração original dos motores, exportação consolidada sanitizada e eventos permitidos da fila.
 - Registra identidades para recuperar staging interrompido sem excluir objetos divergentes. [Evidências](docs/evidence/p06-r1-completion/REPORT.md)
+
+## P06-R2 — 15/12/2026
+
+- Vincula a autorização Firefox à identidade física da pasta protegida por DPAPI e unifica a política de miniaturas nos pontos de entrada e saída.
+- Adia a seleção definitiva da atualização até prova da abertura operacional e registra a recuperação de uma abertura interrompida.
+- Acrescenta laboratórios Windows para interrupções e backup SQLite com WAL e migração sintética. [Evidências](docs/evidence/p06-r2-final-gates/REPORT.md)

@@ -5,6 +5,7 @@ import 'package:crypto/crypto.dart';
 import 'package:path/path.dart' as p;
 
 import '../../core/windows_path.dart';
+import '../../domain/execution/execution.dart';
 import '../../domain/infrastructure/access_configuration.dart';
 import '../execution/windows_publication.dart';
 import '../process/process_runner.dart';
@@ -36,11 +37,13 @@ final class YoutubeAccess {
     final path = _path(selectedPath, mode);
     final reference = <String, String>{'path': path.value};
     if (mode == AccessMode.firefox) {
-      await _validateFirefox(path);
-    } else {
-      final source = await _cookieFile(path);
-      reference['sha256'] = sha256.convert(source).toString();
+      return _withFirefoxProfile(path, (identity) {
+        reference['profileIdentity'] = identity;
+        return repository.save(mode, vault.protect(jsonEncode(reference)));
+      });
     }
+    final source = await _cookieFile(path);
+    reference['sha256'] = sha256.convert(source).toString();
     await repository.save(mode, vault.protect(jsonEncode(reference)));
   }
 
@@ -65,12 +68,20 @@ final class YoutubeAccess {
     } catch (_) {
       throw const AccessFailure(AccessProblem.protectedReference);
     }
+    final mode = configured.mode;
+    final identity = reference['profileIdentity'];
+    if (mode == AccessMode.firefox &&
+        (identity is! String ||
+            !RegExp(r'^file-id:[0-9a-f]{48}$').hasMatch(identity))) {
+      throw const AccessFailure(AccessProblem.changed);
+    }
     return AccessSession._(
-      configured.mode,
+      mode,
       configured.revision,
-      _path(reference['path'], configured.mode),
+      _path(reference['path'], mode),
       reference['sha256'] as String?,
       this,
+      mode == AccessMode.firefox ? identity as String : null,
     );
   }
 
@@ -155,23 +166,43 @@ final class YoutubeAccess {
     }
   }
 
-  Future<void> _validateFirefox(WindowsPath profile) async {
-    const problem = AccessProblem.unavailableProfile;
+  Future<T> _withFirefoxProfile<T>(
+    WindowsPath profile,
+    Future<T> Function(String identity) action, {
+    String? expectedIdentity,
+  }) async {
+    final problem = expectedIdentity == null
+        ? AccessProblem.unavailableProfile
+        : AccessProblem.changed;
     final root = firefoxProfiles;
     if (root == null || p.windows.dirname(profile.identity) != root.identity) {
-      throw const AccessFailure(problem);
+      throw AccessFailure(problem);
     }
-    await _plain(Directory(profile.value), profile, problem);
-    final cookieDatabase = p.windows.join(profile.value, 'cookies.sqlite');
-    if (await FileSystemEntity.type(cookieDatabase, followLinks: false) !=
-        FileSystemEntityType.file) {
-      throw const AccessFailure(problem);
+    var verified = false;
+    try {
+      return await withPinnedUpdateDirectory(profile, (pinned) async {
+        final identity = pinned.physicalKey;
+        if (expectedIdentity != null && identity != expectedIdentity) {
+          throw AccessFailure(problem);
+        }
+        // O Firefox pode atualizar normalmente o arquivo e o WAL. A
+        // autorização vincula a pasta, mantida aberta até o motor terminar.
+        final database = pinned.file('cookies.sqlite');
+        if (await FileSystemEntity.type(database.value, followLinks: false) !=
+            FileSystemEntityType.file) {
+          throw AccessFailure(problem);
+        }
+        await _plain(File(database.value), database, problem);
+        verified = true;
+        return action(identity);
+      });
+    } on ExecutionFailure {
+      if (verified) rethrow;
+      throw AccessFailure(problem);
+    } on FileSystemException {
+      if (verified) rethrow;
+      throw AccessFailure(problem);
     }
-    await _plain(
-      File(cookieDatabase),
-      WindowsPath.parse(cookieDatabase),
-      problem,
-    );
   }
 
   Future<List<int>> _cookieFile(WindowsPath path) async {
@@ -255,12 +286,14 @@ final class AccessSession {
     this.revision,
     this._path,
     this._digest,
-    this._service,
-  );
+    this._service, [
+    this._firefoxIdentity,
+  ]);
   final AccessMode mode;
   final int revision;
   final WindowsPath? _path;
   final String? _digest;
+  final String? _firefoxIdentity;
   final YoutubeAccess _service;
 
   bool get authenticated => mode != AccessMode.anonymous;
@@ -269,7 +302,7 @@ final class AccessSession {
     if ((await _service.repository.load()).revision != revision) {
       throw const AccessFailure(AccessProblem.changed);
     }
-    if (mode == AccessMode.firefox) await _service._validateFirefox(_path!);
+    if (mode == AccessMode.firefox) await _withAuthorizedFirefox(() async {});
     if (mode == AccessMode.cookieFile &&
         sha256.convert(await _service._cookieFile(_path!)).toString() !=
             _digest) {
@@ -310,12 +343,13 @@ final class AccessSession {
     );
     final path = _path!;
     if (mode == AccessMode.firefox) {
-      await _service._validateFirefox(path);
-      return invoke([
-        '--no-cookies',
-        '--cookies-from-browser',
-        'firefox:${path.value}',
-      ]);
+      return _withAuthorizedFirefox(
+        () => invoke([
+          '--no-cookies',
+          '--cookies-from-browser',
+          'firefox:${path.value}',
+        ]),
+      );
     }
     final bytes = await _service._cookieFile(path);
     if (sha256.convert(bytes).toString() != _digest) {
@@ -368,4 +402,11 @@ final class AccessSession {
       }
     }, create: true);
   }
+
+  Future<T> _withAuthorizedFirefox<T>(Future<T> Function() action) =>
+      _service._withFirefoxProfile(
+        _path!,
+        (_) => action(),
+        expectedIdentity: _firefoxIdentity!,
+      );
 }

@@ -88,3 +88,9 @@ A fonte de acesso é optativa e vinculada à autorização. A mudança de fonte 
 ## R18 — Atualização e recuperação na P06-R1
 
 A seleção do aplicativo deve preservar o conjunto completo e registrar a intenção antes da troca. A confirmação exige saúde em processo isolado, prova de compatibilidade SQLite e exclusividade do perfil. A restauração dos motores distingue a versão gerenciada anterior e a configuração original atestada. A exportação consolidada usa apenas campos diagnósticos permitidos. [ADR 0015](docs/decisions/0015-p06-r1-application-activation.md)
+
+## R19 — Segurança e confirmação operacional na P06-R2
+
+A referência Firefox vincula a autorização à identidade física da pasta e à revisão de acesso. Uma referência ausente, não comprovada ou substituída exige nova autorização. Miniaturas consultadas, persistidas ou reutilizadas passam pela mesma política de origem HTTPS. O cliente de miniaturas recusa redirecionamentos e usa requisições sem credenciais.
+
+A saúde preliminar é seguida por abertura provisória. A seleção durável aguarda prova operacional da candidata vinculada à versão e à tentativa. A recuperação preserva os dois conjuntos e bloqueia despacho enquanto a tentativa requer resolução. A evolução do SQLite requer cópia consistente, verificação e preservação de novas gravações em eventual rollback. [ADR 0016](docs/decisions/0016-p06-r2-operational-activation.md)

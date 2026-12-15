@@ -149,3 +149,8 @@
 - O CI da implementação inicial passou. O ZIP PE x64, os 15 membros do manifesto e as 11 capturas foram baixados e conferidos. Esse run comprova a base publicada. [CI P06](https://github.com/Magayver89/MediaFlow/actions/runs/49454686710)
 - A migração 14 mantém 1–13 e acrescenta eventos técnicos da fila e provas de motores. O atualizador usa seleção de pacote lado a lado, saúde local e diário separado. [ADR 0015](docs/decisions/0015-p06-r1-application-activation.md) · [Evidências](docs/evidence/p06-r1-completion/REPORT.md)
 - O laboratório Windows confirmou saúde, abertura da versão selecionada, rollback da primeira atualização e rollback entre versões gerenciadas. A recuperação de staging preservou um arquivo desconhecido após o encerramento do gravador. O ensaio v13 comprovou a recusa de esquema com o hash do banco preservado. **P06-R1 BLOCKED.** [Roteiro de homologação](docs/evidence/p06-r1-completion/ACCEPTANCE.md)
+
+## 15/12/2026 — P06-R2
+
+- GitHub Desktop confirmou `main` e `origin/main` em `51a39de33a8d42387708bcd0266ff28bc94b3181` com árvore limpa. Foram conferidos os 15 arquivos do Release PE x64 e as 15 capturas do CI da R1. [CI da R1](https://github.com/Magayver89/MediaFlow/actions/runs/49541239774)
+- A referência Firefox usa identidade NTFS protegida por DPAPI. A política de miniaturas cobre as rotas de catálogo, SQLite, interface e capa. A atualização só confirma a seleção após a abertura operacional. O ensaio de evolução de esquema usa uma cópia sintética e registra as limitações da produção. [ADR 0016](docs/decisions/0016-p06-r2-operational-activation.md) · [Evidências](docs/evidence/p06-r2-final-gates/REPORT.md)

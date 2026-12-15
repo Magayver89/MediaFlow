@@ -327,6 +327,9 @@ final class ExecutionPipeline implements ControlledExecutionService {
         session = retryAttempt == null
             ? await access?.session(batch: batch?.id)
             : null;
+        if (session != null && session.mode == AccessMode.firefox) {
+          await session.verify();
+        }
       } on AccessFailure catch (error) {
         throw ExecutionFailure(
           error.problem == AccessProblem.changed

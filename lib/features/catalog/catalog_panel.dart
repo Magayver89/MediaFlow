@@ -21,6 +21,7 @@ import '../downloads/execution_controller.dart';
 import '../downloads/subtitle_dialog.dart';
 import '../downloads/execution_details.dart';
 import 'catalog_providers.dart';
+import 'catalog_thumbnail.dart';
 import 'workspace_dialogs.dart';
 import 'output_editor.dart';
 
@@ -1858,15 +1859,7 @@ class _CatalogPanelState extends ConsumerState<CatalogPanel> {
                       child: SizedBox(
                         width: 48,
                         height: 29,
-                        child: video?.thumbnail == null
-                            ? const Icon(Icons.movie_outlined, size: 18)
-                            : Image.network(
-                                video!.thumbnail.toString(),
-                                fit: BoxFit.cover,
-                                excludeFromSemantics: true,
-                                errorBuilder: (_, _, _) =>
-                                    const Icon(Icons.movie_outlined, size: 18),
-                              ),
+                        child: CatalogThumbnail(video?.thumbnail),
                       ),
                     ),
                     const SizedBox(width: 8),

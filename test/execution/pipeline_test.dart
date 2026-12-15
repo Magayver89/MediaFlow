@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mediaflow/core/windows_path.dart';
 import 'package:mediaflow/data/sqlite/media_database.dart';
 import 'package:mediaflow/data/sqlite/schema.dart';
+import 'package:mediaflow/data/sqlite/sqlite_access_repository.dart';
 import 'package:mediaflow/data/sqlite/sqlite_catalog_repository.dart';
 import 'package:mediaflow/data/sqlite/sqlite_authorized_queue.dart';
 import 'package:mediaflow/data/sqlite/sqlite_media_maintenance.dart';
@@ -24,6 +25,7 @@ import 'package:mediaflow/domain/catalog/youtube_link.dart';
 import 'package:mediaflow/domain/execution/execution.dart';
 import 'package:mediaflow/domain/execution/authorized_queue.dart';
 import 'package:mediaflow/domain/execution/partial_transfer.dart';
+import 'package:mediaflow/domain/infrastructure/access_configuration.dart';
 import 'package:mediaflow/domain/execution/conversion_preferences.dart';
 import 'package:mediaflow/domain/persistence/download_library.dart';
 import 'package:mediaflow/domain/persistence/job_repository.dart';
@@ -39,6 +41,8 @@ import 'package:mediaflow/services/execution/batch_scheduler.dart';
 import 'package:mediaflow/services/execution/verified_partial_transfer.dart';
 import 'package:mediaflow/services/execution/encoder_diagnostics.dart';
 import 'package:mediaflow/services/execution/windows_publication.dart';
+import 'package:mediaflow/services/infrastructure/windows_reference_vault.dart';
+import 'package:mediaflow/services/infrastructure/youtube_access.dart';
 import 'package:mediaflow/services/process/process_runner.dart';
 import 'package:path/path.dart' as p;
 
@@ -813,6 +817,70 @@ void main() {
       expect(runQueue(ids), throwsA(isA<ExecutionFailure>()));
       expect(runner.requests, isEmpty);
     },
+  );
+
+  test(
+    'P06-R2 suspende o lote antes de iniciar motores se a pasta Firefox mudou',
+    () async {
+      final ids = await playlistJobs(3);
+      final profiles = await Directory(
+        p.join(scratch.path, 'Profiles'),
+      ).create();
+      final profile = await Directory(
+        p.join(profiles.path, 'autorizado'),
+      ).create();
+      final access = YoutubeAccess(
+        SqliteAccessRepository(database),
+        const WindowsReferenceVault(),
+        WindowsPath.parse(profiles.path),
+      );
+      Future<void> createDatabase(Directory source) async {
+        await File(
+          p.join(source.path, 'cookies.sqlite'),
+        ).writeAsString('fixture');
+      }
+
+      await createDatabase(profile);
+      await access.save(AccessMode.firefox, profile.path);
+      final queue = SqliteAuthorizedQueue(database);
+      final batch = await queue.authorize(
+        ids,
+        false,
+        const ConversionPreferences(),
+      );
+      await profile.rename(p.join(profiles.path, 'anterior'));
+      await createDatabase(await Directory(profile.path).create());
+
+      final session = ExecutionPipeline(
+        repository,
+        FixtureEngineSettings(),
+        EngineManager(runner, FixtureEngineFiles()),
+        runner,
+        p.join(scratch.path, 'execution.lock'),
+        queue: queue,
+        access: access,
+      );
+      await expectLater(
+        session.resume(
+          batch.id,
+          ProcessCancellation(),
+          onProgress: (_) {},
+          onChange: () {},
+        ),
+        throwsA(
+          isA<ExecutionFailure>().having(
+            (error) => error.issue,
+            'motivo',
+            ExecutionIssue.accessSourceChanged,
+          ),
+        ),
+      );
+      final paused = (await queue.pendingBatches()).single;
+      expect(paused.pending, ids);
+      expect(paused.issue, ExecutionIssue.accessSourceChanged);
+      expect(runner.requests, isEmpty);
+    },
+    skip: !Platform.isWindows,
   );
 
   for (final tamper in [false, true]) {
