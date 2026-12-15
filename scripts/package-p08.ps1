@@ -19,6 +19,17 @@ $version = '1.0.0'
 
 $expectedRoots = 'MediaFlow.exe', 'MediaFlowProcessHost.exe', 'flutter_windows.dll', 'sqlite3.dll', 'data'
 $ignored = 'native_assets.json', 'SHA256.json'
+$expectedFiles = @(
+    'MediaFlow.exe', 'MediaFlowProcessHost.exe', 'flutter_windows.dll', 'sqlite3.dll',
+    'data/app.so', 'data/icudtl.dat',
+    'data/flutter_assets/AssetManifest.bin', 'data/flutter_assets/FontManifest.json',
+    'data/flutter_assets/NativeAssetsManifest.json', 'data/flutter_assets/NOTICES.Z',
+    'data/flutter_assets/assets/logos/mediaflow.svg',
+    'data/flutter_assets/fonts/MaterialIcons-Regular.otf',
+    'data/flutter_assets/packages/material_ui/shaders/ink_sparkle.frag',
+    'data/flutter_assets/shaders/ink_sparkle.frag',
+    'data/flutter_assets/shaders/stretch_effect.frag'
+)
 if ($release.Attributes -band [IO.FileAttributes]::ReparsePoint) {
     throw 'A origem do Release deve ser um diretório físico.'
 }
@@ -32,14 +43,19 @@ foreach ($item in Get-ChildItem -LiteralPath $release.FullName -Recurse -Force) 
         throw 'A origem do Release contém um ponto de reanálise.'
     }
     if ($item.PSIsContainer) { continue }
-    $relative = [IO.Path]::GetRelativePath($release.FullName, $item.FullName)
+    $relative = [IO.Path]::GetRelativePath($release.FullName, $item.FullName).Replace('\', '/')
     if ($relative -in $ignored) { continue }
-    if ($relative -match '(?i)\.(db|sqlite|sqlite3|pdb|log|part|mp4|mp3|webm|mkv)$') {
-        throw 'A origem do Release contém um arquivo de desenvolvimento ou perfil.'
+    if ($relative -cnotin $expectedFiles) {
+        throw 'O Release contém um membro inesperado. Revise o inventário antes de empacotar.'
     }
     $target = Join-Path $payload.FullName $relative
     [IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($target)) | Out-Null
     [IO.File]::Copy($item.FullName, $target)
+}
+foreach ($relative in $expectedFiles) {
+    if (-not (Test-Path -LiteralPath (Join-Path $payload.FullName $relative) -PathType Leaf)) {
+        throw 'Falta um membro obrigatório no Release.'
+    }
 }
 
 foreach ($name in 'MediaFlow.exe', 'MediaFlowProcessHost.exe', 'flutter_windows.dll', 'sqlite3.dll') {

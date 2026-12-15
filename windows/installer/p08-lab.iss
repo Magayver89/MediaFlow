@@ -71,7 +71,7 @@ end;
 
 function PrepareToInstall(var NeedsRestart: Boolean): string;
 var
-  Target, Allowed, Root, FileSystem, Parent: string;
+  Target, Allowed, Root, FileSystem, VolumeName, Parent: string;
   Serial, MaxName, Flags: Cardinal;
 begin
   Result := 'Use uma pasta nova em Programs, no perfil de um usuário de teste.';
@@ -92,7 +92,8 @@ begin
   Parent := RemoveBackslashUnlessRoot(Allowed);
   if (GetFileAttributes(Parent) <> $FFFFFFFF) and not KnownDirectory(Parent) then Exit;
   SetLength(FileSystem, 32);
-  if not GetVolumeInformation(Root, '', 0, Serial, MaxName, Flags, FileSystem, 32) then Exit;
+  SetLength(VolumeName, 261);
+  if not GetVolumeInformation(Root, VolumeName, 261, Serial, MaxName, Flags, FileSystem, 32) then Exit;
   SetLength(FileSystem, Pos(#0, FileSystem) - 1);
   if CompareText(FileSystem, 'NTFS') <> 0 then Exit;
 

@@ -22,6 +22,7 @@ import '../../domain/infrastructure/technical_log.dart';
 import '../../services/infrastructure/official_releases.dart';
 import '../../services/infrastructure/sanitized_diagnostic.dart';
 import '../../services/infrastructure/application_update_journal.dart';
+import '../catalog/catalog_providers.dart';
 import '../downloads/execution_controller.dart';
 import 'updates_panel.dart';
 
@@ -66,6 +67,7 @@ class DiagnosticsPanelState extends ConsumerState<DiagnosticsPanel> {
       final selected = await _pathPicker.invokeMethod<String>('pickDirectory');
       if (selected == null || !mounted) return;
       final destination = WindowsPath.parse(selected, localOnly: true);
+      final database = ref.read(infrastructureSettingsProvider).location;
       await withPinnedUpdateDirectory(destination, (_) async {
         final installed = await File(
           Platform.resolvedExecutable,
@@ -75,9 +77,15 @@ class DiagnosticsPanelState extends ConsumerState<DiagnosticsPanel> {
         ).resolveSymbolicLinks();
         final application = p.windows.dirname(installed).toLowerCase();
         final path = output.toLowerCase();
-        if (p.windows.equals(application, path) ||
-            p.windows.isWithin(application, path)) {
-          throw const FormatException('Pasta de instalação');
+        final profile = await Directory(
+          p.windows.dirname(p.windows.dirname(database)),
+        ).resolveSymbolicLinks();
+        for (final protected in [application, profile.toLowerCase()]) {
+          if (p.windows.equals(protected, path) ||
+              p.windows.isWithin(protected, path) ||
+              p.windows.isWithin(path, protected)) {
+            throw const FormatException('Pasta de instalação ou perfil');
+          }
         }
         final storage = await const WindowsStorageProbe().inspect(destination);
         if (storage.state != StorageState.writable ||
@@ -90,6 +98,7 @@ class DiagnosticsPanelState extends ConsumerState<DiagnosticsPanel> {
             .configure(InfrastructurePath.destination, destination.value);
       });
       if (!mounted) return;
+      ref.invalidate(defaultCatalogDestinationProvider);
       _report = null;
       ScaffoldMessenger.of(
         context,
@@ -99,7 +108,7 @@ class DiagnosticsPanelState extends ConsumerState<DiagnosticsPanel> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text(
-            'Escolha uma pasta existente em NTFS, com espaço e permissão de gravação, fora da instalação.',
+            'Escolha uma pasta existente em NTFS, com espaço e permissão de gravação, fora da instalação e do perfil.',
           ),
         ),
       );
@@ -308,6 +317,9 @@ class DiagnosticsPanelState extends ConsumerState<DiagnosticsPanel> {
         if (!mounted || confirmed != true) return false;
       }
       await service.configure(key, path);
+      if (mounted && key == InfrastructurePath.destination) {
+        ref.invalidate(defaultCatalogDestinationProvider);
+      }
       return true;
     },
   );

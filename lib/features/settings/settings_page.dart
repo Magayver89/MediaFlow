@@ -17,7 +17,7 @@ import 'desktop_preferences_panel.dart';
 class SettingsPage extends ConsumerStatefulWidget {
   const SettingsPage({this.onFinishSetup, super.key});
 
-  final VoidCallback? onFinishSetup;
+  final void Function({required bool openHome})? onFinishSetup;
 
   @override
   ConsumerState<SettingsPage> createState() => _SettingsPageState();
@@ -58,6 +58,9 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
   Widget build(BuildContext context) {
     final appearance = ref.watch(appearanceProvider);
     final theme = Theme.of(context);
+    final destination = widget.onFinishSetup == null
+        ? null
+        : ref.watch(defaultCatalogDestinationProvider).asData?.value;
 
     return Align(
       alignment: Alignment.topLeft,
@@ -137,13 +140,21 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                 margin: EdgeInsets.zero,
                 child: Padding(
                   padding: const EdgeInsets.all(16),
-                  child: Align(
-                    alignment: Alignment.centerLeft,
-                    child: OutlinedButton(
-                      onPressed: () =>
-                          _diagnostics.currentState?.chooseDestination(),
-                      child: const Text('Escolher pasta de destino'),
-                    ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Pasta de destino',
+                        style: theme.textTheme.titleMedium,
+                      ),
+                      if (destination != null)
+                        SelectableText(destination.value),
+                      OutlinedButton(
+                        onPressed: () =>
+                            _diagnostics.currentState?.chooseDestination(),
+                        child: const Text('Escolher pasta de destino'),
+                      ),
+                    ],
                   ),
                 ),
               ),
@@ -153,11 +164,11 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                 runSpacing: 8,
                 children: [
                   OutlinedButton(
-                    onPressed: finish,
+                    onPressed: () => finish(openHome: true),
                     child: const Text('Configurar depois'),
                   ),
                   FilledButton(
-                    onPressed: finish,
+                    onPressed: () => finish(openHome: false),
                     child: const Text('Concluir configuração'),
                   ),
                 ],

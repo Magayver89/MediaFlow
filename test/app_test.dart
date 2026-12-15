@@ -24,6 +24,7 @@ import 'package:mediaflow/features/downloads/execution_controller.dart';
 import 'package:mediaflow/features/settings/appearance_controller.dart';
 import 'package:mediaflow/features/settings/diagnostics_panel.dart';
 import 'package:mediaflow/features/settings/settings_page.dart';
+import 'package:path/path.dart' as p;
 
 class _MemoryAppearanceRepository implements AppearanceRepository {
   var preference = AppearancePreference.system;
@@ -68,10 +69,23 @@ Future<void> _openApp(
   addTearDown(dispatcher.clearTextScaleFactorTestValue);
   addTearDown(dispatcher.clearPlatformBrightnessTestValue);
 
+  final fixture = operational
+      ? Directory.systemTemp.createTempSync('mediaflow-p08-widget-')
+      : null;
+  if (fixture != null) {
+    addTearDown(() => fixture.delete(recursive: true));
+  }
+
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
         youtubeAccessProvider.overrideWithValue(null),
+        if (fixture != null)
+          infrastructureSettingsProvider.overrideWithValue(
+            SqliteInfrastructureSettings(
+              p.join(fixture.path, 'data', 'mediaflow.db'),
+            ),
+          ),
         desktopSessionEnabledProvider.overrideWithValue(operational),
         desktopPreferencesProvider.overrideWith(_InitialDesktopPreferences.new),
         appearanceRepositoryProvider.overrideWithValue(repository),
@@ -217,6 +231,8 @@ void main() {
     await tester.tap(find.text('Configurar depois'));
     await tester.pumpAndSettle();
     expect(find.text('Configuração inicial'), findsNothing);
+    expect(find.byType(SettingsPage), findsNothing);
+    expect(find.text('Sua mídia, do seu jeito.'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

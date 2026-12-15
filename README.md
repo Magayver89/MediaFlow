@@ -121,3 +121,5 @@ Em **Configurações → Comportamento do aplicativo**, os controles de links co
 ## P08
 
 [Referências de distribuição e configuração inicial](docs/design/p08/README.md). A versão 1.0.0 está em preparação para distribuição gratuita, sem anúncios ou assinaturas, pelo [GitHub Releases do MediaFlow](https://github.com/Magayver89/MediaFlow/releases). O ZIP sem instalador utiliza o perfil Windows existente. A licença do código-fonte permanece pendente. A publicação oficial exige homologação da P08 e autorização específica. [Dependências e licenças](docs/distribution/DEPENDENCIES.md) · [Auditoria P08-D01](docs/evidence/p08-distribution-release/AUDIT.md)
+
+[Guia da candidata para Windows x64](docs/distribution/USO.md) · [Inventário de distribuição](docs/evidence/p08-distribution-release/INVENTORY.md)

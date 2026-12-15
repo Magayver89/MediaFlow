@@ -57,6 +57,11 @@ jobs:
           if (@(Get-ChildItem -LiteralPath $env:MEDIAFLOW_P08_SCREENSHOTS -Filter '*.png' -File).Count -ne 9) {
             throw 'Esperava nove capturas sintéticas da primeira configuração.'
           }
+          $captures = @(Get-ChildItem -LiteralPath $env:MEDIAFLOW_P08_SCREENSHOTS -Filter '*.png' -File | Sort-Object Name | ForEach-Object {
+            [ordered]@{path=$_.Name; bytes=$_.Length; sha256=(Get-FileHash -LiteralPath $_.FullName).Hash.ToLowerInvariant()}
+          })
+          [ordered]@{algorithm='SHA-256'; commit=$env:GITHUB_SHA; files=$captures} |
+            ConvertTo-Json -Depth 4 | Set-Content -LiteralPath (Join-Path $env:MEDIAFLOW_P08_SCREENSHOTS 'SHA256.json') -Encoding utf8
       - name: Gerar e validar ICO com perfil isolado
         shell: pwsh
         run: ./scripts/test-isolated-windows.ps1 -Suite Icon
@@ -127,7 +132,9 @@ jobs:
           }
           $package = Join-Path $env:RUNNER_TEMP 'mediaflow-p08'
           $distribution = ./scripts/package-p08.ps1 -ReleaseDirectory $release -OutputDirectory $package -Commit $env:GITHUB_SHA
-          dart run scripts/validate_p08_package.dart (Join-Path $distribution 'MediaFlow-Windows-x64.zip')
+          $evidence = New-Item -ItemType Directory -Path (Join-Path $package 'evidence')
+          dart run scripts/validate_p08_package.dart (Join-Path $distribution 'MediaFlow-Windows-x64.zip') |
+            Tee-Object -FilePath (Join-Path $evidence 'validation.txt')
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Compilar o instalador P08 de laboratório
         shell: pwsh
@@ -144,7 +151,24 @@ jobs:
           $inno = Join-Path $env:RUNNER_TEMP 'mediaflow-p08-inno'
           $process = Start-Process -FilePath $bootstrap -ArgumentList '/PORTABLE=1', '/VERYSILENT', '/CURRENTUSER', '/NORESTART', "/DIR=`"$inno`"" -Wait -PassThru -WindowStyle Hidden
           if ($process.ExitCode -ne 0) { exit $process.ExitCode }
-          ./scripts/build-p08-lab-installer.ps1 -PackageRoot (Join-Path $env:RUNNER_TEMP 'mediaflow-p08') -Compiler (Join-Path $inno 'ISCC.exe')
+          $package = Join-Path $env:RUNNER_TEMP 'mediaflow-p08'
+          ./scripts/build-p08-lab-installer.ps1 -PackageRoot $package -Compiler (Join-Path $inno 'ISCC.exe')
+          $dist = Join-Path $package 'distribution'
+          $evidence = Join-Path $package 'evidence'
+          Copy-Item -LiteralPath (Join-Path $dist 'SHA256SUMS.txt'), (Join-Path $dist 'SHA256.json'), (Join-Path $dist 'mediaflow-update.json') -Destination $evidence
+          $setup = Get-Item -LiteralPath (Join-Path $dist 'MediaFlow-Setup-1.0.0-x64.exe')
+          $bytes = [IO.File]::ReadAllBytes($setup.FullName)
+          $pe = [BitConverter]::ToInt32($bytes, 0x3c)
+          if ([BitConverter]::ToUInt32($bytes, $pe) -ne 0x4550 -or
+              [BitConverter]::ToUInt16($bytes, $pe + 4) -ne 0x8664) {
+            throw 'O instalador de laboratório precisa ser PE x64.'
+          }
+          [ordered]@{
+            commit=$env:GITHUB_SHA; version='1.0.0'; architecture='windows-x64'; schema=15
+            mode='candidate'; installerScope='initial-installation-lab'; cleanWindowsTested=$false
+            installerVersion=$setup.VersionInfo.ProductVersion
+            installerSignature=(Get-AuthenticodeSignature -LiteralPath $setup.FullName).Status.ToString()
+          } | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $evidence 'candidate.json') -Encoding utf8
       - name: Publicar capturas de widgets sintéticos da P06-R3
         shell: pwsh
         run: ./scripts/check-p06-r3-captures.ps1 -Directory "$env:RUNNER_TEMP/mediaflow-p06-capturas"
@@ -171,7 +195,9 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: MediaFlow-Windows-x64-P08
-          path: ${{ runner.temp }}/mediaflow-p08/distribution/
+          path: |
+            ${{ runner.temp }}/mediaflow-p08/distribution/
+            !${{ runner.temp }}/mediaflow-p08/distribution/MediaFlow-Setup-1.0.0-x64.exe
           if-no-files-found: error
           include-hidden-files: true
       - name: Publicar capturas sintéticas da configuração inicial
@@ -179,7 +205,25 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: MediaFlow-Capturas-P08
-          path: ${{ runner.temp }}/mediaflow-p08-capturas/*.png
+          path: |
+            ${{ runner.temp }}/mediaflow-p08-capturas/*.png
+            ${{ runner.temp }}/mediaflow-p08-capturas/SHA256.json
+          if-no-files-found: error
+      - name: Publicar setup P08 de laboratório
+        id: upload-p08-setup
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: MediaFlow-Installer-P08
+          path: |
+            ${{ runner.temp }}/mediaflow-p08/distribution/MediaFlow-Setup-1.0.0-x64.exe
+            ${{ runner.temp }}/mediaflow-p08/distribution/SHA256SUMS.txt
+          if-no-files-found: error
+      - name: Publicar evidências da distribuição P08
+        id: upload-p08-evidence
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: MediaFlow-Distribution-Evidence-P08
+          path: ${{ runner.temp }}/mediaflow-p08/evidence/
           if-no-files-found: error
       - name: Registrar o artefato no resumo
         shell: pwsh
@@ -190,6 +234,8 @@ jobs:
           MEDIAFLOW_IMAGES_DIGEST: ${{ steps.upload-p07-images.outputs.artifact-digest }}
           MEDIAFLOW_SETUP_IMAGES_URL: ${{ steps.upload-p08-images.outputs.artifact-url }}
           MEDIAFLOW_SETUP_IMAGES_DIGEST: ${{ steps.upload-p08-images.outputs.artifact-digest }}
+          MEDIAFLOW_INSTALLER_URL: ${{ steps.upload-p08-setup.outputs.artifact-url }}
+          MEDIAFLOW_EVIDENCE_URL: ${{ steps.upload-p08-evidence.outputs.artifact-url }}
         run: |
           @(
             "[MediaFlow-Windows-x64-P08]($env:MEDIAFLOW_ARTIFACT_URL)"
@@ -203,4 +249,8 @@ jobs:
             "[MediaFlow-Capturas-P08]($env:MEDIAFLOW_SETUP_IMAGES_URL)"
             ""
             "SHA-256 do arquivo compactado — $env:MEDIAFLOW_SETUP_IMAGES_DIGEST"
+            ""
+            "[MediaFlow-Installer-P08]($env:MEDIAFLOW_INSTALLER_URL)"
+            ""
+            "[MediaFlow-Distribution-Evidence-P08]($env:MEDIAFLOW_EVIDENCE_URL)"
           ) | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Encoding utf8

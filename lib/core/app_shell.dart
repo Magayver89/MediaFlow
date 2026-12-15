@@ -54,6 +54,14 @@ class _AppShellState extends ConsumerState<AppShell> {
     if (_shellFocus.context != null) _shellFocus.requestFocus();
   }
 
+  void _finishSetup({required bool openHome}) {
+    setState(() {
+      _setupOpen = false;
+      if (openHome) _section = _Section.home;
+    });
+    if (openHome) _focus(_linkFocus);
+  }
+
   @override
   void dispose() {
     _shellFocus.dispose();
@@ -117,9 +125,7 @@ class _AppShellState extends ConsumerState<AppShell> {
                 page: _section == _Section.downloads
                     ? DownloadsPage(searchFocus: _librarySearch)
                     : SettingsPage(
-                        onFinishSetup: _setupOpen
-                            ? () => setState(() => _setupOpen = false)
-                            : null,
+                        onFinishSetup: _setupOpen ? _finishSetup : null,
                       ),
               ),
           ],
