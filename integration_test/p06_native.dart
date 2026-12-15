@@ -894,8 +894,16 @@ void _registerP06R3VisualMatrix() {
     await tester.ensureVisible(check);
     await tester.tap(check);
     const restore = 'Restaurar configuração original';
-    await _eventually(tester, restore);
-    await tester.tap(find.text(restore));
+    final restoreButton = find.byWidgetPredicate(
+      (widget) =>
+          widget is OutlinedButton &&
+          widget.onPressed != null &&
+          widget.child is Text &&
+          (widget.child as Text).data == restore,
+      description: 'botão habilitado de restauração manual dos motores',
+    );
+    await _waitFor(tester, restoreButton);
+    await tester.tap(restoreButton);
     await tester.pumpAndSettle();
     await grid(
       'restauracao-manual',
