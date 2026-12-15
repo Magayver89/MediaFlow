@@ -173,3 +173,4 @@
 - A migração 15 introduz as preferências desktop e preserva o histórico das migrações 1–14. A v16 sintética do laboratório P06 mantém o ensaio de evolução e interrupção.
 - O byte 3 de `execution.lock` coordena consentimento e monitor exclusivo de clipboard. A saída mantém os bytes 0–1 até o fechamento real; a abertura provisionada pela P06 habilita a integração somente após a confirmação operacional. [ADR 0017](docs/decisions/0017-p07-desktop-integration.md)
 - A revisão independente produziu correções de exclusividade, fechamento, notificação, contraste e teste. [Pareceres](docs/evidence/p07-usability-tray-notifications/REVIEW.md)
+- **P07 READY FOR ACCEPTANCE.** O CI Windows compilou `431822fddafc4d0bebb31bba6710ec21539bfe36`. Verificamos os dois ZIPs, os 15 membros do Release, a DLL do SDK e 144 capturas sintéticas. A homologação manual continua pendente. P08 bloqueada. [Relatório](docs/evidence/p07-usability-tray-notifications/REPORT.md)

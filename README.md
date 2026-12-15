@@ -116,4 +116,4 @@ A revisão valida falhas e interrupções dos motores, a recuperação do atuali
 
 Em **Configurações → Comportamento do aplicativo**, os controles de links copiados, minimização para a bandeja e notificações começam desativados. O monitor oferece links para revisão. A bandeja permite restaurar a mesma janela e controlar a fila. A saída com execução ativa pede confirmação.
 
-P08 permanece bloqueada até homologação P07. [Contrato visual e protótipo](docs/design/p07/README.md) · [Roteiro P07](docs/evidence/p07-usability-tray-notifications/ACCEPTANCE.md)
+**P07 READY FOR ACCEPTANCE.** O CI Windows e os dois artefatos foram conferidos. A P08 permanece bloqueada até a homologação da P07. [Pacote Windows x64](https://github.com/Magayver89/MediaFlow/actions/runs/49632465301/artifacts/16924998190) · [144 capturas sintéticas](https://github.com/Magayver89/MediaFlow/actions/runs/49632465301/artifacts/16924858258) · [Roteiro P07](docs/evidence/p07-usability-tray-notifications/ACCEPTANCE.md)

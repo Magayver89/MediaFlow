@@ -31,8 +31,17 @@ O shell do Windows aceitou a solicitação de notificação sintética. A integr
 
 As revisões independentes registraram achados de interface, arquitetura, segurança, banco e QA. [Pareceres](REVIEW.md)
 
-## Gates pendentes
+## CI Windows e artefatos
 
-A regressão local está registrada em [resultados.json](resultados.json). A publicação pelo CI Windows e a verificação dos ZIPs integram os gates da candidata. A homologação manual segue o [roteiro](ACCEPTANCE.md).
+O Actions concluiu com sucesso no commit `431822fddafc4d0bebb31bba6710ec21539bfe36`. O pacote foi compilado no runner Windows x64. Os ZIPs foram baixados e seus SHA-256 foram comparados aos digests do Actions. O inventário interno confere os caminhos, tamanhos e hashes de cada membro. Os executáveis e as DLLs do pacote são PE x64. O hash de `flutter_windows.dll` corresponde ao da DLL Release do SDK Flutter 3.44.0. [CI Windows](https://github.com/Magayver89/MediaFlow/actions/runs/49632465301)
 
-**P07 BLOCKED** enquanto os gates técnicos acima estiverem pendentes. **P08 LOCKED.**
+| Artefato | Membros atestados pelo manifesto | SHA-256 do ZIP |
+| --- | ---: | --- |
+| [MediaFlow-Windows-x64-P07](https://github.com/Magayver89/MediaFlow/actions/runs/49632465301/artifacts/16924998190) | 15 | `f7d24d2eaa8f1de78d8e5ec835091a765605994363e69ce5124c1fa2bed6a8c1` |
+| [MediaFlow-Capturas-P07](https://github.com/Magayver89/MediaFlow/actions/runs/49632465301/artifacts/16924858258) | 144 | `fda164cb793fa75a146b38fc8c5cd193d933c721c06148d6c63569265c19b064` |
+
+Na cópia baixada conferimos integridade e CRC dos PNGs, dimensões esperadas e ausência de blocos de metadados externos ao inventário permitido. A inspeção visual de amostras das três resoluções e dos três temas confirmou a revisão de links, a oferta do clipboard e as preferências. O pacote local e o hospedado foram atestados separadamente. [Manifesto de evidências](SHA256.json) · [Inventário Release](RELEASE-MANIFEST.json) · [Inventário de capturas](CAPTURES-MANIFEST.json) · [Resultados estruturados](resultados.json)
+
+## Homologação
+
+**P07 READY FOR ACCEPTANCE.** A homologação manual continua pendente. A exibição de notificações depende das preferências do Windows, e os resultados de desempenho descrevem amostras curtas e sintéticas. **P08 LOCKED.** [Roteiro do proprietário](ACCEPTANCE.md)

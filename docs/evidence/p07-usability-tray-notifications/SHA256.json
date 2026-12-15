@@ -8,14 +8,24 @@
       "sha256": "e7cacd5ad9090615af4a33ffce0f1cdf08f6edc26f4dcdda51674bd532c5b8a9"
     },
     {
+      "path": "CAPTURES-MANIFEST.json",
+      "bytesUtf8Lf": 31477,
+      "sha256": "7f88c826ec9c2e790bdaa7965e2498e37cf2218ae1d97ffdb97398671ac9b752"
+    },
+    {
+      "path": "RELEASE-MANIFEST.json",
+      "bytesUtf8Lf": 2639,
+      "sha256": "e8fe6a2455b65dc19e3571cb1d966e34b4ea666f809dc16c394da5b3698f9abf"
+    },
+    {
       "path": "REPORT.md",
-      "bytesUtf8Lf": 4722,
-      "sha256": "4dcaa9c7e9b2a4f49158d8c4c08bacffa7f7390a0e531871f5e544b648f47957"
+      "bytesUtf8Lf": 6223,
+      "sha256": "7e0424705393a3b32d086e872e7638c44c162b76e68e4b7a87775104612da029"
     },
     {
       "path": "resultados.json",
-      "bytesUtf8Lf": 26936,
-      "sha256": "6001688ed84c0093a4342817e97deeac098486d09c2f7134bfc1957707b80e2a"
+      "bytesUtf8Lf": 28246,
+      "sha256": "3c90030dac338462db86fe5605e260b05f2747082a8a3f422562ecb76d4cf2ee"
     },
     {
       "path": "REVIEW.md",

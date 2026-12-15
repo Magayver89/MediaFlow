@@ -1,0 +1,1014 @@
+{
+  "algorithm": "SHA-256",
+  "origin": "RenderRepaintBoundary / dados sintéticos",
+  "files": [
+    {
+      "path": "1024x768-p07-dark-atalho-link.png",
+      "width": 1024,
+      "height": 768,
+      "bytes": 59661,
+      "sha256": "1B4BBE79FF46BDD10EDF6EFBF379D75531FFC821715B94A88D51BF6E48A71662"
+    },
+    {
+      "path": "1024x768-p07-dark-bandeja-fixture.png",
+      "width": 1024,
+      "height": 768,
+      "bytes": 66978,
+      "sha256": "9725939811D95C32E2312F593D8F363F2566957B4436AF7A5F63EA2E40EF470A"
+    },
+    {
+      "path": "1024x768-p07-dark-confirmar-saida.png",
+      "width": 1024,
+      "height": 768,
+      "bytes": 62139,
+      "sha256": "17C0F53667166BEA2FBCDFF2C46E7DE74CA05082C8BE1A686369A905BB7C8BDF"
+    },
+    {
+      "path": "1024x768-p07-dark-downloads.png",
+      "width": 1024,
+      "height": 768,
+      "bytes": 39367,
+      "sha256": "22D15215AB16FE83FB8A18F96397622E60F2D74DC3702D8BFA83EF1AC0D09944"
+    },
+    {
+      "path": "1024x768-p07-dark-duracao-parcial.png",
+      "width": 1024,
+      "height": 768,
+      "bytes": 60017,
+      "sha256": "C6F926F27A6C521F4A52D7A2B293A63920EB41EF5FA8C39B641C557C9478337D"
+    },
+    {
+      "path": "1024x768-p07-dark-fila-ativa.png",
+      "width": 1024,
+      "height": 768,
+      "bytes": 64919,
+      "sha256": "C5F239D055CEA6C8759DEE9E2B2250F400FEC9AB620844D988C58233DA20A589"
+    },
+    {
+      "path": "1024x768-p07-dark-fila-bloqueada.png",
+      "width": 1024,
+      "height": 768,
+      "bytes": 62658,
+      "sha256": "4D2E224B442C3884F67E4A00F311E6F99BDE41C4115F6ADFFB42BB14DE7FDF39"
+    },
+    {
+      "path": "1024x768-p07-dark-fila-pausada.png",
+      "width": 1024,
+      "height": 768,
+      "bytes": 59606,
+      "sha256": "6AFC368EA0D93A45D9AA2C6DDC3498C7AA57F56039ABE795465EEB8466E89D38"
+    },
+    {
+      "path": "1024x768-p07-dark-inicio-monitor-desligado.png",
+      "width": 1024,
+      "height": 768,
+      "bytes": 58077,
+      "sha256": "3EA35BFD4A13544E215D9F645D2A1CF1B6F4798FE9D822ACB5140FBAC1BCCEF5"
+    },
+    {
+      "path": "1024x768-p07-dark-link-detectado.png",
+      "width": 1024,
+      "height": 768,
+      "bytes": 66098,
+      "sha256": "6196BD2FECE9928132E57BE11035AA694E0C583E06B6F8B082A7C9FE438010EC"
+    },
+    {
+      "path": "1024x768-p07-dark-link-ignorado.png",
+      "width": 1024,
+      "height": 768,
+      "bytes": 58158,
+      "sha256": "53B4DDCB537E765719B9EBA41148AFE69039AC5646B642CA7CEE0F9401E81AAA"
+    },
+    {
+      "path": "1024x768-p07-dark-notificacao-fixture.png",
+      "width": 1024,
+      "height": 768,
+      "bytes": 62341,
+      "sha256": "0A757228A1134E7B0807434703FF1E08896A226A23FD0DBE65507E883A931561"
+    },
+    {
+      "path": "1024x768-p07-dark-preferencias-monitor-desligado.png",
+      "width": 1024,
+      "height": 768,
+      "bytes": 58613,
+      "sha256": "FE3B05B0CB1E5B4992717877C3BB4D775621F79E5C595DC487EED74D9FB756ED"
+    },
+    {
+      "path": "1024x768-p07-dark-preferencias-monitor-ligado.png",
+      "width": 1024,
+      "height": 768,
+      "bytes": 58534,
+      "sha256": "E91AB657A931E9463A1D637659E017EECDCECB2CA83950FC562D572C7AC910A1"
+    },
+    {
+      "path": "1024x768-p07-dark-rascunho-preservado.png",
+      "width": 1024,
+      "height": 768,
+      "bytes": 66547,
+      "sha256": "DB0A17F9E0049215F50690762D1F9C5D4F3F5E1E773E3451059759A462470D33"
+    },
+    {
+      "path": "1024x768-p07-dark-varios-links.png",
+      "width": 1024,
+      "height": 768,
+      "bytes": 79606,
+      "sha256": "D09D40EEFA29657CE364EFF02FAC90972C022DE3A30C20F70602B19858FF7D25"
+    },
+    {
+      "path": "1024x768-p07-light-atalho-link.png",
+      "width": 1024,
+      "height": 768,
+      "bytes": 58886,
+      "sha256": "9C84DE277E9B452A6EA20D619D94A234360A6DDE730461DB6CF8F1A0B22BBE54"
+    },
+    {
+      "path": "1024x768-p07-light-bandeja-fixture.png",
+      "width": 1024,
+      "height": 768,
+      "bytes": 67293,
+      "sha256": "3A0D52D5BB0E8C90CF27EB62885096412DF596AE124F66AA6B286841BF2F48DB"
+    },
+    {
+      "path": "1024x768-p07-light-confirmar-saida.png",
+      "width": 1024,
+      "height": 768,
+      "bytes": 62534,
+      "sha256": "09FFCC001EF032219CAA63010735CC13A99DD1AD4249F3118A41E60FF4282942"
+    },
+    {
+      "path": "1024x768-p07-light-downloads.png",
+      "width": 1024,
+      "height": 768,
+      "bytes": 39138,
+      "sha256": "3C3BEFED34AA5593F61EA1E6BB43457D1E03F8BEFAFD8FCA7E2191554D934517"
+    },
+    {
+      "path": "1024x768-p07-light-duracao-parcial.png",
+      "width": 1024,
+      "height": 768,
+      "bytes": 59049,
+      "sha256": "0D6EA924052A026C8B11364C864A8013F85DB32FDDBDA4D15FDD55BB26E9F449"
+    },
+    {
+      "path": "1024x768-p07-light-fila-ativa.png",
+      "width": 1024,
+      "height": 768,
+      "bytes": 63538,
+      "sha256": "407856F9949023AD49E2184D90DFA10232CDC221C66C427A10D84984ADD13D2C"
+    },
+    {
+      "path": "1024x768-p07-light-fila-bloqueada.png",
+      "width": 1024,
+      "height": 768,
+      "bytes": 61502,
+      "sha256": "40E30E513D80FFDDA66DFC486BF7E01F912D3AFFAD7671D6A5FCCE105FF7DEFA"
+    },
+    {
+      "path": "1024x768-p07-light-fila-pausada.png",
+      "width": 1024,
+      "height": 768,
+      "bytes": 58533,
+      "sha256": "655435D42A9DDBB22FE6C1D4E31949258854D741C6F246245275D831814F5F66"
+    },
+    {
+      "path": "1024x768-p07-light-inicio-monitor-desligado.png",
+      "width": 1024,
+      "height": 768,
+      "bytes": 57066,
+      "sha256": "4988A51701A2D15F902217A0FD6B2F7C49D0BC2C8A7AE646D91DA97A1A594FBE"
+    },
+    {
+      "path": "1024x768-p07-light-link-detectado.png",
+      "width": 1024,
+      "height": 768,
+      "bytes": 65189,
+      "sha256": "0AF690B4AD11E9804F5871F671F2D556516E1ED19D39380CB870F45633BA173B"
+    },
+    {
+      "path": "1024x768-p07-light-link-ignorado.png",
+      "width": 1024,
+      "height": 768,
+      "bytes": 57153,
+      "sha256": "35373551A04101B88262C2FA6ADAFA3E86B8F848111BFF986073F059284BBF9F"
+    },
+    {
+      "path": "1024x768-p07-light-notificacao-fixture.png",
+      "width": 1024,
+      "height": 768,
+      "bytes": 62864,
+      "sha256": "DFDECD2A338977971F5D12F691EF5596CA0A456D23F6A1DEA767CF25B8055E70"
+    },
+    {
+      "path": "1024x768-p07-light-preferencias-monitor-desligado.png",
+      "width": 1024,
+      "height": 768,
+      "bytes": 58459,
+      "sha256": "040E2F17AC3A1BC24C1E434CDC744013B0E807236669BAF31252617B071A9666"
+    },
+    {
+      "path": "1024x768-p07-light-preferencias-monitor-ligado.png",
+      "width": 1024,
+      "height": 768,
+      "bytes": 58309,
+      "sha256": "48A649CE2EAB160E70BDE8A8E4D3BE672E219B486F7A934CF3215417ED58F534"
+    },
+    {
+      "path": "1024x768-p07-light-rascunho-preservado.png",
+      "width": 1024,
+      "height": 768,
+      "bytes": 65608,
+      "sha256": "11C5A274E53E22C5CFFAB95EF4C3A5266B9F32F25BC73C3CFFBE25DB178FF2F6"
+    },
+    {
+      "path": "1024x768-p07-light-varios-links.png",
+      "width": 1024,
+      "height": 768,
+      "bytes": 79627,
+      "sha256": "F56BB97CBDAF106F31A74A71D2F7C8A947949CCECDBEAA4A22BE4E214354E9A7"
+    },
+    {
+      "path": "1024x768-p07-system-atalho-link.png",
+      "width": 1024,
+      "height": 768,
+      "bytes": 59238,
+      "sha256": "A8CA24FFD87FBC7DBDF2BF947C8B9C521093902A3E14CBE868C0D94BFD7300D4"
+    },
+    {
+      "path": "1024x768-p07-system-bandeja-fixture.png",
+      "width": 1024,
+      "height": 768,
+      "bytes": 66611,
+      "sha256": "07562F80CA3588C4A7CA8B5FA80D9AE29D95D2D3C54311A15FAF0A2A4F46707F"
+    },
+    {
+      "path": "1024x768-p07-system-confirmar-saida.png",
+      "width": 1024,
+      "height": 768,
+      "bytes": 61728,
+      "sha256": "C891E276E327B39AE78751E7C0C2200A9E32CD913BF38967064D680BCB574B68"
+    },
+    {
+      "path": "1024x768-p07-system-downloads.png",
+      "width": 1024,
+      "height": 768,
+      "bytes": 38916,
+      "sha256": "1C617750282B088110989C8A456DF0EAFDCF4CF6D802A5F0394336CCCF69B045"
+    },
+    {
+      "path": "1024x768-p07-system-duracao-parcial.png",
+      "width": 1024,
+      "height": 768,
+      "bytes": 59607,
+      "sha256": "BFE8EDA412EC5FAF0DDA7118FFA7A1FFD12CF105BC3A026CA0604CDA9D5FFAD3"
+    },
+    {
+      "path": "1024x768-p07-system-fila-ativa.png",
+      "width": 1024,
+      "height": 768,
+      "bytes": 64479,
+      "sha256": "C90F3B9AA171708E1C338E202E8DC5BDD5DA54087390C1E9915FA24C625C8642"
+    },
+    {
+      "path": "1024x768-p07-system-fila-bloqueada.png",
+      "width": 1024,
+      "height": 768,
+      "bytes": 62233,
+      "sha256": "5808C5FC420D64F9E08F2CF073647A7E4A416014F8E534A2B50EFEE0C2D85885"
+    },
+    {
+      "path": "1024x768-p07-system-fila-pausada.png",
+      "width": 1024,
+      "height": 768,
+      "bytes": 59190,
+      "sha256": "B781DC10065BDA656C4ADD85EFB5218279747D34C7224CD31F90E61BBADA728A"
+    },
+    {
+      "path": "1024x768-p07-system-inicio-monitor-desligado.png",
+      "width": 1024,
+      "height": 768,
+      "bytes": 57641,
+      "sha256": "E727307C5DD1CC29E8C4B67A9613C09BC830181DC0D483A257F19DE23B9A3BB9"
+    },
+    {
+      "path": "1024x768-p07-system-link-detectado.png",
+      "width": 1024,
+      "height": 768,
+      "bytes": 65629,
+      "sha256": "C8AAC289D5491CF0118149BEEB719AC6E8F904896E312FC5D684B7342F832012"
+    },
+    {
+      "path": "1024x768-p07-system-link-ignorado.png",
+      "width": 1024,
+      "height": 768,
+      "bytes": 57717,
+      "sha256": "105A1A98DC42F624582325C1973B56219727BF19A35B532C1B6FA28FB4F121EA"
+    },
+    {
+      "path": "1024x768-p07-system-notificacao-fixture.png",
+      "width": 1024,
+      "height": 768,
+      "bytes": 61998,
+      "sha256": "5CEB91FD4F3BD1BEE7CC089D01FD838085A6F1EE8DFF6BCCE76C56CCBC17D021"
+    },
+    {
+      "path": "1024x768-p07-system-preferencias-monitor-desligado.png",
+      "width": 1024,
+      "height": 768,
+      "bytes": 58167,
+      "sha256": "5D6891CA16AED7686FD66EE9E3FE68E5F54C4C4C3530243A9034BF032AE22066"
+    },
+    {
+      "path": "1024x768-p07-system-preferencias-monitor-ligado.png",
+      "width": 1024,
+      "height": 768,
+      "bytes": 58076,
+      "sha256": "0676D671EE8B2E5BA31C11A6EE78D0AE86318C841363D976B7694076397DDA7C"
+    },
+    {
+      "path": "1024x768-p07-system-rascunho-preservado.png",
+      "width": 1024,
+      "height": 768,
+      "bytes": 66118,
+      "sha256": "4E5227EF45DE0D335C2A1B556B1793E991679834C932CE96990BCF9F9F882593"
+    },
+    {
+      "path": "1024x768-p07-system-varios-links.png",
+      "width": 1024,
+      "height": 768,
+      "bytes": 79231,
+      "sha256": "C01805B1FAEE07BCB2A9AFF588FCDA4331135A7267779A88B8972800DFAC2C1A"
+    },
+    {
+      "path": "1280x720-p07-dark-atalho-link.png",
+      "width": 1280,
+      "height": 720,
+      "bytes": 61103,
+      "sha256": "9BE3C12A5083E57117B3309D75D743B4166EDED6FFBA9E930FB85F4FDF5B76B2"
+    },
+    {
+      "path": "1280x720-p07-dark-bandeja-fixture.png",
+      "width": 1280,
+      "height": 720,
+      "bytes": 67589,
+      "sha256": "BEE1F9C44549DCC395B1E7E58EAD88F0A3FC82B53F96C7EE91D947BF711C27B1"
+    },
+    {
+      "path": "1280x720-p07-dark-confirmar-saida.png",
+      "width": 1280,
+      "height": 720,
+      "bytes": 68099,
+      "sha256": "622C07EC883FBD67FDA48458CF70AD6FE4752F6C8DC2DBD0E4FAE2047FD23C3A"
+    },
+    {
+      "path": "1280x720-p07-dark-downloads.png",
+      "width": 1280,
+      "height": 720,
+      "bytes": 39835,
+      "sha256": "941A862E033E723AF2AA3BF847C2D558C723F23CE0FCEF4C3A1B455EF3EAB75F"
+    },
+    {
+      "path": "1280x720-p07-dark-duracao-parcial.png",
+      "width": 1280,
+      "height": 720,
+      "bytes": 61567,
+      "sha256": "D7283CED179C29A00361C8C10B3EE3D6E08ABC19E0459211011732254C25A62A"
+    },
+    {
+      "path": "1280x720-p07-dark-fila-ativa.png",
+      "width": 1280,
+      "height": 720,
+      "bytes": 66369,
+      "sha256": "64839D1AEE08DCC929EAE6DE7A735E690B23B2C1D5A04DEF8EDA42CBBA337EAB"
+    },
+    {
+      "path": "1280x720-p07-dark-fila-bloqueada.png",
+      "width": 1280,
+      "height": 720,
+      "bytes": 64151,
+      "sha256": "01ADCC6FD6A41A2B9C81B4B5FB1EA8F1C4EB2838B5713EBA027A76DF3BBBA170"
+    },
+    {
+      "path": "1280x720-p07-dark-fila-pausada.png",
+      "width": 1280,
+      "height": 720,
+      "bytes": 61153,
+      "sha256": "D29F3D8E40F35D8DFB60A8CAD4A81A83B34E0AC18B5A00348799308C53B1079A"
+    },
+    {
+      "path": "1280x720-p07-dark-inicio-monitor-desligado.png",
+      "width": 1280,
+      "height": 720,
+      "bytes": 59246,
+      "sha256": "69B745601424DE331C4190836C3FD892656B8451733C89B5F37DB3E8E5F706FC"
+    },
+    {
+      "path": "1280x720-p07-dark-link-detectado.png",
+      "width": 1280,
+      "height": 720,
+      "bytes": 67470,
+      "sha256": "47A496E3A7F84DF4865F7ED694A347C180E885AEF51D209568C18A1DA81B493F"
+    },
+    {
+      "path": "1280x720-p07-dark-link-ignorado.png",
+      "width": 1280,
+      "height": 720,
+      "bytes": 59342,
+      "sha256": "9B9E6A225E7970A45A41E7C041A82B8863CF35EED1C50B5424A4D6C895B0675A"
+    },
+    {
+      "path": "1280x720-p07-dark-notificacao-fixture.png",
+      "width": 1280,
+      "height": 720,
+      "bytes": 64360,
+      "sha256": "738C169BA67E35E184D465198F82ABD4B717D4083FD9EBC3E74032CFBBC2FDFB"
+    },
+    {
+      "path": "1280x720-p07-dark-preferencias-monitor-desligado.png",
+      "width": 1280,
+      "height": 720,
+      "bytes": 57353,
+      "sha256": "7D8DF4F64EFC41C4B0A7FDB6CFBF3432437A3B69B844774B7204016E830A9324"
+    },
+    {
+      "path": "1280x720-p07-dark-preferencias-monitor-ligado.png",
+      "width": 1280,
+      "height": 720,
+      "bytes": 57250,
+      "sha256": "F714A4A440D38C89D15CEAFDE86A835BA98575E7FF8F73A12BB13EAFE419053C"
+    },
+    {
+      "path": "1280x720-p07-dark-rascunho-preservado.png",
+      "width": 1280,
+      "height": 720,
+      "bytes": 68043,
+      "sha256": "DDAC33AE8DA681578E8ED9FAF65961F7FC3798C6777A59001D80AC842A21CB1C"
+    },
+    {
+      "path": "1280x720-p07-dark-varios-links.png",
+      "width": 1280,
+      "height": 720,
+      "bytes": 86166,
+      "sha256": "0B7B4871D984CBA8ECBCFF7CDFDAE14497D727D9DC2D17B34468406ACD7432A8"
+    },
+    {
+      "path": "1280x720-p07-light-atalho-link.png",
+      "width": 1280,
+      "height": 720,
+      "bytes": 60077,
+      "sha256": "0259CE812B277F3A457AB969DA14B90CFBEA4EABE636B2EEB649F13B13A9934E"
+    },
+    {
+      "path": "1280x720-p07-light-bandeja-fixture.png",
+      "width": 1280,
+      "height": 720,
+      "bytes": 67751,
+      "sha256": "183B48D0C6069C353CD9A6C9386322D148D27F0F02D652928C56A3916825D5D9"
+    },
+    {
+      "path": "1280x720-p07-light-confirmar-saida.png",
+      "width": 1280,
+      "height": 720,
+      "bytes": 68557,
+      "sha256": "A31A67F509A4D98C496167284BCAE193B2AE26F459083B79E938BC28E2B7AAA5"
+    },
+    {
+      "path": "1280x720-p07-light-downloads.png",
+      "width": 1280,
+      "height": 720,
+      "bytes": 39499,
+      "sha256": "D5BFAB3357AA993B871CD8D594BA1090B136D38519D2416E4C2F5839F3FDC7D3"
+    },
+    {
+      "path": "1280x720-p07-light-duracao-parcial.png",
+      "width": 1280,
+      "height": 720,
+      "bytes": 60263,
+      "sha256": "60D33E5C4699BC03FCF69862F03E46618433D093D3D88103AB068076C4AC50AD"
+    },
+    {
+      "path": "1280x720-p07-light-fila-ativa.png",
+      "width": 1280,
+      "height": 720,
+      "bytes": 65018,
+      "sha256": "8D3F2264DE5006BDA2D6EEE1A19AF0C2C8C2846DE1787B5A1202A8852F19525B"
+    },
+    {
+      "path": "1280x720-p07-light-fila-bloqueada.png",
+      "width": 1280,
+      "height": 720,
+      "bytes": 62901,
+      "sha256": "B2C7D1B892DC1A5A66BCB45D15747C4628D3740E2AC7AAE957E287707BBCD612"
+    },
+    {
+      "path": "1280x720-p07-light-fila-pausada.png",
+      "width": 1280,
+      "height": 720,
+      "bytes": 59759,
+      "sha256": "E17948EFA32EED339F2DF6FBFE913D7D26E9FCD5C63DF1BB949FBD4A0F29FAD6"
+    },
+    {
+      "path": "1280x720-p07-light-inicio-monitor-desligado.png",
+      "width": 1280,
+      "height": 720,
+      "bytes": 58362,
+      "sha256": "05EB47DBC1B9D06ECE4F3CDC928FF797400B85AB4085A70DFB0D265D5525ED41"
+    },
+    {
+      "path": "1280x720-p07-light-link-detectado.png",
+      "width": 1280,
+      "height": 720,
+      "bytes": 66537,
+      "sha256": "FD35A6AF0CEDAB1D5EBFADEC040008C21D6C49CAE239A8EC18F5D155EA2F4190"
+    },
+    {
+      "path": "1280x720-p07-light-link-ignorado.png",
+      "width": 1280,
+      "height": 720,
+      "bytes": 58439,
+      "sha256": "728FB76430FDC5050C64968822C5C51FF9FD947EFA69D5520DDFDD9FEF45EA42"
+    },
+    {
+      "path": "1280x720-p07-light-notificacao-fixture.png",
+      "width": 1280,
+      "height": 720,
+      "bytes": 64779,
+      "sha256": "F277A59C55239AB086669DF0211BAEA342EB6503A6A68414863C07B65A27D9F6"
+    },
+    {
+      "path": "1280x720-p07-light-preferencias-monitor-desligado.png",
+      "width": 1280,
+      "height": 720,
+      "bytes": 57380,
+      "sha256": "4439EAAE028524323F37FDBBFD0A66D249EF15AE8B8EA8C547A72477E227AC0E"
+    },
+    {
+      "path": "1280x720-p07-light-preferencias-monitor-ligado.png",
+      "width": 1280,
+      "height": 720,
+      "bytes": 57184,
+      "sha256": "D6719AFB2DDC14484E9A64E83C3FE62F51645A436A8275521B9C2F3525B7752F"
+    },
+    {
+      "path": "1280x720-p07-light-rascunho-preservado.png",
+      "width": 1280,
+      "height": 720,
+      "bytes": 66986,
+      "sha256": "7C7FC0A97DDD1A64C5DDD95F8D1DAE9D6AAC5BA6A562FAC6C99E5BC0247279E9"
+    },
+    {
+      "path": "1280x720-p07-light-varios-links.png",
+      "width": 1280,
+      "height": 720,
+      "bytes": 86018,
+      "sha256": "CB4DCB9DBAD40447761DC9E3D5BD373BE55953EB43CAF5DCDA861DFD573A6408"
+    },
+    {
+      "path": "1280x720-p07-system-atalho-link.png",
+      "width": 1280,
+      "height": 720,
+      "bytes": 60535,
+      "sha256": "E4D0F550BBDF92A9B7D427D4465E210EC9C18825022238D408F1F54F088E9A9B"
+    },
+    {
+      "path": "1280x720-p07-system-bandeja-fixture.png",
+      "width": 1280,
+      "height": 720,
+      "bytes": 67215,
+      "sha256": "FB65519A45067D70AD042CAAD09E5CDFE072495DF1C1CE09BFD7606466E7BD2B"
+    },
+    {
+      "path": "1280x720-p07-system-confirmar-saida.png",
+      "width": 1280,
+      "height": 720,
+      "bytes": 67712,
+      "sha256": "63306F535ABCB650D866888C70776E652C0092FDF83A20F6F865BBEFD458360B"
+    },
+    {
+      "path": "1280x720-p07-system-downloads.png",
+      "width": 1280,
+      "height": 720,
+      "bytes": 39314,
+      "sha256": "0B9611A354EE8A1024EFEB9748D62255857CC62BB15ECBB5FDBB7D4476139FD0"
+    },
+    {
+      "path": "1280x720-p07-system-duracao-parcial.png",
+      "width": 1280,
+      "height": 720,
+      "bytes": 61038,
+      "sha256": "57558A6D623A544B941D0BD323DE80F6AB3DD3FA443E50404A36AE4A6E4D74C6"
+    },
+    {
+      "path": "1280x720-p07-system-fila-ativa.png",
+      "width": 1280,
+      "height": 720,
+      "bytes": 65910,
+      "sha256": "7365F45CAA63710B7AEDEA27BB334E9DED9991D5FADEB972FA90FF50B91C4594"
+    },
+    {
+      "path": "1280x720-p07-system-fila-bloqueada.png",
+      "width": 1280,
+      "height": 720,
+      "bytes": 63619,
+      "sha256": "8DE99055B25D3DB60787C50F130133560051B24D3B44567DA69E8FAA5C55DE3D"
+    },
+    {
+      "path": "1280x720-p07-system-fila-pausada.png",
+      "width": 1280,
+      "height": 720,
+      "bytes": 60624,
+      "sha256": "EE6AA135EC5A49CDB63F7B0CCB16B6CECCB952D8C6C90D29073070D1C1E39562"
+    },
+    {
+      "path": "1280x720-p07-system-inicio-monitor-desligado.png",
+      "width": 1280,
+      "height": 720,
+      "bytes": 58838,
+      "sha256": "6576E292AA9123C77B51FD3137FA16AA40F9DA7BB06F3D174ED6E0016F3800AA"
+    },
+    {
+      "path": "1280x720-p07-system-link-detectado.png",
+      "width": 1280,
+      "height": 720,
+      "bytes": 67015,
+      "sha256": "B296FA709BF6CC49F82D896FA200EF69E89B85A2658A63E0C6813351D48BAC87"
+    },
+    {
+      "path": "1280x720-p07-system-link-ignorado.png",
+      "width": 1280,
+      "height": 720,
+      "bytes": 58915,
+      "sha256": "FC9EDC4770B7DEE64CE57A00726CC27FF8856AAC68F20519F9AE5317197A3B55"
+    },
+    {
+      "path": "1280x720-p07-system-notificacao-fixture.png",
+      "width": 1280,
+      "height": 720,
+      "bytes": 63965,
+      "sha256": "FC50364B54F501FD7239D057C9FD893323FEE1E82EE1644227073AAEBA70F9CE"
+    },
+    {
+      "path": "1280x720-p07-system-preferencias-monitor-desligado.png",
+      "width": 1280,
+      "height": 720,
+      "bytes": 56912,
+      "sha256": "857A32913E34CF7811DE15BFCEAFF25CA6A4E607EBEDC12F7C98F91614FB14AA"
+    },
+    {
+      "path": "1280x720-p07-system-preferencias-monitor-ligado.png",
+      "width": 1280,
+      "height": 720,
+      "bytes": 56824,
+      "sha256": "CA5D0FEA46D6B610A1C1A124CF69117A00722BA599EEDF89402B22F2D02BCD42"
+    },
+    {
+      "path": "1280x720-p07-system-rascunho-preservado.png",
+      "width": 1280,
+      "height": 720,
+      "bytes": 67583,
+      "sha256": "E7BC8469742D3E09FFE772DA9599A989B49C5622BBC080A1028FB1E2EA7AF594"
+    },
+    {
+      "path": "1280x720-p07-system-varios-links.png",
+      "width": 1280,
+      "height": 720,
+      "bytes": 85744,
+      "sha256": "454350E14786B14A16F08B001AC876525CB8C27676E08B1549091AE5A85C4D68"
+    },
+    {
+      "path": "1920x1080-p07-dark-atalho-link.png",
+      "width": 1920,
+      "height": 1080,
+      "bytes": 64971,
+      "sha256": "EEC01123F4C191C50AE01CFCF99D21A8C0B7E4F1D40B7309BD9ED206D435024C"
+    },
+    {
+      "path": "1920x1080-p07-dark-bandeja-fixture.png",
+      "width": 1920,
+      "height": 1080,
+      "bytes": 75685,
+      "sha256": "C48D8D791AF96B7EA81D039D425BE1887E657E07460F752DC86DDF7CD4C8BA69"
+    },
+    {
+      "path": "1920x1080-p07-dark-confirmar-saida.png",
+      "width": 1920,
+      "height": 1080,
+      "bytes": 79951,
+      "sha256": "C244794A2447AF766E479E38E107477B78D8EBA57CBBEC3B813C0CAFC5A6907F"
+    },
+    {
+      "path": "1920x1080-p07-dark-downloads.png",
+      "width": 1920,
+      "height": 1080,
+      "bytes": 46174,
+      "sha256": "B3123ED51D6435DBA2234F38E99E8BEE952DE39979EDFBEE8F86B496AC876E01"
+    },
+    {
+      "path": "1920x1080-p07-dark-duracao-parcial.png",
+      "width": 1920,
+      "height": 1080,
+      "bytes": 65445,
+      "sha256": "83106E58ABF5BFE0CBC8B7618F50C2E6AEE6E11A39A9B8A3C9807C1AD8CBE21E"
+    },
+    {
+      "path": "1920x1080-p07-dark-fila-ativa.png",
+      "width": 1920,
+      "height": 1080,
+      "bytes": 71262,
+      "sha256": "97B468C6B0D7C31B39DE1C14DECE77F17E69DD92257C4E17359415F384AB7FE1"
+    },
+    {
+      "path": "1920x1080-p07-dark-fila-bloqueada.png",
+      "width": 1920,
+      "height": 1080,
+      "bytes": 68149,
+      "sha256": "E2ABC647E684648CCB617463400AAB96043F87A8F39A338848DAEAD3D7E70DB0"
+    },
+    {
+      "path": "1920x1080-p07-dark-fila-pausada.png",
+      "width": 1920,
+      "height": 1080,
+      "bytes": 65022,
+      "sha256": "39F5E77A4826EA126190076C2B74415E3EB7DAA18ECE5CC6FA6519F18A6AB908"
+    },
+    {
+      "path": "1920x1080-p07-dark-inicio-monitor-desligado.png",
+      "width": 1920,
+      "height": 1080,
+      "bytes": 63458,
+      "sha256": "663F1D5297BDAA9FB94566E1A429F6E1AFA60C751C161E3D23B30EB002223BCB"
+    },
+    {
+      "path": "1920x1080-p07-dark-link-detectado.png",
+      "width": 1920,
+      "height": 1080,
+      "bytes": 72563,
+      "sha256": "E81D996AAF521471C5EF6FA05C76237F682F0BFE3A8B3A22680E030618C8860D"
+    },
+    {
+      "path": "1920x1080-p07-dark-link-ignorado.png",
+      "width": 1920,
+      "height": 1080,
+      "bytes": 63530,
+      "sha256": "826E2A66985789C5BF64E1184B3415328DC6B815F9357EC12C87B815E246C25B"
+    },
+    {
+      "path": "1920x1080-p07-dark-notificacao-fixture.png",
+      "width": 1920,
+      "height": 1080,
+      "bytes": 71466,
+      "sha256": "636F55335C5FE3112311507BBE1707375ACC46FAE0A1881DFF26B37F2ED1FEC6"
+    },
+    {
+      "path": "1920x1080-p07-dark-preferencias-monitor-desligado.png",
+      "width": 1920,
+      "height": 1080,
+      "bytes": 81881,
+      "sha256": "347AD2E7E40D93EFB3B82BADAC1CEC7694441E67479D16669BCDACDDA21E32F4"
+    },
+    {
+      "path": "1920x1080-p07-dark-preferencias-monitor-ligado.png",
+      "width": 1920,
+      "height": 1080,
+      "bytes": 81640,
+      "sha256": "A33C3545511C66829795563FA2563F1D1B200D14247DC02A35E59583A7491110"
+    },
+    {
+      "path": "1920x1080-p07-dark-rascunho-preservado.png",
+      "width": 1920,
+      "height": 1080,
+      "bytes": 73115,
+      "sha256": "6A19E83AE847BC2CCAF63BBD34B1402B5B70C1EDE84859B5DBF73E7E873E96D5"
+    },
+    {
+      "path": "1920x1080-p07-dark-varios-links.png",
+      "width": 1920,
+      "height": 1080,
+      "bytes": 101234,
+      "sha256": "5333E75FA3785813547D9C43D9B23BAD2CC3F73FCC011269C2CBAFA359DFE442"
+    },
+    {
+      "path": "1920x1080-p07-light-atalho-link.png",
+      "width": 1920,
+      "height": 1080,
+      "bytes": 64372,
+      "sha256": "65DF99B6215539AC73A38882EFA0BAEA3184133D9FE5183E5CD21B3744242FFA"
+    },
+    {
+      "path": "1920x1080-p07-light-bandeja-fixture.png",
+      "width": 1920,
+      "height": 1080,
+      "bytes": 76137,
+      "sha256": "7AD38F8FFBD34A155BE3FD131F05B6F3E2DE8F82D37750C36B0576A117F7D3A1"
+    },
+    {
+      "path": "1920x1080-p07-light-confirmar-saida.png",
+      "width": 1920,
+      "height": 1080,
+      "bytes": 80620,
+      "sha256": "C2567DC4DC1386F4CE81E587FA67D98C15B2CCCDD140BE430FA2DE91269B0997"
+    },
+    {
+      "path": "1920x1080-p07-light-downloads.png",
+      "width": 1920,
+      "height": 1080,
+      "bytes": 45822,
+      "sha256": "C3F16F3717E63D775BF69C22DBCFC27D7126AB0DFFCC8ED6F997CF79796CF6D8"
+    },
+    {
+      "path": "1920x1080-p07-light-duracao-parcial.png",
+      "width": 1920,
+      "height": 1080,
+      "bytes": 64580,
+      "sha256": "078FB25CC712B4B431EDDFF2CF43BD35777288C6D6E0EDB175D3706430F351B7"
+    },
+    {
+      "path": "1920x1080-p07-light-fila-ativa.png",
+      "width": 1920,
+      "height": 1080,
+      "bytes": 69835,
+      "sha256": "7302524189FB16E44DF622EEF186BF5D71C617ACB856161F4286011FF12588FE"
+    },
+    {
+      "path": "1920x1080-p07-light-fila-bloqueada.png",
+      "width": 1920,
+      "height": 1080,
+      "bytes": 67395,
+      "sha256": "5D04E22928AAC49C417B7AE6BF190EDFEB14028F6D38836D6AA070D0A493595A"
+    },
+    {
+      "path": "1920x1080-p07-light-fila-pausada.png",
+      "width": 1920,
+      "height": 1080,
+      "bytes": 64075,
+      "sha256": "49B2180A711A25EA47439F0164B146B0E6FBCE0E923CC7CE38457431F9F371AF"
+    },
+    {
+      "path": "1920x1080-p07-light-inicio-monitor-desligado.png",
+      "width": 1920,
+      "height": 1080,
+      "bytes": 62665,
+      "sha256": "C8CFDE018250A01609E900D9FAC9797685A5D1F5BF5B4244DE2C27DF1B2F97B7"
+    },
+    {
+      "path": "1920x1080-p07-light-link-detectado.png",
+      "width": 1920,
+      "height": 1080,
+      "bytes": 71524,
+      "sha256": "2DAEAA7AAC0620C49DF97711FE99F52271BACA6F14DD142172D6968A9D7AD8E7"
+    },
+    {
+      "path": "1920x1080-p07-light-link-ignorado.png",
+      "width": 1920,
+      "height": 1080,
+      "bytes": 62746,
+      "sha256": "25B1F3AA1830B7A95ED7DBC5B33052622F21239D1129A6B9EF4A958C83F0E2E6"
+    },
+    {
+      "path": "1920x1080-p07-light-notificacao-fixture.png",
+      "width": 1920,
+      "height": 1080,
+      "bytes": 71989,
+      "sha256": "6DFE205981B35D438A53FA52DFA7794BEFA91419B7E699E040EBE2F8AFA9D433"
+    },
+    {
+      "path": "1920x1080-p07-light-preferencias-monitor-desligado.png",
+      "width": 1920,
+      "height": 1080,
+      "bytes": 81680,
+      "sha256": "C116D62E660E7371013ED6450C36BF515DDFC26F09AA424DB7ED46C1FCB86CF0"
+    },
+    {
+      "path": "1920x1080-p07-light-preferencias-monitor-ligado.png",
+      "width": 1920,
+      "height": 1080,
+      "bytes": 81543,
+      "sha256": "8773C671A92AA0B5ACC4717DE58403F46E026B245180663D5C97879A156C7B7A"
+    },
+    {
+      "path": "1920x1080-p07-light-rascunho-preservado.png",
+      "width": 1920,
+      "height": 1080,
+      "bytes": 72071,
+      "sha256": "F2DF71EFACBEDD449CD88324CF1793B49BE9B972D402F4BF113C8A3BDBAA439B"
+    },
+    {
+      "path": "1920x1080-p07-light-varios-links.png",
+      "width": 1920,
+      "height": 1080,
+      "bytes": 101295,
+      "sha256": "646F1D8BAB7DA4040E122D7BA8964F48115B4428DFD624FF0A48BFA17F52F954"
+    },
+    {
+      "path": "1920x1080-p07-system-atalho-link.png",
+      "width": 1920,
+      "height": 1080,
+      "bytes": 64543,
+      "sha256": "4D82A92455638C2666D4AB56CD846B568CBAC253EFBAACEDED9AA49DA8F71CC0"
+    },
+    {
+      "path": "1920x1080-p07-system-bandeja-fixture.png",
+      "width": 1920,
+      "height": 1080,
+      "bytes": 75264,
+      "sha256": "B360D1F781D415CC297EB6F4901C266D1D8FEDB8C26906CC617F974CAF04BF8E"
+    },
+    {
+      "path": "1920x1080-p07-system-confirmar-saida.png",
+      "width": 1920,
+      "height": 1080,
+      "bytes": 79565,
+      "sha256": "E43884255636136B2237B2D868474FB2D7E8A033B5D9AE4C8D331C5BDAF707B4"
+    },
+    {
+      "path": "1920x1080-p07-system-downloads.png",
+      "width": 1920,
+      "height": 1080,
+      "bytes": 45589,
+      "sha256": "1B99B9133819D47F33E0B53ED4474AD79173978788CC3ED0D3B0E72901DD2166"
+    },
+    {
+      "path": "1920x1080-p07-system-duracao-parcial.png",
+      "width": 1920,
+      "height": 1080,
+      "bytes": 64946,
+      "sha256": "0EAEDA1912A72DA11519E0F527B122C4DB92CAD38AD0C9C3DBE3B52BCA1F3A75"
+    },
+    {
+      "path": "1920x1080-p07-system-fila-ativa.png",
+      "width": 1920,
+      "height": 1080,
+      "bytes": 70733,
+      "sha256": "87819DAB50D827AE62A7356A032210746F79025BE931C71381751CEBFD3A2A55"
+    },
+    {
+      "path": "1920x1080-p07-system-fila-bloqueada.png",
+      "width": 1920,
+      "height": 1080,
+      "bytes": 67719,
+      "sha256": "D05F7A01EB6C7F61168E057D11EEA6E6BE158540D79E66AACD8343F2A8E84B79"
+    },
+    {
+      "path": "1920x1080-p07-system-fila-pausada.png",
+      "width": 1920,
+      "height": 1080,
+      "bytes": 64524,
+      "sha256": "E43B290C7695A15746C8895A8EEF20D9F847B56F8A35C678BBE0EE7EEBE933D9"
+    },
+    {
+      "path": "1920x1080-p07-system-inicio-monitor-desligado.png",
+      "width": 1920,
+      "height": 1080,
+      "bytes": 63092,
+      "sha256": "20C13E0866739CC29DEBF1C5D3CDF2134F61D3B142F95ACBEA178D162719F054"
+    },
+    {
+      "path": "1920x1080-p07-system-link-detectado.png",
+      "width": 1920,
+      "height": 1080,
+      "bytes": 72055,
+      "sha256": "A33D5D9EEA9E003658D97A01369D0D385E10BE58034691616F544246EEB5A898"
+    },
+    {
+      "path": "1920x1080-p07-system-link-ignorado.png",
+      "width": 1920,
+      "height": 1080,
+      "bytes": 63165,
+      "sha256": "58F69637B30B15DCB36FBBC932345C759D917D61263C0539E4BBAAD639D8F5D1"
+    },
+    {
+      "path": "1920x1080-p07-system-notificacao-fixture.png",
+      "width": 1920,
+      "height": 1080,
+      "bytes": 70973,
+      "sha256": "2BA27105AB8E4D4DCC8765F199AC60F7BE2E32161D475181AD6B689FD6459410"
+    },
+    {
+      "path": "1920x1080-p07-system-preferencias-monitor-desligado.png",
+      "width": 1920,
+      "height": 1080,
+      "bytes": 81246,
+      "sha256": "EF0CE4EDC507B28BE24946BE5AE3C437CA7AF7B14FE4258FDFC2D6B761A2F240"
+    },
+    {
+      "path": "1920x1080-p07-system-preferencias-monitor-ligado.png",
+      "width": 1920,
+      "height": 1080,
+      "bytes": 81053,
+      "sha256": "E210E5191B6E0D37ADF8199D101AC53E6737959D393A7F232D341EDE6C66E71B"
+    },
+    {
+      "path": "1920x1080-p07-system-rascunho-preservado.png",
+      "width": 1920,
+      "height": 1080,
+      "bytes": 72608,
+      "sha256": "1173A42FDC83EE2E472F22253F882E18F07265E20F4F4A1A3098774A0A54F7D1"
+    },
+    {
+      "path": "1920x1080-p07-system-varios-links.png",
+      "width": 1920,
+      "height": 1080,
+      "bytes": 100776,
+      "sha256": "BDE81B0CE328A1C778F1CAA7EB54E5645A5CB4B68311184EB69951235DC655EE"
+    }
+  ]
+}

@@ -159,6 +159,7 @@ A homologação da P04-R2 identificou quatro correções e ficou pendente. [Rela
 - [x] P07-T01A Implementar revisão de links e sugestões opt-in do clipboard.
 - [x] P07-T01B Implementar bandeja, ciclo de vida e notificações opcionais com as travas da P06.
 - [x] P07-T02A Implementar duração conhecida, atalhos locais, acessibilidade e acabamento restrito ao contrato visual.
-- [ ] P07-T03 Regressão, laboratório Windows, CI, artefatos e homologação. P08 permanece bloqueada.
+- [x] P07-T03 Executar a regressão e conferir o CI, o pacote Windows e as capturas publicados.
+- [ ] Registrar a homologação formal da P07 pelo proprietário. P08 permanece bloqueada.
 
-[Evidências P07](docs/evidence/p07-usability-tray-notifications/REPORT.md) · [Roteiro](docs/evidence/p07-usability-tray-notifications/ACCEPTANCE.md)
+**P07 READY FOR ACCEPTANCE.** [Evidências P07](docs/evidence/p07-usability-tray-notifications/REPORT.md) · [Roteiro](docs/evidence/p07-usability-tray-notifications/ACCEPTANCE.md)
