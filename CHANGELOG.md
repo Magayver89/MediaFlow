@@ -1,5 +1,11 @@
 # Changelog
 
+## P08 — Candidata de laboratório 1.0.0
+
+- Registra GitHub Releases no próprio `Magayver89/MediaFlow` como canal oficial futuro e conserva a origem do atualizador P06. [Auditoria de exposição](docs/evidence/p08-distribution-release/AUDIT.md)
+- Acrescenta configuração inicial no perfil novo, com acesso às opções de motores e ao diagnóstico existentes e seleção de destino em NTFS local.
+- Prepara ZIP Windows x64 compatível com o manifesto P06 e um instalador de laboratório para instalação inicial. A homologação, a reinstalação e a desinstalação seguras continuam em aberto. [Evidências](docs/evidence/p08-distribution-release/REPORT.md)
+
 ## P06 em desenvolvimento — 14/12/2026
 
 - Acrescenta acesso opcional por perfil Firefox autorizado ou arquivo Netscape local, teste explícito de metadados e revisão persistente da fonte de acesso para os lotes.

@@ -1,13 +1,18 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:path/path.dart' as p;
 
 import '../../data/sqlite/media_database.dart';
 import '../../core/database_startup.dart';
 import '../../core/technical_services.dart';
+import '../../core/windows_path.dart';
 import '../../domain/infrastructure/infrastructure_settings.dart';
 import '../../services/engines/engine_manager.dart';
 import '../../services/engines/windows_engine_files.dart';
+import '../../services/execution/windows_publication.dart';
 import '../../services/infrastructure/infrastructure_diagnostics.dart';
 import '../../services/infrastructure/windows_storage_probe.dart';
 import '../../services/process/process_runner.dart';
@@ -37,15 +42,69 @@ class DiagnosticsPanel extends ConsumerStatefulWidget {
   const DiagnosticsPanel({super.key});
 
   @override
-  ConsumerState<DiagnosticsPanel> createState() => _DiagnosticsPanelState();
+  ConsumerState<DiagnosticsPanel> createState() => DiagnosticsPanelState();
 }
 
-class _DiagnosticsPanelState extends ConsumerState<DiagnosticsPanel> {
+class DiagnosticsPanelState extends ConsumerState<DiagnosticsPanel> {
   InfrastructureReport? _report;
   List<String> _summary = [];
   String? _error;
   bool _exporting = false;
   ProcessCancellation? _running;
+  bool _choosingDestination = false;
+
+  Future<void> verifyEnvironment() async {
+    if (_running == null && !_choosingDestination) await _execute();
+  }
+
+  Future<void> chooseDestination() async {
+    if (_running != null || _choosingDestination) return;
+    setState(() => _choosingDestination = true);
+    try {
+      final selected = await _pathPicker.invokeMethod<String>('pickDirectory');
+      if (selected == null || !mounted) return;
+      final destination = WindowsPath.parse(selected, localOnly: true);
+      await withPinnedUpdateDirectory(destination, (_) async {
+        final installed = await File(
+          Platform.resolvedExecutable,
+        ).resolveSymbolicLinks();
+        final output = await Directory(
+          destination.value,
+        ).resolveSymbolicLinks();
+        final application = p.windows.dirname(installed).toLowerCase();
+        final path = output.toLowerCase();
+        if (p.windows.equals(application, path) ||
+            p.windows.isWithin(application, path)) {
+          throw const FormatException('Pasta de instalação');
+        }
+        final storage = await const WindowsStorageProbe().inspect(destination);
+        if (storage.state != StorageState.writable ||
+            (storage.availableBytes ?? 0) <= 0) {
+          throw const FormatException('Destino sem espaço ou permissão');
+        }
+        if (!mounted) return;
+        await ref
+            .read(infrastructureDiagnosticsProvider)
+            .configure(InfrastructurePath.destination, destination.value);
+      });
+      if (!mounted) return;
+      _report = null;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Pasta de destino salva.')));
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Escolha uma pasta existente em NTFS, com espaço e permissão de gravação, fora da instalação.',
+          ),
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _choosingDestination = false);
+    }
+  }
 
   @override
   void dispose() {
@@ -253,7 +312,7 @@ class _DiagnosticsPanelState extends ConsumerState<DiagnosticsPanel> {
   @override
   Widget build(BuildContext context) {
     final report = _report;
-    final enabled = _running == null;
+    final enabled = _running == null && !_choosingDestination;
     final configured = report?.settings?.paths ?? const {};
     final status = report?.database;
     final storage = report?.storage;

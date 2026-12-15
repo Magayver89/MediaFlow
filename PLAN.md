@@ -98,3 +98,7 @@ A implementação usa uma migração aditiva para as preferências, pois `settin
 ## P08 — Transição autorizada
 
 P07 APPROVED (12 cenários em 15/12/2026). P08 AUTHORIZED. Sincronizar via GitHub Desktop sem capturas externas. Conferir [referência visual](docs/design/p08/README.md), preparar instalador e ZIP verificáveis, configuração inicial e laboratório Windows limpo. Esquema produção 15, fixture v16. Registrar dependências e licenças, canal de distribuição, marca, assinatura e compatibilidade com P06. Preparar 1.0.0 para aceite; publicação oficial somente após decisão explícita do proprietário.
+
+### P08-D01 — Canal oficial
+
+Usar GitHub Releases em `Magayver89/MediaFlow` e preservar a origem do atualizador. Auditar refs e histórico Git, logs e artefatos do Actions, capturas, dados privados e licenças. Registrar achados de forma sanitizada. A visibilidade e a licença do código-fonte ficam sob decisão do proprietário. Gerar os pacotes e manifestos como candidatos até a homologação e a autorização de publicação.

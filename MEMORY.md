@@ -178,3 +178,11 @@
 ## 15/12/2026 — Aceite P07 e autorização P08
 - Proprietário confirmou os 12 cenários e autorizou P08, incluindo referências visuais. [Aceite](docs/evidence/p07-usability-tray-notifications/OWNER-ACCEPTANCE.md). Candidata `431822f`, base `a649d4f`.
 - P08: proposta de instalador por usuário, ZIP sem instalação (perfil Windows), configuração inicial com motores externos verificados e distribuição 1.0.0. [Referências](docs/design/p08/README.md). A main é privada, licença do aplicativo não definida; canal, licença, marca e assinatura exigem decisão/verificação. Não publicar release oficial nem mudar visibilidade sem aprovação. Preservar AGENTS.md, P06/P07 e esquema 15. Conferência do HTML pendente.
+
+## 15/12/2026 — P08-D01
+
+- O proprietário definiu `Magayver89/MediaFlow` como repositório único para desenvolvimento e distribuição gratuita, sem anúncios ou assinaturas. GitHub Releases será o canal oficial. O atualizador P06 conserva a origem existente. A licença do código-fonte permanece pendente.
+- GitHub já apresentava o repositório como público na primeira consulta desta execução. A auditoria examina conteúdo já exposto. Preservar o histórico e reportar achados ao proprietário sem reproduzir valores sensíveis. A mudança de visibilidade cabe ao proprietário.
+- GitHub Desktop sincronizado em `54ce4417b302b9e516b3abe5f128171fecf9433a`. Protótipo conferido em perfil isolado por loopback, sem captura ou operação real de instalação. A publicação oficial depende da homologação formal e de autorização específica.
+- A auditoria identificou endereços pessoais em metadados Git. Preservar o histórico e manter restrita a informação detalhada desse achado. A revisão dos 39 artefatos e o OCR de 470 imagens únicas compõem o registro de exposição. [Auditoria](docs/evidence/p08-distribution-release/AUDIT.md)
+- O ZIP usa o manifesto existente e esquema 15. Para o primeiro setup, o Inno Setup verificado produz uma candidata de laboratório. A aceitação da P08 depende das proteções de reinstalação e desinstalação e de ambiente Windows limpo. [Relatório P08](docs/evidence/p08-distribution-release/REPORT.md)

@@ -55,7 +55,8 @@ jobs:
       - name: Testar interrupções reais da publicação NTFS
         shell: pwsh
         run: ./scripts/test-isolated-windows.ps1 -Suite Publication
-      - run: flutter build windows --no-pub
+      - name: Compilar a versão de origem das fixtures de atualização
+        run: flutter build windows --no-pub --release --build-name=0.1.0 --build-number=1
       - name: Verificar a arquitetura do executável
         shell: pwsh
         run: |
@@ -105,6 +106,37 @@ jobs:
         shell: pwsh
         run: |
           ./scripts/test-p06-r2-schema-activation.ps1 -EvidenceDirectory "$env:RUNNER_TEMP/mediaflow-p06-r2"
+      - name: Compilar e verificar a candidata P08
+        shell: pwsh
+        run: |
+          flutter build windows --no-pub --release --build-name=1.0.0 --build-number=1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $release = 'build/windows/x64/runner/Release'
+          $flutter = (Get-Command flutter.bat -CommandType Application | Select-Object -First 1).Source
+          $dll = Join-Path (Split-Path -Parent $flutter) 'cache/artifacts/engine/windows-x64-release/flutter_windows.dll'
+          if ((Get-FileHash $dll).Hash -ne (Get-FileHash (Join-Path $release 'flutter_windows.dll')).Hash) {
+            throw 'A DLL da candidata diverge da DLL Release do SDK Flutter.'
+          }
+          $package = Join-Path $env:RUNNER_TEMP 'mediaflow-p08'
+          $distribution = ./scripts/package-p08.ps1 -ReleaseDirectory $release -OutputDirectory $package -Commit $env:GITHUB_SHA
+          dart run scripts/validate_p08_package.dart (Join-Path $distribution 'MediaFlow-Windows-x64.zip')
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Compilar o instalador P08 de laboratório
+        shell: pwsh
+        run: |
+          $bootstrap = Join-Path $env:RUNNER_TEMP 'innosetup-7.1.1-x64.exe'
+          Invoke-WebRequest -Uri 'https://github.com/jrsoftware/issrc/releases/download/is-7_1_1/innosetup-7.1.1-x64.exe' -OutFile $bootstrap
+          $digest = '8a5a6711c3766a6e5fb74f280ba0e3551e719ce94538d901fdbd1f8f9920b3f0'
+          $signature = Get-AuthenticodeSignature -LiteralPath $bootstrap
+          if ((Get-FileHash -LiteralPath $bootstrap).Hash -ne $digest -or
+              $signature.Status -ne 'Valid' -or
+              $signature.SignerCertificate.Subject -notmatch 'CN=Pyrsys B\.V\.') {
+            throw 'O bootstrap do Inno Setup não conferiu.'
+          }
+          $inno = Join-Path $env:RUNNER_TEMP 'mediaflow-p08-inno'
+          $process = Start-Process -FilePath $bootstrap -ArgumentList '/PORTABLE=1', '/VERYSILENT', '/CURRENTUSER', '/NORESTART', "/DIR=`"$inno`"" -Wait -PassThru -WindowStyle Hidden
+          if ($process.ExitCode -ne 0) { exit $process.ExitCode }
+          ./scripts/build-p08-lab-installer.ps1 -PackageRoot (Join-Path $env:RUNNER_TEMP 'mediaflow-p08') -Compiler (Join-Path $inno 'ISCC.exe')
       - name: Publicar capturas de widgets sintéticos da P06-R3
         shell: pwsh
         run: ./scripts/check-p06-r3-captures.ps1 -Directory "$env:RUNNER_TEMP/mediaflow-p06-capturas"
@@ -126,20 +158,12 @@ jobs:
             ${{ runner.temp }}/mediaflow-p07-capturas/*-p07-*.png
             ${{ runner.temp }}/mediaflow-p07-capturas/SHA256.json
           if-no-files-found: error
-      - name: Gerar manifesto do pacote Release
-        shell: pwsh
-        run: |
-          $package = 'build/windows/x64/runner/Release'
-          ./scripts/get-windows-package-manifest.ps1 -PackageDirectory $package -Commit $env:GITHUB_SHA |
-            Set-Content -LiteralPath (Join-Path $package 'SHA256.json') -Encoding utf8
-      - name: Publicar pacote Release
+      - name: Publicar candidata P08 como artefato de CI
         id: upload-release
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: MediaFlow-Windows-x64-P07
-          path: |
-            build/windows/x64/runner/Release/
-            !build/windows/x64/runner/Release/native_assets.json
+          name: MediaFlow-Windows-x64-P08
+          path: ${{ runner.temp }}/mediaflow-p08/distribution/
           if-no-files-found: error
           include-hidden-files: true
       - name: Registrar o artefato no resumo
@@ -151,7 +175,7 @@ jobs:
           MEDIAFLOW_IMAGES_DIGEST: ${{ steps.upload-p07-images.outputs.artifact-digest }}
         run: |
           @(
-            "[MediaFlow-Windows-x64-P07]($env:MEDIAFLOW_ARTIFACT_URL)"
+            "[MediaFlow-Windows-x64-P08]($env:MEDIAFLOW_ARTIFACT_URL)"
             ""
             "SHA-256 do arquivo compactado — $env:MEDIAFLOW_ARTIFACT_DIGEST"
             ""

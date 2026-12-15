@@ -1,0 +1,30 @@
+{
+  "observedDate": "2026-12-15",
+  "baseline": "54ce4417b302b9e516b3abe5f128171fecf9433a",
+  "repository": "Magayver89/MediaFlow",
+  "visibilityAtFirstCheck": "public",
+  "remoteBranches": 1,
+  "remoteTags": 0,
+  "officialReleasesAtFirstCheck": 0,
+  "git": {
+    "commitsExamined": 58,
+    "reachableBlobs": 1132,
+    "disconnectedBlobsExaminedIndependently": 7,
+    "distinctPersonalContactAddressesInMetadata": 2,
+    "confirmedCredentials": 0
+  },
+  "actions": {
+    "jobLogsExamined": 43,
+    "artifactZipsVerifiedAgainstGitHubDigest": 39,
+    "entriesRead": 1442,
+    "confirmedCredentials": 0,
+    "sqlitePayloadsDetected": 0
+  },
+  "images": {
+    "gitBlobs": 51,
+    "artifactEntries": 965,
+    "distinctAfterSha256Deduplication": 470,
+    "ocrSuccess": 470,
+    "ocrPatternMatches": 0
+  }
+}

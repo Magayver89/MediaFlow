@@ -9,9 +9,10 @@ import 'app_theme.dart';
 import 'database_startup.dart';
 
 class MediaFlowApp extends ConsumerWidget {
-  const MediaFlowApp({this.home = const _StartupShell(), super.key});
+  const MediaFlowApp({this.home, this.firstRun = false, super.key});
 
-  final Widget home;
+  final Widget? home;
+  final bool firstRun;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -30,13 +31,15 @@ class MediaFlowApp extends ConsumerWidget {
         AppearancePreference.light => ThemeMode.light,
         AppearancePreference.dark => ThemeMode.dark,
       },
-      home: home,
+      home: home ?? _StartupShell(firstRun: firstRun),
     );
   }
 }
 
 class _StartupShell extends ConsumerWidget {
-  const _StartupShell();
+  const _StartupShell({required this.firstRun});
+
+  final bool firstRun;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -50,6 +53,6 @@ class _StartupShell extends ConsumerWidget {
         ),
       );
     });
-    return const AppShell();
+    return AppShell(firstRun: firstRun);
   }
 }

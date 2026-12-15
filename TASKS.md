@@ -166,7 +166,11 @@ A homologação da P04-R2 identificou quatro correções e ficou pendente. [Rela
 
 ## P08 — execução autorizada
 
-- [x] P08-T00 Publicar [proposta visual](docs/design/p08/README.md). Conferência interativa pendente.
+- [x] P08-T00 Publicar e conferir o [protótipo interativo](docs/design/p08/README.md) em perfil de navegador isolado.
+- [x] P08-D01 Registrar GitHub Releases em `Magayver89/MediaFlow` como canal oficial e preservar a origem do atualizador.
+- [x] P08-D01 Consolidar a [auditoria](docs/evidence/p08-distribution-release/AUDIT.md) do histórico, logs, artefatos, capturas e dependências. Registrar limites e o achado de metadados pessoais. Visibilidade sob controle do proprietário. Licença do código-fonte pendente.
 - [ ] P08-T01 Regressão e validação Windows em máquina limpa, instalação, primeira abertura, atualização e desinstalação.
 - [ ] P08-T02 Preparar instalador e ZIP, manifestos, dependências, licenças e revisão de marca; documentar canal de distribuição e assinatura, sujeitos à decisão do proprietário.
 - [ ] P08-T03 Preparar candidata 1.0.0, homologação e publicação oficial somente após autorização.
+
+**P08 BLOCKED** — instalador inicial de laboratório e ZIP candidato preparados. Reinstalação e desinstalação seguras, validação em Windows 10 e 11 limpos e homologação continuam pendentes. [Relatório](docs/evidence/p08-distribution-release/REPORT.md)

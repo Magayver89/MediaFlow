@@ -31,7 +31,9 @@ enum _Section {
 }
 
 class AppShell extends ConsumerStatefulWidget {
-  const AppShell({super.key});
+  const AppShell({this.firstRun = false, super.key});
+
+  final bool firstRun;
 
   @override
   ConsumerState<AppShell> createState() => _AppShellState();
@@ -40,6 +42,8 @@ class AppShell extends ConsumerStatefulWidget {
 class _AppShellState extends ConsumerState<AppShell> {
   var _section = _Section.home;
   var _railExpanded = false;
+  var _setupOffered = false;
+  var _setupOpen = false;
   final _shellFocus = FocusNode(debugLabel: 'Atalhos da área de trabalho');
   final _linkFocus = FocusNode(debugLabel: 'Link do YouTube');
   final _homeSearch = FocusNode(debugLabel: 'Pesquisa da área de trabalho');
@@ -73,6 +77,16 @@ class _AppShellState extends ConsumerState<AppShell> {
         ? ref.watch(databaseStartupProvider).asData?.value
         : null;
     final desktop = database != null && database.problem == null;
+    if (widget.firstRun && desktop && !_setupOffered) {
+      _setupOffered = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        setState(() {
+          _section = _Section.settings;
+          _setupOpen = true;
+        });
+      });
+    }
     final layout = LayoutBuilder(
       builder: (context, constraints) {
         final width = constraints.maxWidth;
@@ -102,7 +116,11 @@ class _AppShellState extends ConsumerState<AppShell> {
                 section: _section,
                 page: _section == _Section.downloads
                     ? DownloadsPage(searchFocus: _librarySearch)
-                    : const SettingsPage(),
+                    : SettingsPage(
+                        onFinishSetup: _setupOpen
+                            ? () => setState(() => _setupOpen = false)
+                            : null,
+                      ),
               ),
           ],
         );

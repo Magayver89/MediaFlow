@@ -1,0 +1,7 @@
+MediaFlow — candidata P08 de laboratório
+
+Execute este instalador apenas em uma conta ou máquina virtual de teste sem dados anteriores do MediaFlow. A candidata valida a preparação do conjunto para instalação inicial. O ciclo de reinstalação, atualização e desinstalação ainda requer implementação e homologação.
+
+O instalador não altera o perfil do MediaFlow nem instala motores externos. Se escolher abrir o aplicativo ao concluir, o MediaFlow criará o perfil na área de dados do usuário do Windows. O Visual C++ Redistributable x64 deve ser instalado separadamente a partir da Microsoft.
+
+Candidata sem assinatura de código e sem publicação oficial. O assistente usa Inno Setup, de Jordan Russell, com contribuições de Martijn Laan. https://jrsoftware.org/

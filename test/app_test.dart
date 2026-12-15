@@ -10,11 +10,13 @@ import 'package:mediaflow/domain/catalog/planning.dart';
 import 'package:mediaflow/features/catalog/catalog_providers.dart';
 import 'package:mediaflow/features/downloads/downloads_page.dart';
 import 'package:mediaflow/core/database_startup.dart';
+import 'package:mediaflow/core/desktop_preferences.dart';
 import 'package:mediaflow/core/technical_services.dart';
 import 'package:mediaflow/data/sqlite/media_database.dart';
 import 'package:mediaflow/data/sqlite/sqlite_infrastructure_settings.dart';
 import 'package:mediaflow/domain/settings/appearance_preference.dart';
 import 'package:mediaflow/domain/settings/appearance_repository.dart';
+import 'package:mediaflow/domain/settings/desktop_preference.dart';
 import 'package:mediaflow/features/downloads/execution_controller.dart';
 import 'package:mediaflow/features/settings/appearance_controller.dart';
 import 'package:mediaflow/features/settings/diagnostics_panel.dart';
@@ -38,12 +40,19 @@ class _MemoryAppearanceRepository implements AppearanceRepository {
   }
 }
 
+class _InitialDesktopPreferences extends DesktopPreferences {
+  @override
+  Future<Set<DesktopPreference>> build() async => {};
+}
+
 Future<void> _openApp(
   WidgetTester tester,
   _MemoryAppearanceRepository repository, {
   Size size = const Size(1100, 680),
   double textScale = 1,
   Future<DatabaseStatus>? startup,
+  bool firstRun = false,
+  bool operational = false,
 }) async {
   final dispatcher = tester.binding.platformDispatcher;
   tester.view.devicePixelRatio = 1;
@@ -59,6 +68,8 @@ Future<void> _openApp(
     ProviderScope(
       overrides: [
         youtubeAccessProvider.overrideWithValue(null),
+        desktopSessionEnabledProvider.overrideWithValue(operational),
+        desktopPreferencesProvider.overrideWith(_InitialDesktopPreferences.new),
         appearanceRepositoryProvider.overrideWithValue(repository),
         executionTasksProvider.overrideWith((ref) async => []),
         pendingBatchesProvider.overrideWith((ref) async => []),
@@ -91,7 +102,7 @@ Future<void> _openApp(
           (ref) => throw StateError('O diagnóstico exige ação do usuário.'),
         ),
       ],
-      child: const MediaFlowApp(),
+      child: MediaFlowApp(firstRun: firstRun),
     ),
   );
   await tester.pumpAndSettle();
@@ -102,6 +113,44 @@ Brightness _brightness(WidgetTester tester) {
 }
 
 void main() {
+  testWidgets('a configuração inicial aguarda o banco e pode ser adiada', (
+    tester,
+  ) async {
+    final database = Completer<DatabaseStatus>();
+    await _openApp(
+      tester,
+      _MemoryAppearanceRepository(),
+      firstRun: true,
+      operational: true,
+      startup: database.future,
+      size: const Size(1024, 768),
+    );
+    expect(find.text('Configuração inicial'), findsNothing);
+    database.complete((
+      path: r'C:\Fixture\mediaflow.db',
+      sqliteVersion: '3',
+      schemaVersion: 15,
+      problem: null,
+    ));
+    await tester.pumpAndSettle();
+    expect(find.text('Configuração inicial'), findsOneWidget);
+    expect(find.text('Instalar motores'), findsOneWidget);
+    expect(find.text('Escolher pasta de destino'), findsOneWidget);
+    await tester.ensureVisible(find.text('Configurar depois'));
+    await tester.tap(find.text('Configurar depois'));
+    await tester.pumpAndSettle();
+    expect(find.text('Configuração inicial'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('abertura provisória não apresenta configuração inicial', (
+    tester,
+  ) async {
+    await _openApp(tester, _MemoryAppearanceRepository(), firstRun: true);
+    expect(find.text('Configuração inicial'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('abre a interface enquanto o banco inicializa e informa falha', (
     tester,
   ) async {

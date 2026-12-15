@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:path/path.dart' as p;
 
 import 'core/database_startup.dart';
 import 'core/desktop_preferences.dart';
@@ -36,6 +37,7 @@ Future<void> main(List<String> arguments) async {
     return;
   }
   String? databasePath;
+  var firstRun = false;
   if (Platform.isWindows) {
     ApplicationUpdates? updates;
     try {
@@ -53,12 +55,22 @@ Future<void> main(List<String> arguments) async {
         await _migrationStartup(updates, arguments);
         return;
       }
+      final existingProfile =
+          await File(location).exists() ||
+          await File(updates.journal.path).exists() ||
+          await File(
+            p.windows.join(
+              p.windows.dirname(p.windows.dirname(location)),
+              'appearance.txt',
+            ),
+          ).exists();
       final startup = await updates.boot();
       if (startup.delegated) exit(0);
       final lease = startup.lease;
       if (lease == null) throw StateError('Perfil indisponível');
       _retainProfile(lease, startup.databaseLease);
       databasePath = startup.databasePath;
+      firstRun = !existingProfile && databasePath == location;
     } catch (_) {
       var message = UpdateRecovery.profileBusyMessage;
       try {
@@ -85,13 +97,20 @@ Future<void> main(List<String> arguments) async {
       await stdout.flush();
     });
   }
-  runApp(_profileApp(databasePath, desktopEnabled: databasePath != null));
+  runApp(
+    _profileApp(
+      databasePath,
+      desktopEnabled: databasePath != null,
+      firstRun: firstRun,
+    ),
+  );
 }
 
 ProviderScope _profileApp(
   String? databasePath, {
   Key? key,
   required bool desktopEnabled,
+  bool firstRun = false,
 }) => ProviderScope(
   key: key,
   overrides: [
@@ -101,7 +120,7 @@ ProviderScope _profileApp(
         SqliteInfrastructureSettings(databasePath),
       ),
   ],
-  child: const MediaFlowApp(),
+  child: MediaFlowApp(firstRun: firstRun),
 );
 
 Future<void> _migrationStartup(

@@ -279,3 +279,7 @@ A matriz P07 contém 16 estados por tema e resolução. Os registros de bandeja 
 A regressão local da P07 passou com 263 testes Flutter, 21 nativos Windows, 13 ensaios NTFS, nove interrupções de motores, A–J, três evoluções integradas de esquema e 1 validação ICO. Os ensaios sintéticos verificaram 10 casos de conversão e bitrate, seis do modo Original e três de legendas. A integração produziu 144 capturas P07 e preservou as 252 capturas da matriz P06. [Resultados](docs/evidence/p07-usability-tray-notifications/resultados.json)
 
 O CI Windows passou no commit `431822fddafc4d0bebb31bba6710ec21539bfe36`. A inspeção dos ZIPs baixados conferiu o PE x64, o hash da DLL Release, o inventário de 15 membros e as 144 capturas da P07. [CI](https://github.com/Magayver89/MediaFlow/actions/runs/49632465301) · [Manifesto](docs/evidence/p07-usability-tray-notifications/SHA256.json)
+
+## P08 — Distribuição e primeira configuração
+
+Os casos Flutter cobrem a espera pela abertura do banco, o adiamento da configuração inicial e a supressão na abertura provisória. A inspeção do ZIP chama o parser usado pelo atualizador e confere ambos os manifestos. A compilação do setup de laboratório comprova geração do pacote e deixa os ensaios nativos de instalação para o ambiente isolado. [Relatório](docs/evidence/p08-distribution-release/REPORT.md) · [Aceite](docs/evidence/p08-distribution-release/ACCEPTANCE.md)

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../domain/settings/appearance_preference.dart';
 import '../../core/desktop_preferences.dart';
+import '../../widgets/brand_mark.dart';
 import '../catalog/catalog_providers.dart';
 import 'appearance_controller.dart';
 import 'diagnostics_panel.dart';
@@ -12,8 +13,24 @@ import 'technical_logs_panel.dart';
 import 'updates_panel.dart';
 import 'desktop_preferences_panel.dart';
 
-class SettingsPage extends ConsumerWidget {
-  const SettingsPage({super.key});
+class SettingsPage extends ConsumerStatefulWidget {
+  const SettingsPage({this.onFinishSetup, super.key});
+
+  final VoidCallback? onFinishSetup;
+
+  @override
+  ConsumerState<SettingsPage> createState() => _SettingsPageState();
+}
+
+class _SettingsPageState extends ConsumerState<SettingsPage> {
+  final _diagnostics = GlobalKey<DiagnosticsPanelState>();
+  final _updates = GlobalKey();
+
+  Future<void> _show(GlobalKey key) async {
+    final target = key.currentContext;
+    if (target == null) return;
+    await Scrollable.ensureVisible(target, duration: Duration.zero);
+  }
 
   Future<void> _save(
     BuildContext context,
@@ -32,7 +49,7 @@ class SettingsPage extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final appearance = ref.watch(appearanceProvider);
     final theme = Theme.of(context);
 
@@ -43,6 +60,72 @@ class SettingsPage extends ConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            if (widget.onFinishSetup case final finish?) ...[
+              Card.outlined(
+                margin: EdgeInsets.zero,
+                child: Padding(
+                  padding: const EdgeInsets.all(20),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const BrandMark(size: 40),
+                      const SizedBox(height: 12),
+                      Semantics(
+                        headingLevel: 2,
+                        child: Text(
+                          'Configuração inicial',
+                          style: theme.textTheme.titleLarge,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      const Text(
+                        'Configure yt-dlp, FFmpeg e FFprobe, Deno e a pasta de destino. Consulte os estados e as versões em Diagnóstico do sistema.',
+                      ),
+                      const SizedBox(height: 16),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          FilledButton(
+                            onPressed: () => _show(_updates),
+                            child: const Text('Instalar motores'),
+                          ),
+                          OutlinedButton(
+                            onPressed: () => _show(_diagnostics),
+                            child: const Text('Usar motores existentes'),
+                          ),
+                          OutlinedButton(
+                            onPressed: () async {
+                              await _show(_diagnostics);
+                              await _diagnostics.currentState
+                                  ?.verifyEnvironment();
+                            },
+                            child: const Text('Verificar ambiente'),
+                          ),
+                          OutlinedButton(
+                            onPressed: () async {
+                              await _show(_diagnostics);
+                              await _diagnostics.currentState
+                                  ?.chooseDestination();
+                            },
+                            child: const Text('Escolher pasta de destino'),
+                          ),
+                          TextButton(
+                            onPressed: finish,
+                            child: const Text('Configurar depois'),
+                          ),
+                          TextButton(
+                            onPressed: finish,
+                            child: const Text('Concluir'),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 28),
+            ],
             Semantics(
               headingLevel: 2,
               child: Text('Aparência', style: theme.textTheme.titleLarge),
@@ -105,7 +188,7 @@ class SettingsPage extends ConsumerWidget {
               const DesktopPreferencesPanel(),
             ],
             const SizedBox(height: 28),
-            const DiagnosticsPanel(),
+            DiagnosticsPanel(key: _diagnostics),
             const SizedBox(height: 10),
             const _StagingCleanup(),
             const SizedBox(height: 28),
@@ -115,7 +198,7 @@ class SettingsPage extends ConsumerWidget {
             const SizedBox(height: 28),
             const TechnicalLogsPanel(),
             const SizedBox(height: 28),
-            const UpdatesPanel(),
+            UpdatesPanel(key: _updates),
           ],
         ),
       ),

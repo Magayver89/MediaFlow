@@ -14,3 +14,4 @@ Registrar ADRs conforme escolhas de dependências, schema, cancelamento de proce
 - [0015 — Ativação lado a lado do MediaFlow](0015-p06-r1-application-activation.md)
 - [0016 — Confirmação operacional e fontes atestadas](0016-p06-r2-operational-activation.md)
 - [0017 — Consultas múltiplas e integração desktop da P07](0017-p07-desktop-integration.md)
+- [0018 — Canal de distribuição e pacote Windows P08](0018-p08-distribution.md)
