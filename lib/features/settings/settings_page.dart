@@ -3,7 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../domain/settings/appearance_preference.dart';
 import '../../core/desktop_preferences.dart';
-import '../../widgets/brand_mark.dart';
+import '../../domain/infrastructure/infrastructure_settings.dart';
+import '../../services/infrastructure/infrastructure_diagnostics.dart';
 import '../catalog/catalog_providers.dart';
 import 'appearance_controller.dart';
 import 'diagnostics_panel.dart';
@@ -25,6 +26,11 @@ class SettingsPage extends ConsumerStatefulWidget {
 class _SettingsPageState extends ConsumerState<SettingsPage> {
   final _diagnostics = GlobalKey<DiagnosticsPanelState>();
   final _updates = GlobalKey();
+  InfrastructureReport? _setupReport;
+
+  String _status(EngineKind kind) => engineDiagnosticLabel(
+    _setupReport?.engines.where((engine) => engine.kind == kind).firstOrNull,
+  );
 
   Future<void> _show(GlobalKey key) async {
     final target = key.currentContext;
@@ -61,6 +67,16 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             if (widget.onFinishSetup case final finish?) ...[
+              Semantics(
+                headingLevel: 2,
+                child: Text(
+                  'Configuração inicial',
+                  style: theme.textTheme.titleLarge,
+                ),
+              ),
+              const SizedBox(height: 8),
+              const Text('Prepare os motores e a pasta de destino.'),
+              const SizedBox(height: 12),
               Card.outlined(
                 margin: EdgeInsets.zero,
                 child: Padding(
@@ -68,20 +84,28 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const BrandMark(size: 40),
-                      const SizedBox(height: 12),
-                      Semantics(
-                        headingLevel: 2,
-                        child: Text(
-                          'Configuração inicial',
-                          style: theme.textTheme.titleLarge,
-                        ),
+                      Text(
+                        'Motores de mídia',
+                        style: theme.textTheme.titleMedium,
                       ),
                       const SizedBox(height: 8),
-                      const Text(
-                        'Configure yt-dlp, FFmpeg e FFprobe, Deno e a pasta de destino. Consulte os estados e as versões em Diagnóstico do sistema.',
-                      ),
-                      const SizedBox(height: 16),
+                      for (final kind in EngineKind.values)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 4),
+                          child: Row(
+                            children: [
+                              Expanded(child: Text(kind.label)),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Text(
+                                  _status(kind),
+                                  textAlign: TextAlign.end,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      const SizedBox(height: 12),
                       Wrap(
                         spacing: 8,
                         runSpacing: 8,
@@ -102,27 +126,41 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                             },
                             child: const Text('Verificar ambiente'),
                           ),
-                          OutlinedButton(
-                            onPressed: () async {
-                              await _show(_diagnostics);
-                              await _diagnostics.currentState
-                                  ?.chooseDestination();
-                            },
-                            child: const Text('Escolher pasta de destino'),
-                          ),
-                          TextButton(
-                            onPressed: finish,
-                            child: const Text('Configurar depois'),
-                          ),
-                          TextButton(
-                            onPressed: finish,
-                            child: const Text('Concluir'),
-                          ),
                         ],
                       ),
                     ],
                   ),
                 ),
+              ),
+              const SizedBox(height: 12),
+              Card.outlined(
+                margin: EdgeInsets.zero,
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: OutlinedButton(
+                      onPressed: () =>
+                          _diagnostics.currentState?.chooseDestination(),
+                      child: const Text('Escolher pasta de destino'),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  OutlinedButton(
+                    onPressed: finish,
+                    child: const Text('Configurar depois'),
+                  ),
+                  FilledButton(
+                    onPressed: finish,
+                    child: const Text('Concluir configuração'),
+                  ),
+                ],
               ),
               const SizedBox(height: 28),
             ],
@@ -188,7 +226,12 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
               const DesktopPreferencesPanel(),
             ],
             const SizedBox(height: 28),
-            DiagnosticsPanel(key: _diagnostics),
+            DiagnosticsPanel(
+              key: _diagnostics,
+              onReport: widget.onFinishSetup == null
+                  ? null
+                  : (result) => setState(() => _setupReport = result),
+            ),
             const SizedBox(height: 10),
             const _StagingCleanup(),
             const SizedBox(height: 28),

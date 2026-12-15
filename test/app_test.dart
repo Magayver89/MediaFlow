@@ -1,6 +1,9 @@
 import 'dart:async';
+import 'dart:io';
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -53,6 +56,7 @@ Future<void> _openApp(
   Future<DatabaseStatus>? startup,
   bool firstRun = false,
   bool operational = false,
+  GlobalKey? captureKey,
 }) async {
   final dispatcher = tester.binding.platformDispatcher;
   tester.view.devicePixelRatio = 1;
@@ -102,7 +106,10 @@ Future<void> _openApp(
           (ref) => throw StateError('O diagnóstico exige ação do usuário.'),
         ),
       ],
-      child: MediaFlowApp(firstRun: firstRun),
+      child: RepaintBoundary(
+        key: captureKey,
+        child: MediaFlowApp(firstRun: firstRun),
+      ),
     ),
   );
   await tester.pumpAndSettle();
@@ -113,6 +120,76 @@ Brightness _brightness(WidgetTester tester) {
 }
 
 void main() {
+  var captureFontsLoaded = false;
+  for (final size in const [
+    Size(1024, 768),
+    Size(1280, 720),
+    Size(1920, 1080),
+  ]) {
+    for (final preference in AppearancePreference.values) {
+      final scenario =
+          '${size.width.toInt()}x${size.height.toInt()}-${preference.name}';
+      testWidgets('configuração inicial preserva o layout $scenario', (
+        tester,
+      ) async {
+        final directory = Platform.environment['MEDIAFLOW_P08_SCREENSHOTS'];
+        if (directory != null && !captureFontsLoaded) {
+          await tester.runAsync(() async {
+            final fonts = Directory('${Platform.environment['WINDIR']}/Fonts');
+            final segoe = FontLoader('Segoe UI');
+            for (final name in ['segoeui.ttf', 'segoeuib.ttf']) {
+              segoe.addFont(
+                File.fromUri(
+                  fonts.uri.resolve(name),
+                ).readAsBytes().then(ByteData.sublistView),
+              );
+            }
+            await segoe.load();
+            await (FontLoader('MaterialIcons')
+                  ..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf')))
+                .load();
+          });
+          captureFontsLoaded = true;
+        }
+        final capture = GlobalKey();
+        await _openApp(
+          tester,
+          _MemoryAppearanceRepository()..preference = preference,
+          firstRun: true,
+          operational: true,
+          size: size,
+          captureKey: capture,
+        );
+        expect(find.text('Configuração inicial'), findsOneWidget);
+        expect(
+          find.text('Concluir configuração').hitTestable(),
+          findsOneWidget,
+        );
+        expect(tester.takeException(), isNull);
+        if (directory != null) {
+          await tester.runAsync(() async {
+            final boundary =
+                capture.currentContext!.findRenderObject()!
+                    as RenderRepaintBoundary;
+            final snapshot = await boundary.toImage();
+            try {
+              final png = await snapshot.toByteData(
+                format: ui.ImageByteFormat.png,
+              );
+              await File.fromUri(
+                Directory(directory).uri.resolve('$scenario.png'),
+              ).writeAsBytes(
+                png!.buffer.asUint8List(png.offsetInBytes, png.lengthInBytes),
+              );
+            } finally {
+              snapshot.dispose();
+            }
+          });
+        }
+      });
+    }
+  }
+
   testWidgets('a configuração inicial aguarda o banco e pode ser adiada', (
     tester,
   ) async {

@@ -39,7 +39,9 @@ final infrastructureDiagnosticsProvider = Provider<InfrastructureDiagnostics>(
 const _pathPicker = MethodChannel('mediaflow/windows_paths');
 
 class DiagnosticsPanel extends ConsumerStatefulWidget {
-  const DiagnosticsPanel({super.key});
+  const DiagnosticsPanel({this.onReport, super.key});
+
+  final ValueChanged<InfrastructureReport>? onReport;
 
   @override
   ConsumerState<DiagnosticsPanel> createState() => DiagnosticsPanelState();
@@ -180,6 +182,7 @@ class DiagnosticsPanelState extends ConsumerState<DiagnosticsPanel> {
       final result = await service.inspect(cancellation: cancellation);
       if (!mounted) return;
       setState(() => _report = result);
+      widget.onReport?.call(result);
       if (service is LocalInfrastructureDiagnostics &&
           result.database.problem == null) {
         final summary = await _inspectProfile();
@@ -471,17 +474,6 @@ class DiagnosticsPanelState extends ConsumerState<DiagnosticsPanel> {
     bool enabled,
     String? manual,
   ) {
-    final label = switch (status?.state) {
-      null => 'Aguardando diagnóstico',
-      EngineState.available => 'Disponível · ${status!.version!}',
-      EngineState.missing => 'Componente ausente',
-      EngineState.invalid => 'Executável inválido',
-      EngineState.incompatible => 'Componente incompatível',
-      EngineState.permissionDenied => 'Permissão negada',
-      EngineState.timedOut => 'Tempo limite excedido',
-      EngineState.executionError => 'Erro de execução',
-      EngineState.cancelled => 'Diagnóstico cancelado',
-    };
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -492,8 +484,20 @@ class DiagnosticsPanelState extends ConsumerState<DiagnosticsPanel> {
           enabled,
           candidate: status?.path,
         ),
-        Text(label),
+        Text(engineDiagnosticLabel(status)),
       ],
     );
   }
 }
+
+String engineDiagnosticLabel(EngineStatus? status) => switch (status?.state) {
+  null => 'Aguardando diagnóstico',
+  EngineState.available => 'Disponível · ${status!.version!}',
+  EngineState.missing => 'Componente ausente',
+  EngineState.invalid => 'Executável inválido',
+  EngineState.incompatible => 'Componente incompatível',
+  EngineState.permissionDenied => 'Permissão negada',
+  EngineState.timedOut => 'Tempo limite excedido',
+  EngineState.executionError => 'Erro de execução',
+  EngineState.cancelled => 'Diagnóstico cancelado',
+};

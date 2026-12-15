@@ -48,7 +48,15 @@ jobs:
       - run: flutter analyze --no-pub
       - name: Executar testes Flutter com perfil isolado
         shell: pwsh
-        run: ./scripts/test-isolated-windows.ps1 -Suite Unit
+        env:
+          MEDIAFLOW_P08_SCREENSHOTS: ${{ runner.temp }}/mediaflow-p08-capturas
+        run: |
+          New-Item -ItemType Directory -Path $env:MEDIAFLOW_P08_SCREENSHOTS -Force | Out-Null
+          ./scripts/test-isolated-windows.ps1 -Suite Unit
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (@(Get-ChildItem -LiteralPath $env:MEDIAFLOW_P08_SCREENSHOTS -Filter '*.png' -File).Count -ne 9) {
+            throw 'Esperava nove capturas sintéticas da primeira configuração.'
+          }
       - name: Gerar e validar ICO com perfil isolado
         shell: pwsh
         run: ./scripts/test-isolated-windows.ps1 -Suite Icon
@@ -166,6 +174,13 @@ jobs:
           path: ${{ runner.temp }}/mediaflow-p08/distribution/
           if-no-files-found: error
           include-hidden-files: true
+      - name: Publicar capturas sintéticas da configuração inicial
+        id: upload-p08-images
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: MediaFlow-Capturas-P08
+          path: ${{ runner.temp }}/mediaflow-p08-capturas/*.png
+          if-no-files-found: error
       - name: Registrar o artefato no resumo
         shell: pwsh
         env:
@@ -173,6 +188,8 @@ jobs:
           MEDIAFLOW_ARTIFACT_DIGEST: ${{ steps.upload-release.outputs.artifact-digest }}
           MEDIAFLOW_IMAGES_URL: ${{ steps.upload-p07-images.outputs.artifact-url }}
           MEDIAFLOW_IMAGES_DIGEST: ${{ steps.upload-p07-images.outputs.artifact-digest }}
+          MEDIAFLOW_SETUP_IMAGES_URL: ${{ steps.upload-p08-images.outputs.artifact-url }}
+          MEDIAFLOW_SETUP_IMAGES_DIGEST: ${{ steps.upload-p08-images.outputs.artifact-digest }}
         run: |
           @(
             "[MediaFlow-Windows-x64-P08]($env:MEDIAFLOW_ARTIFACT_URL)"
@@ -182,4 +199,8 @@ jobs:
             "[MediaFlow-Capturas-P07]($env:MEDIAFLOW_IMAGES_URL)"
             ""
             "SHA-256 do arquivo compactado — $env:MEDIAFLOW_IMAGES_DIGEST"
+            ""
+            "[MediaFlow-Capturas-P08]($env:MEDIAFLOW_SETUP_IMAGES_URL)"
+            ""
+            "SHA-256 do arquivo compactado — $env:MEDIAFLOW_SETUP_IMAGES_DIGEST"
           ) | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Encoding utf8
