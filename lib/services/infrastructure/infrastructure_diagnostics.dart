@@ -4,6 +4,7 @@ import '../../domain/infrastructure/infrastructure_settings.dart';
 import '../engines/engine_manager.dart';
 import '../process/process_runner.dart';
 import 'windows_storage_probe.dart';
+import 'managed_bundle.dart';
 
 final class InfrastructureReport {
   const InfrastructureReport({
@@ -73,6 +74,13 @@ final class LocalInfrastructureDiagnostics
             path,
             localOnly: key != InfrastructurePath.destination,
           );
-    return _settings.setPath(key, parsed);
+    if (key == InfrastructurePath.destination) {
+      return _settings.setPath(key, parsed);
+    }
+    return withEngineActivity(
+      _settings.location,
+      () => _settings.setPath(key, parsed),
+      updating: true,
+    );
   }
 }

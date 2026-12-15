@@ -15,6 +15,7 @@ import '../execution/windows_publication.dart';
 import '../process/process_runner.dart';
 import 'managed_bundle.dart';
 import 'official_releases.dart';
+import 'original_engine_configuration.dart';
 import 'update_zip.dart';
 import 'windows_storage_probe.dart';
 import 'yt_dlp_signature.dart';
@@ -70,6 +71,14 @@ final class ManagedEngineUpdates {
     return withEngineActivity(
       settings.location,
       () => withPinnedUpdateDirectory(root, (base) async {
+        final original = active.active == null
+            ? await captureOriginalEngines(
+                component,
+                await settings.loadManual(),
+                EngineManager(runner, const WindowsEngineFiles()),
+                signal,
+              )
+            : null;
         final disk = await const WindowsStorageProbe().inspect(base.path);
         if (disk.state != StorageState.writable ||
             (disk.availableBytes ?? 0) < size + 600 * 1024 * 1024) {
@@ -88,14 +97,32 @@ final class ManagedEngineUpdates {
               'releaseDigest': digest,
             }),
           );
+          final history = store;
+          Future<void> record(String name, String identity) =>
+              history.recordStagingFile(intent, name, identity);
           try {
             final package = candidate.file('package.bin');
-            await source.download(
-              release,
-              File(package.value),
-              signal,
-              progress,
-            );
+            final origin = source;
+            if (origin is OfficialReleases) {
+              await origin.downloadRegistered(
+                release,
+                File(package.value),
+                signal,
+                progress,
+                register: (identity) => record('package.bin', identity),
+              );
+            } else {
+              await origin.download(
+                release,
+                File(package.value),
+                signal,
+                progress,
+              );
+              await candidate.withFile(
+                'package.bin',
+                (stamp) => record('package.bin', stamp.physicalKey),
+              );
+            }
             final extracted = await candidate.withFile('package.bin', (
               observed,
             ) async {
@@ -111,11 +138,14 @@ final class ManagedEngineUpdates {
                     candidate,
                     runner,
                     signal,
+                    register: record,
                   );
                   final target = candidate.file(EngineKind.ytDlp.executable);
                   final identity = await writeNewLocalFile(
                     target,
                     File(package.value).openRead(),
+                    register: (identity) =>
+                        record(EngineKind.ytDlp.executable, identity),
                   );
                   return (
                     package: observed,
@@ -138,6 +168,8 @@ final class ManagedEngineUpdates {
                       '$prefix/LICENSE': candidate.file('LICENSE').value,
                     },
                     {'$prefix/bin/ffplay.exe'},
+                    register: (name, identity) =>
+                        record(p.url.basename(name), identity),
                   );
                   return (
                     package: observed,
@@ -147,9 +179,12 @@ final class ManagedEngineUpdates {
                     },
                   );
                 case UpdateComponent.deno:
-                  final members = await extractUpdateZip(package.value, {
-                    'deno.exe': candidate.file('deno.exe').value,
-                  }, const {});
+                  final members = await extractUpdateZip(
+                    package.value,
+                    {'deno.exe': candidate.file('deno.exe').value},
+                    const {},
+                    register: record,
+                  );
                   return (package: observed, members: members);
                 case UpdateComponent.mediaFlow:
                   throw const UpdateFailure(UpdateProblem.unavailable);
@@ -179,7 +214,13 @@ final class ManagedEngineUpdates {
             await proof.withVerified(root, (verified) async {
               await _health(component, release.version, verified, signal);
               _cancelled(signal);
-              await store.activate(component, intent, proof.encode(), active);
+              await store.activate(
+                component,
+                intent,
+                proof.encode(),
+                active,
+                original: original,
+              );
             });
             try {
               removeRegisteredLocalFile(package, extracted.package.physicalKey);
@@ -206,35 +247,40 @@ final class ManagedEngineUpdates {
     final proof = ManagedBundle.decode(component, rollback);
     await withEngineActivity(
       settings.location,
-      () => proof.withVerified(managedRoot(settings.location), (
-        directory,
-      ) async {
-        final root = managedRoot(settings.location);
-        return withPinnedUpdateDirectory(root, (base) async {
-          final temp = await Directory(base.path.value).createTemp('check-');
-          final scratch = WindowsPath.parse(temp.path, localOnly: true);
-          await _health(
-            component,
-            proof.version,
-            directory,
-            signal,
-            scratch: scratch,
-          );
-          _cancelled(signal);
-          await store.rollback(component, proof.version, selection);
-        });
-      }),
+      () =>
+          proof.withVerified(managedRoot(settings.location), (directory) async {
+            await _health(component, proof.version, directory, signal);
+            _cancelled(signal);
+            await store.rollback(component, proof.version, selection);
+          }),
       updating: true,
     );
   }
+
+  Future<void> restoreOriginalWhileHeld(
+    UpdateComponent component,
+    ProcessCancellation signal,
+  ) => withEngineActivity(settings.location, () async {
+    final active = (await store.selection(component)).active;
+    final original = await store.original(component);
+    if (active == null || original == null) {
+      throw const UpdateFailure(UpdateProblem.unavailable);
+    }
+    await withOriginalEngines(
+      component,
+      original,
+      EngineManager(runner, const WindowsEngineFiles()),
+      signal,
+      () => store.restoreOriginal(component, active, original),
+    );
+  }, updating: true);
 
   Future<void> _health(
     UpdateComponent component,
     String version,
     UpdateDirectory directory,
-    ProcessCancellation signal, {
-    WindowsPath? scratch,
-  }) async {
+    ProcessCancellation signal,
+  ) async {
     final candidate = InfrastructureSettings({
       for (final kind in component.engines)
         InfrastructurePath.values.byName(kind.name): directory.file(
@@ -254,18 +300,95 @@ final class ManagedEngineUpdates {
         throw const UpdateFailure(UpdateProblem.health);
       }
     }
-    if (component != UpdateComponent.ffmpeg) return;
-    final folder = scratch ?? directory.path;
-    await withPinnedUpdateDirectory(
-      folder,
-      (tests) => _testFfmpeg(candidate, tests, signal),
-    );
+    if (component == UpdateComponent.ytDlp) {
+      final result = await runner.run(
+        ProcessRequest(
+          executable: directory.file('yt-dlp.exe'),
+          workingDirectory: directory.path,
+          arguments: const [
+            '--ignore-config',
+            '--no-plugin-dirs',
+            '--list-extractors',
+          ],
+          timeout: const Duration(seconds: 20),
+          outputLimit: 128 * 1024,
+        ),
+        cancellation: signal,
+      );
+      _cancelled(signal);
+      if (result.exitCode != 0 ||
+          !result.stdout.split(RegExp(r'[\r\n]+')).contains('youtube')) {
+        throw const UpdateFailure(UpdateProblem.health);
+      }
+      return;
+    }
+    final root = managedRoot(settings.location);
+    await withPinnedUpdateDirectory(root, (base) async {
+      final temp = await Directory(base.path.value).createTemp('check-');
+      final scratch = WindowsPath.parse(temp.path, localOnly: true);
+      await withPinnedUpdateDirectory(scratch, (tests) async {
+        final intent = await store.stage(
+          (
+            component: component,
+            version: version,
+            tag: version,
+            publishedAt: DateTime.now(),
+            asset: null,
+            sha256: null,
+            size: null,
+          ),
+          jsonEncode({
+            'directory': p.windows.basename(scratch.value),
+            'identity': tests.physicalKey,
+          }),
+        );
+        Future<void> record(String name, String identity) =>
+            store.recordStagingFile(intent, name, identity);
+        try {
+          switch (component) {
+            case UpdateComponent.ffmpeg:
+              await _testFfmpeg(candidate, tests, signal, record);
+            case UpdateComponent.deno:
+              const name = 'health.js';
+              final script = tests.file(name);
+              await writeNewLocalFile(
+                script,
+                Stream.value(utf8.encode('console.log(11 * 13);\n')),
+                register: (identity) => record(name, identity),
+              );
+              final result = await runner.run(
+                ProcessRequest(
+                  executable: directory.file('deno.exe'),
+                  workingDirectory: tests.path,
+                  arguments: [
+                    'run',
+                    '--no-config',
+                    '--cached-only',
+                    '--no-prompt',
+                    script.value,
+                  ],
+                ),
+                cancellation: signal,
+              );
+              _cancelled(signal);
+              if (result.exitCode != 0 || result.stdout.trim() != '143') {
+                throw const UpdateFailure(UpdateProblem.health);
+              }
+            default:
+              throw const UpdateFailure(UpdateProblem.unavailable);
+          }
+        } finally {
+          await store.finishInterrupted(intent: intent);
+        }
+      });
+    });
   }
 
   Future<void> _testFfmpeg(
     InfrastructureSettings candidate,
     UpdateDirectory tests,
     ProcessCancellation signal,
+    Future<void> Function(String, String) record,
   ) async {
     final ffmpeg = candidate.executable(EngineKind.ffmpeg)!;
     final ffprobe = candidate.executable(EngineKind.ffprobe)!;
@@ -297,6 +420,11 @@ final class ManagedEngineUpdates {
       if (result.outcome != ProcessOutcome.exited || result.exitCode != 0) {
         throw const UpdateFailure(UpdateProblem.health);
       }
+      final output = p.windows.basename(arguments.last);
+      await tests.withFile(
+        output,
+        (stamp) => record(output, stamp.physicalKey),
+      );
     }
 
     final ff = FfMedia(runner);
@@ -343,11 +471,12 @@ final class ManagedEngineUpdates {
     if (copy.video?.codec != 'h264' || copy.audio?.codec != 'aac') {
       throw const UpdateFailure(UpdateProblem.health);
     }
-    final vtt = File(caption.value);
-    await vtt.create(exclusive: true);
-    await vtt.writeAsString(
-      'WEBVTT\n\n00:00:00.000 --> 00:00:00.800\nValidação\n',
-      flush: true,
+    await writeNewLocalFile(
+      caption,
+      Stream.value(
+        utf8.encode('WEBVTT\n\n00:00:00.000 --> 00:00:00.800\nValidação\n'),
+      ),
+      register: (identity) => record('validation.vtt', identity),
     );
     await convert([
       '-i',

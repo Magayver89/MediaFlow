@@ -1,0 +1,186 @@
+{
+  "phase": "P06-R1",
+  "status": "P06-R1 BLOCKED",
+  "date": "2026-12-15",
+  "baseCommit": "34b8901ab72cbbc7331c39ac7c4d17460d7b3eef",
+  "source": "direct agent execution on Windows unless marked owner or hosted",
+  "owner": {
+    "p05R1Accepted": true,
+    "p06R1ManualAcceptance": null
+  },
+  "gitHubDesktopFetch": {
+    "branch": "main",
+    "remoteMatchesBase": true
+  },
+  "diagnostics": {
+    "lockfile": "PASS",
+    "format": "PASS",
+    "analyze": "PASS"
+  },
+  "localSuites": {
+    "unit": {
+      "suite": "Unit",
+      "testExitCode": 0,
+      "sentinelsChecked": 4,
+      "isolatedProfileUnchanged": true,
+      "originalProfileUnchanged": true,
+      "status": "PASS",
+      "passed": 204
+    },
+    "native": {
+      "suite": "Native",
+      "testExitCode": 0,
+      "sentinelsChecked": 4,
+      "isolatedProfileUnchanged": true,
+      "originalProfileUnchanged": true,
+      "status": "PASS",
+      "passed": 16
+    },
+    "publication": {
+      "suite": "Publication",
+      "testExitCode": 0,
+      "sentinelsChecked": 4,
+      "isolatedProfileUnchanged": true,
+      "originalProfileUnchanged": true,
+      "status": "PASS",
+      "passed": 13
+    },
+    "icon": {
+      "suite": "Icon",
+      "testExitCode": 0,
+      "sentinelsChecked": 4,
+      "isolatedProfileUnchanged": true,
+      "originalProfileUnchanged": true,
+      "status": "PASS",
+      "passed": 1
+    }
+  },
+  "syntheticMedia": {
+    "conversoes": 10,
+    "original": 6,
+    "legendas": 3
+  },
+  "applicationLab": {
+    "realWindowsHealth": true,
+    "realFirstFrameAcknowledgement": true,
+    "originalBundleRollback": true,
+    "managedBundleRollback": true,
+    "staleHealthProofRejected": true,
+    "incorrectZipHashRejected": true,
+    "sqlitePreserved": true,
+    "schema13PreservedWithoutLaunch": true,
+    "realInterruptionAtRegisteredStaging": true,
+    "fixtureVersions": [
+      "0.1.0",
+      "0.1.1"
+    ],
+    "googleOrYouTubeAccess": false
+  },
+  "manualEngineRestore": {
+    "yt-dlp": true,
+    "FFmpeg e FFprobe": true,
+    "Deno": true
+  },
+  "localRelease": {
+    "algorithm": "SHA-256",
+    "commit": null,
+    "baseCommit": "34b8901ab72cbbc7331c39ac7c4d17460d7b3eef",
+    "workingTreeBuild": true,
+    "executable": {
+      "version": "0.1.0+1",
+      "product": "MediaFlow",
+      "architecture": "PE x64",
+      "sha256": "55880cc7c95548bbd5a87a5e027528bfc89d4e9d09e5d3043cb58eec50588d3c"
+    }
+  },
+  "localReleaseBuild": "PASS",
+  "localCaptureCount": 15,
+  "hostedBase": {
+    "run": 49454686710,
+    "commit": "34b8901ab72cbbc7331c39ac7c4d17460d7b3eef",
+    "package": {
+      "files": 15,
+      "sha256": "6320aebc56f5a27d1b7381f2443792ebd5a8a6c53f35dcfc0a8b9aaae67caed7",
+      "architecture": "PE x64"
+    },
+    "screenshots": {
+      "sha256": "db2c16f3c583300a82f3797922dde2179096eb060c82f0531bd63890203c3a10",
+      "images": [
+        {
+          "name": "1024x768-p06-acesso-dark.png",
+          "width": 1024,
+          "height": 768,
+          "sha256": "535d9031f57e5ec7478d3e16f1abf009c4ef42c486d4a203f5c75c3cb5eb54ce"
+        },
+        {
+          "name": "1024x768-p06-acesso-light.png",
+          "width": 1024,
+          "height": 768,
+          "sha256": "21a9e7caa15188f567458a4a2cc4d790533b8625d9b1dc026b07057b01d12ea4"
+        },
+        {
+          "name": "1024x768-p06-acesso-system.png",
+          "width": 1024,
+          "height": 768,
+          "sha256": "be07914e5e58b03b9b56dd688f74ca810588ef66172da24b19687f299a11edcf"
+        },
+        {
+          "name": "1280x720-p06-acesso-dark.png",
+          "width": 1280,
+          "height": 720,
+          "sha256": "992abfd8b4c0f48506a9b5080d70d27152879e7d85bce19b7368f49fcef623d8"
+        },
+        {
+          "name": "1280x720-p06-acesso-light.png",
+          "width": 1280,
+          "height": 720,
+          "sha256": "b1414cde4a8b398eb818ab9da6a82f3c2d6f3b981c4ad929b12dcdd74b8b24f6"
+        },
+        {
+          "name": "1280x720-p06-acesso-system.png",
+          "width": 1280,
+          "height": 720,
+          "sha256": "acd96f1048eae4feca838f4482c416abb5995d20525e5fe9c592ca1f5639168b"
+        },
+        {
+          "name": "1920x1080-p06-acesso-dark.png",
+          "width": 1920,
+          "height": 1080,
+          "sha256": "113e3853917318db208ca0a9429c4a7d1ced532138e8f40507308004bc1660b6"
+        },
+        {
+          "name": "1920x1080-p06-acesso-light.png",
+          "width": 1920,
+          "height": 1080,
+          "sha256": "f997994ca6ede951956d0ca0c24af7c3e79bfbd4ed7b7f5a7a8c4ebdac5179ae"
+        },
+        {
+          "name": "1920x1080-p06-acesso-system.png",
+          "width": 1920,
+          "height": 1080,
+          "sha256": "030b5b0cf786eb81a6553ddacb8dfc8a194925cb7471d714d17d075939cff5d0"
+        },
+        {
+          "name": "1920x1080-p06-logs-sanitizados.png",
+          "width": 1920,
+          "height": 1080,
+          "sha256": "b41965936f2630a7cfbc36cd9a6ac01fb542db8a7eca2e3d23376aa0afdc238e"
+        },
+        {
+          "name": "1920x1080-p06-sem-release-oficial.png",
+          "width": 1920,
+          "height": 1080,
+          "sha256": "52b98dfad11e3fed630dcb7f31e72770cab74203cb4992b679a559e78784147e"
+        }
+      ]
+    }
+  },
+  "hostedRevision": null,
+  "pending": [
+    "full interruption matrix",
+    "remaining integrated negative scenarios",
+    "complete visual matrix",
+    "candidate commit, hosted build and artifact verification",
+    "owner acceptance"
+  ]
+}

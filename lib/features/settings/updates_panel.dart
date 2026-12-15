@@ -1,8 +1,11 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/database_startup.dart';
+import '../../core/windows_path.dart';
 import '../../core/technical_services.dart';
 import '../../domain/execution/execution.dart';
 import '../../domain/infrastructure/technical_log.dart';
@@ -10,6 +13,8 @@ import '../../services/engines/engine_manager.dart';
 import '../../services/engines/windows_engine_files.dart';
 import '../../services/execution/execution_pipeline.dart';
 import '../../services/infrastructure/managed_engine_updates.dart';
+import '../../services/infrastructure/application_updates.dart';
+import '../../services/infrastructure/application_update_journal.dart';
 import '../../services/infrastructure/official_releases.dart';
 import '../../services/process/process_runner.dart';
 import '../../services/process/windows_process_runner.dart';
@@ -28,6 +33,13 @@ final _updater = Provider(
       ref.watch(desktopProcessRunnerProvider),
       const WindowsEngineFiles(),
     ),
+  ),
+);
+final _applicationUpdater = Provider(
+  (ref) => ApplicationUpdates(
+    ref.watch(infrastructureSettingsProvider).location,
+    ref.watch(releaseSourceProvider),
+    WindowsProcessRunner(),
   ),
 );
 
@@ -71,7 +83,9 @@ class _ComponentTileState extends ConsumerState<_ComponentTile> {
   String? _status;
   List<EngineStatus>? _installed;
   bool _rollback = false;
+  bool _restoreOriginal = false;
   bool _newer = false;
+  bool _waitingForClose = false;
   double? _progress;
 
   @override
@@ -129,6 +143,7 @@ class _ComponentTileState extends ConsumerState<_ComponentTile> {
             outcome: outcome,
             durationMs: clock.elapsedMilliseconds,
             exitCode: null,
+            queueEvent: null,
           ),
         ]);
       } catch (_) {
@@ -140,21 +155,48 @@ class _ComponentTileState extends ConsumerState<_ComponentTile> {
 
   Future<void> _check() => _perform(LogOperation.lookup, (signal) async {
     final update = ref.read(_updater);
+    final controller = ref.read(executionControllerProvider.notifier);
     final component = widget.component;
     _candidate = null;
     _newer = false;
     if (component.engines.isNotEmpty) {
-      _rollback = (await update.store.selection(component)).previous != null;
+      final selected = await update.store.selection(component);
+      _rollback = selected.previous != null;
+      _restoreOriginal =
+          selected.active != null &&
+          await update.store.original(component) != null;
       _installed = await update.inspect(component, signal);
+    } else {
+      final app = await ref.read(_applicationUpdater).journal.read();
+      _rollback = app?.previous != null;
+      _waitingForClose = app?.phase == ApplicationUpdatePhase.waiting;
     }
-    final release = _candidate = await update.source.latest(component, signal);
+    final release = _candidate = await controller.prepareDispatch(
+      () => update.source.latest(component, signal),
+    );
     if (release == null) {
+      if (_waitingForClose) {
+        return 'Pacote preparado. Feche o MediaFlow para concluir a troca na próxima abertura.';
+      }
       return component == UpdateComponent.mediaFlow
           ? 'Nenhuma atualização oficial disponível.'
           : 'Nenhuma versão estável verificável disponível.';
     }
     if (component == UpdateComponent.mediaFlow) {
-      return 'Release oficial localizada. Nenhum pacote do aplicativo possui atestação compatível para instalação.';
+      final app = ref.read(_applicationUpdater);
+      _rollback = (await app.journal.read())?.previous != null;
+      final installed = (await ref.read(
+        buildInformationProvider.future,
+      ))?['version'];
+      _newer =
+          release.asset != null &&
+          installed != null &&
+          (compareStableVersions(release.version, installed.split('+').first) ??
+                  0) >
+              0;
+      return _newer
+          ? 'Atualização oficial do aplicativo disponível.'
+          : 'Nenhuma atualização oficial disponível.';
     }
     _newer = _installed!.every(
       (motor) =>
@@ -166,8 +208,13 @@ class _ComponentTileState extends ConsumerState<_ComponentTile> {
         : 'A versão oficial não é mais recente que as versões instaladas.';
   });
 
-  Future<void> _change({OfficialRelease? candidate}) async {
-    final title = candidate == null
+  Future<void> _change({
+    OfficialRelease? candidate,
+    bool original = false,
+  }) async {
+    final title = original
+        ? 'Restaurar a configuração manual original?'
+        : candidate == null
         ? 'Restaurar a versão anterior?'
         : 'Ativar a versão ${candidate.version}?';
     final approved = await showDialog<bool>(
@@ -199,7 +246,34 @@ class _ComponentTileState extends ConsumerState<_ComponentTile> {
           throw const UpdateFailure(UpdateProblem.unavailable);
         }
         await execution.prepareDispatch(() async {
-          if (candidate == null) {
+          if (widget.component == UpdateComponent.mediaFlow) {
+            final app = ref.read(_applicationUpdater);
+            if (candidate == null) {
+              await app.requestRollbackWhileHeld();
+            } else {
+              final version = (await ref.read(
+                buildInformationProvider.future,
+              ))?['version'];
+              if (version == null) {
+                throw const UpdateFailure(UpdateProblem.incompatible);
+              }
+              await app.prepareWhileHeld(
+                candidate,
+                version,
+                signal,
+                (done, total) {
+                  if (mounted) setState(() => _progress = done / total);
+                },
+                installedExecutable: WindowsPath.parse(
+                  Platform.resolvedExecutable,
+                  localOnly: true,
+                ),
+              );
+            }
+            _waitingForClose = true;
+          } else if (original) {
+            await update.restoreOriginalWhileHeld(widget.component, signal);
+          } else if (candidate == null) {
             await update.rollbackWhileHeld(widget.component, signal);
           } else {
             await update.installWhileHeld(candidate, signal, (done, total) {
@@ -207,15 +281,23 @@ class _ComponentTileState extends ConsumerState<_ComponentTile> {
             });
           }
         });
+        if (_waitingForClose) {
+          return 'Pacote preparado. Feche o MediaFlow para verificar e concluir a troca na próxima abertura.';
+        }
         _candidate = null;
         _newer = false;
-        _rollback =
-            (await update.store.selection(widget.component)).previous != null;
+        final selected = await update.store.selection(widget.component);
+        _rollback = selected.previous != null;
+        _restoreOriginal =
+            selected.active != null &&
+            await update.store.original(widget.component) != null;
         _installed = await update.inspect(
           widget.component,
           ProcessCancellation(),
         );
-        return candidate == null
+        return original
+            ? 'Configuração original verificada e restaurada.'
+            : candidate == null
             ? 'Versão anterior verificada e restaurada.'
             : 'Versão verificada e ativada.';
       },
@@ -225,6 +307,10 @@ class _ComponentTileState extends ConsumerState<_ComponentTile> {
   @override
   Widget build(BuildContext context) {
     final checked = _candidate;
+    final runningQueue = ref.watch(
+      executionControllerProvider.select((value) => value.active),
+    );
+    final available = !runningQueue && _operation == null;
     final info = widget.component == UpdateComponent.mediaFlow
         ? ref.watch(buildInformationProvider).value
         : null;
@@ -243,7 +329,7 @@ class _ComponentTileState extends ConsumerState<_ComponentTile> {
                 ),
               for (final engine in _installed ?? const <EngineStatus>[])
                 Text(
-                  '${engine.kind.label} instalado · ${engine.version ?? 'versão não identificada'}',
+                  '${engine.kind.label} · ${engine.version ?? engine.state.description}',
                 ),
               if (checked case final release?) ...[
                 Text(
@@ -258,26 +344,42 @@ class _ComponentTileState extends ConsumerState<_ComponentTile> {
                 ),
               if (_status case final message?)
                 Semantics(liveRegion: true, child: Text(message)),
+              if (runningQueue)
+                const Text(
+                  'Atualizações suspensas enquanto a fila está ativa.',
+                ),
               const SizedBox(height: 8),
               Wrap(
                 spacing: 8,
                 runSpacing: 8,
                 children: [
                   OutlinedButton(
-                    onPressed: _operation == null ? _check : null,
+                    onPressed: available ? _check : null,
                     child: const Text('Consultar versão oficial'),
                   ),
                   if (_newer && checked != null)
                     FilledButton(
-                      onPressed: _operation == null
+                      onPressed: available
                           ? () => _change(candidate: checked)
                           : null,
                       child: const Text('Verificar e ativar'),
                     ),
                   if (_rollback)
                     OutlinedButton(
-                      onPressed: _operation == null ? () => _change() : null,
+                      onPressed: available ? () => _change() : null,
                       child: const Text('Restaurar versão anterior'),
+                    ),
+                  if (_restoreOriginal)
+                    OutlinedButton(
+                      onPressed: available
+                          ? () => _change(original: true)
+                          : null,
+                      child: const Text('Restaurar configuração original'),
+                    ),
+                  if (_waitingForClose)
+                    FilledButton(
+                      onPressed: () => exit(0),
+                      child: const Text('Fechar para concluir a atualização'),
                     ),
                   if (_operation case final running?)
                     TextButton(

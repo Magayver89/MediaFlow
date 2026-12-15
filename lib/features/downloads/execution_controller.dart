@@ -12,6 +12,8 @@ import '../../services/engines/windows_engine_files.dart';
 import '../../services/execution/execution_pipeline.dart';
 import '../../services/execution/batch_scheduler.dart';
 import '../../services/execution/encoder_diagnostics.dart';
+import '../../services/infrastructure/managed_update_recovery.dart';
+import '../../services/infrastructure/application_update_journal.dart';
 import '../../services/process/process_runner.dart';
 import '../catalog/catalog_providers.dart';
 import 'subtitle_providers.dart';
@@ -44,8 +46,9 @@ final executionServiceProvider = Provider<ExecutionService>((ref) {
     queue: SqliteAuthorizedQueue(settings.location),
     subtitles: ref.watch(subtitleServiceProvider),
     access: access,
+    updatePending: ApplicationUpdateJournal(settings.location).pending,
     recoverUpdates: () async {
-      await updates.finishInterrupted();
+      await recoverManagedUpdateStaging(updates);
       await access?.recoverPrivateStaging();
     },
   );

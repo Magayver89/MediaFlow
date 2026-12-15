@@ -1,0 +1,36 @@
+# MediaFlow — P06-R1
+
+**P06-R1 BLOCKED**
+
+Em 15/12/2026, o Fetch pelo GitHub Desktop confirmou `main` em `34b8901ab72cbbc7331c39ac7c4d17460d7b3eef`, igual a `origin/main`. A revisão começou com a árvore limpa. A P05-R1 segue homologada. As evidências da implementação inicial da P06 estão preservadas. [Aceite P05-R1](../p05-r1-review/OWNER-ACCEPTANCE.md) · [Relatório da base P06](../p06-auth-diagnostics-updates/REPORT.md)
+
+## Alterações da revisão
+
+- O diagnóstico exporta o estado local de acesso, infraestrutura, configurações de concorrência, atualização e eventos técnicos em uma projeção sanitizada. A exportação usa UTF-8, criação exclusiva do arquivo e recusa sobrescrita. O log registra eventos duráveis da fila com valores tipados, retenção e limite próprios. Limpar os logs mantém histórico operacional, publicações e atestações.
+- A migração SQLite 14 acrescenta o espelho dos eventos da fila, a configuração original dos motores e o registro da identidade dos temporários. As migrações 1 a 13 e as opções do perfil são preservadas. A seleção da versão do aplicativo reside em um diário SQLite separado.
+- O atualizador do MediaFlow valida o ZIP oficial e a composição integral do pacote, incluindo dependências, assets, manifesto, hashes e executáveis PE x64. A ativação usa conjuntos lado a lado, exclusividade sobre fila, motores e janelas, teste de saúde em processo Windows com desafio novo, e confirmação da primeira janela na abertura delegada. A versão anterior permanece disponível para rollback. A troca aceita o mesmo esquema efetivo nos dois conjuntos e verifica o banco e o WAL em leitura. Esquema divergente exige intervenção e preservação dos dados.
+- Atualizações dos motores mantêm a versão gerenciada anterior e, separadamente, a identidade da seleção manual anterior. A restauração recompõe FFmpeg e FFprobe em uma operação. Referências alteradas ou indisponíveis são recusadas. A recuperação de staging usa a identidade física registrada e preserva arquivos desconhecidos.
+
+[Decisão técnica e limites](../../decisions/0015-p06-r1-application-activation.md)
+
+## Verificações locais
+
+- Passaram 204 testes Flutter, 16 nativos Windows, 13 ensaios de publicação e recuperação NTFS e 1 validação do ICO. As quatro sentinelas conferiram em cada suíte. Foram executadas também 10 verificações de conversão e bitrate, 6 do modo Original e 3 de legendas. [Resultados, dependências, formatação, análise e build](resultados.json)
+- O laboratório Windows ativou um pacote completo e executou o teste de saúde real. A abertura pela versão anterior recebeu a confirmação do primeiro frame da candidata. O primeiro rollback restaurou o conjunto original atestado. Um segundo ensaio executou rollback entre versões gerenciadas. As verificações preservaram a configuração gravada no SQLite temporário. Uma guarda de janela impediu a troca durante a preparação. Os ensaios negativos recusaram um comprovante de saúde antigo e o ZIP com SHA-256 divergente, preservando a seleção anterior. Com um banco SQLite v13 preenchido e uma intenção de troca, o esquema e o SHA-256 do banco permaneceram iguais. Nenhum processo da candidata iniciou.
+- Um subprocesso Windows foi interrompido durante a gravação de um temporário com identidade cadastrada. Na reabertura do diário, a recuperação removeu esse parcial e preservou um arquivo desconhecido no mesmo diretório. Um teste complementar verificou a mesma política no staging dos motores.
+- O laboratório dos motores executou yt-dlp, Deno, FFmpeg e FFprobe previamente validados. A restauração manual recuperou as referências originais e recusou novas identidades físicas com os mesmos bytes. Este ensaio executou as sondagens de versão sobre as origens recuperadas. Os ensaios sintéticos de conversão e legendas usaram FFmpeg e FFprobe. A matriz completa de instalação gerenciada e falhas dos três grupos ainda tem casos abertos.
+- O conjunto Release e as 15 capturas de widgets sintéticos estão no manifesto local. As capturas cobrem o acesso inicial nas três resoluções e nos três temas, seleção de arquivo fictício, pesquisa de logs com e sem resultados, ausência de release e disponibilidade simulada de atualização. Os estados ainda sem evidência visual completa constam no roteiro de aceite. [Manifesto](SHA256.json) · [Roteiro](ACCEPTANCE.md)
+
+A comparação dos recortes de 1280 × 720 em claro e escuro com os SVGs confirmou a navegação compacta, os três modos exclusivos e a coluna de cartões de 640 px. O recorte Flutter usa o espaçamento e a margem esquerda da tela de Configurações homologada, com o diagnóstico do sistema na sua seção existente e os registros técnicos em cartão expansível. [Referências visuais P06](../../design/p06/README.md)
+
+## Revisões independentes
+
+- Backend e SQLite verificaram o diário independente, os bloqueios entre instâncias, o rollback na primeira instalação, a saúde e a compatibilidade do esquema. Os pareceres levaram à preservação do conjunto original completo e ao teste da abertura delegada. A recuperação com mudança de esquema segue bloqueada pela política adotada.
+- Segurança revisou a origem de confiança, contenção NTFS, identidade física, isolamento e exportação sanitizada. A ativação e a limpeza foram vinculadas às travas, ao diário e às identidades atestadas. A revisão da base levantou duas ressalvas estáticas ainda abertas. A referência Firefox é vinculada ao caminho, que pode passar a identificar outra pasta. As URLs de miniaturas carregadas do SQLite não passam pela mesma lista de hosts usada na consulta de metadados.
+- Frontend e QA compararam o escopo com as referências P06 e a base P05-R1. A ampliação da cobertura automática inclui resolução, temas, referência sintética, pesquisas de log e ausência de release. Ainda faltam estados transitórios, bloqueios e interações em toda a matriz.
+
+## GitHub Actions e gates abertos
+
+O run histórico `49454686710` foi aprovado para `34b8901`. A conferência do ZIP publicado validou o commit compilado, o executável PE x64 e 15 arquivos do manifesto. A conferência separada validou os hashes e as dimensões de 11 PNGs. [Run histórico](https://github.com/Magayver89/MediaFlow/actions/runs/49454686710) · [Release da base](https://github.com/Magayver89/MediaFlow/actions/runs/49454686710/artifacts/16840192462) · [Capturas da base](https://github.com/Magayver89/MediaFlow/actions/runs/49454686710/artifacts/16840457303)
+
+O ensaio de interrupção durante a gravação em staging exercita o ponto B com um fluxo de bytes sintéticos. O ensaio v13 verifica, para o ponto G, a recusa antes da migração. Preparação, preservação da origem, ativação, saúde e rollback foram exercitados em fluxos completos. A matriz ainda exige interrupções específicas antes do download, após validação, após preservar a versão anterior, durante a troca, antes e após a saúde, durante rollback e antes da limpeza final. Os cenários negativos integrados restantes, a matriz visual e os artefatos da revisão continuam pendentes. A comparação com uma distribuição oficial permanece limitada ao laboratório, conforme o escopo da P06-R1. O código e as evidências complementares permanecem na árvore local. O CI histórico pertence exclusivamente à base. A P07 aguarda o aceite formal da P06.

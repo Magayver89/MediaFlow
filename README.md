@@ -97,3 +97,7 @@ Flutter Desktop, Dart, Material 3, Riverpod (proposta técnica), SQLite, yt-dlp,
 Use apenas conteúdos cujo download seja autorizado e respeite as condições de acesso e direitos autorais. O aplicativo não promete contornar verificações ou restrições de plataformas.
 
 Versão planejada: 1.0.0. Licença de distribuição ainda não definida.
+
+## Revisão P06-R1
+
+A P06-R1 parte da implementação parcial publicada e trata os gates de atualização, restauração, diagnóstico e validação integrada. A P07 continua condicionada ao aceite formal. [Relatório P06-R1](docs/evidence/p06-r1-completion/REPORT.md)

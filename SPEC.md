@@ -84,3 +84,7 @@ A configuração fica desativada por padrão e é congelada por item, playlist o
 A P05-R1 foi homologada em 14/12/2026. P06 autorizada. Aplicar R10 e R11 preservando os controles e proteções anteriores, inclusive o bloqueio de publicação incerta no perfil inteiro. Os controles novos pertencem a Configurações, mantendo a navegação e as telas homologadas. [Referência visual proposta](docs/design/p06/README.md). A ausência de manifesto ou fonte oficial verificável impede instalar atualizações; não inventar versões disponíveis. Não iniciar P07 antes de aceite formal.
 
 A fonte de acesso é optativa e vinculada à autorização. A mudança de fonte exige revalidação explícita antes da retomada com a nova configuração. Logs técnicos têm retenção e projeção sanitizada próprias. A atualização dos motores requer exclusividade, origem oficial, digest, arquitetura, saúde local e seleção transacional do conjunto FFmpeg/FFprobe. A eventual atualização do aplicativo exige compatibilidade comprovada com a migração SQLite ativa. [ADR 0014](docs/decisions/0014-p06-access-logging-managed-updates.md).
+
+## R18 — Atualização e recuperação na P06-R1
+
+A seleção do aplicativo deve preservar o conjunto completo e registrar a intenção antes da troca. A confirmação exige saúde em processo isolado, prova de compatibilidade SQLite e exclusividade do perfil. A restauração dos motores distingue a versão gerenciada anterior e a configuração original atestada. A exportação consolidada usa apenas campos diagnósticos permitidos. [ADR 0015](docs/decisions/0015-p06-r1-application-activation.md)

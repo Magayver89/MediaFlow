@@ -1,0 +1,226 @@
+{
+  "algorithm": "SHA-256",
+  "baseCommit": "34b8901ab72cbbc7331c39ac7c4d17460d7b3eef",
+  "documentation": [
+    {
+      "path": "docs/evidence/p06-r1-completion/REPORT.md",
+      "bytes": 7487,
+      "sha256": "e67ad6cdac88282d914696a6597d5945d80ab55684f0515de8c4b324959cebe1"
+    },
+    {
+      "path": "docs/evidence/p06-r1-completion/ACCEPTANCE.md",
+      "bytes": 2803,
+      "sha256": "492e8687d6b4f37cdde667a6a18cf437a9b2313d5ba2d5ee2b2b9c9317e8fc88"
+    },
+    {
+      "path": "docs/evidence/p06-r1-completion/resultados.json",
+      "bytes": 5616,
+      "sha256": "1c4135e452629be0ac28f9c7fcf48f1a072acb0d76a6dbef1ff82fef8a002aaf"
+    }
+  ],
+  "localRelease": {
+    "algorithm": "SHA-256",
+    "commit": null,
+    "files": [
+      {
+        "path": "data/app.so",
+        "bytes": 9552784,
+        "sha256": "1461478e2e4e03f6fe7d0d704dc2a209ce9bd771d4e407c082b36b5f9ea74330"
+      },
+      {
+        "path": "data/flutter_assets/AssetManifest.bin",
+        "bytes": 174,
+        "sha256": "95c932846048abaf939829d68cf863353c5871e075904800de08e5cea55a335a"
+      },
+      {
+        "path": "data/flutter_assets/assets/logos/mediaflow.svg",
+        "bytes": 606,
+        "sha256": "7f8165b26eb92b1253d652424e8e74871988935a5e0930559363457dc3eeb652"
+      },
+      {
+        "path": "data/flutter_assets/FontManifest.json",
+        "bytes": 82,
+        "sha256": "28b1eb2b3d2e1ad60b8c8b0f9100b1ccbf492f7fa97f5bebb51ea97e73926e7d"
+      },
+      {
+        "path": "data/flutter_assets/fonts/MaterialIcons-Regular.otf",
+        "bytes": 1645184,
+        "sha256": "d9865b671a09d683d13a863089d8825e0f61a37696ce5d7d448bc8023aa62453"
+      },
+      {
+        "path": "data/flutter_assets/NativeAssetsManifest.json",
+        "bytes": 131,
+        "sha256": "4ac70f7d67abb2ffc105d2cabfdee68c9aa138d132107e5be4949c539f7ce379"
+      },
+      {
+        "path": "data/flutter_assets/NOTICES.Z",
+        "bytes": 105081,
+        "sha256": "8c0a1ee103a7a41aa7a2156860fd61a84219f309c7acac401aeec32a7cbe91d6"
+      },
+      {
+        "path": "data/flutter_assets/packages/material_ui/shaders/ink_sparkle.frag",
+        "bytes": 21856,
+        "sha256": "1fe8436a743884cb65078fe8c7b38e18f5365f2a2961270916f426fd13c604af"
+      },
+      {
+        "path": "data/flutter_assets/shaders/ink_sparkle.frag",
+        "bytes": 21856,
+        "sha256": "1fe8436a743884cb65078fe8c7b38e18f5365f2a2961270916f426fd13c604af"
+      },
+      {
+        "path": "data/flutter_assets/shaders/stretch_effect.frag",
+        "bytes": 17624,
+        "sha256": "62a899ff4e168ac6ca888ce7c2f40e5d3fbf8ca20a1c3ded781a116a6d7907e2"
+      },
+      {
+        "path": "data/icudtl.dat",
+        "bytes": 862304,
+        "sha256": "998367809a821d595928089c197b3f7959f0420f81f79d4d0daee53378492ed5"
+      },
+      {
+        "path": "flutter_windows.dll",
+        "bytes": 21284352,
+        "sha256": "3168c546aeb0b0e6a77abc97e0de95b45d13ada150faaad6de75e79acaf3b050"
+      },
+      {
+        "path": "MediaFlow.exe",
+        "bytes": 135168,
+        "sha256": "55880cc7c95548bbd5a87a5e027528bfc89d4e9d09e5d3043cb58eec50588d3c"
+      },
+      {
+        "path": "MediaFlowProcessHost.exe",
+        "bytes": 19968,
+        "sha256": "fa917903debdc45cb1ac8a5cc9e2c51c79caa4ca3eae0a4229eabdd1a2173eb3"
+      },
+      {
+        "path": "sqlite3.dll",
+        "bytes": 1709056,
+        "sha256": "2bf39f2aadafdc59a90b260f582a8fccebc5b89eb94175fdbaa9148c1e1f084d"
+      }
+    ],
+    "baseCommit": "34b8901ab72cbbc7331c39ac7c4d17460d7b3eef",
+    "workingTreeBuild": true,
+    "executable": {
+      "version": "0.1.0+1",
+      "product": "MediaFlow",
+      "architecture": "PE x64",
+      "sha256": "55880cc7c95548bbd5a87a5e027528bfc89d4e9d09e5d3043cb58eec50588d3c"
+    }
+  },
+  "localSyntheticScreenshots": [
+    {
+      "path": "build/p06-r1-validation/captures/1024x768-p06-acesso-dark.png",
+      "bytes": 47234,
+      "sha256": "d860a90cc4d5bf195ebd8f5a5fd5efa6a33359be03a0906fe24707103a2b8b4b",
+      "width": 1024,
+      "height": 768
+    },
+    {
+      "path": "build/p06-r1-validation/captures/1024x768-p06-acesso-light.png",
+      "bytes": 46932,
+      "sha256": "e81d4d8c6582535316aa6b0eff09397911b220843208bf60c92d8fc1d0ae24d0",
+      "width": 1024,
+      "height": 768
+    },
+    {
+      "path": "build/p06-r1-validation/captures/1024x768-p06-acesso-system.png",
+      "bytes": 46756,
+      "sha256": "af20090b668cf1e350895aca50eebfad0cffc30cb8acb399df9489567e12405b",
+      "width": 1024,
+      "height": 768
+    },
+    {
+      "path": "build/p06-r1-validation/captures/1280x720-p06-acesso-dark.png",
+      "bytes": 46239,
+      "sha256": "a039ff5590bf4dcf85ba6d0e3b7b133a23a83cf9f22b61452ebf28e8816d9748",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "path": "build/p06-r1-validation/captures/1280x720-p06-acesso-light.png",
+      "bytes": 45916,
+      "sha256": "01cc94709ed2d1b929ed0510a656131c6ace852c870ad09a30d7bc4ebcc8dea2",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "path": "build/p06-r1-validation/captures/1280x720-p06-acesso-system.png",
+      "bytes": 45767,
+      "sha256": "a19e9c63266506324aae4cbaf1a6a3d638309ad1178d731d164660b53596831d",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "path": "build/p06-r1-validation/captures/1920x1080-p06-acesso-dark.png",
+      "bytes": 67439,
+      "sha256": "e0478f8ae4f473d3945ea1537f63e079b60e525e3b8dbb2fb666740a6a32775d",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "path": "build/p06-r1-validation/captures/1920x1080-p06-acesso-light.png",
+      "bytes": 67336,
+      "sha256": "8fb40efffbe1c4f9237cba631f5f163aacc04d39bd7fb8c7221e1a6fcb46e4f3",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "path": "build/p06-r1-validation/captures/1920x1080-p06-acesso-system.png",
+      "bytes": 66953,
+      "sha256": "14cbf02d9cccd1ad520dbd8fe70495eb667b0f091325f1deebb84eef8fd6fcf4",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "path": "build/p06-r1-validation/captures/1920x1080-p06-arquivo-autorizado.png",
+      "bytes": 70220,
+      "sha256": "ca82c5dc1695d9dd5e58f754972cc43fbf1d7e0bd0646b7d13ef911e4fae65bc",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "path": "build/p06-r1-validation/captures/1920x1080-p06-atualizacao-disponivel-fixture.png",
+      "bytes": 82191,
+      "sha256": "55af5a479b5db52be0d61799486129eaddd52767012fb78d43e28ef6b140e641",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "path": "build/p06-r1-validation/captures/1920x1080-p06-logs-filtrados.png",
+      "bytes": 76820,
+      "sha256": "a8b66a618650983b74a6eeac852350ec2eb3822050d5bb4fa2ecee27e9040fbb",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "path": "build/p06-r1-validation/captures/1920x1080-p06-logs-sanitizados.png",
+      "bytes": 78881,
+      "sha256": "9670c13aee5ebe4f553435fa9d30866b949e73ce82ece71a13d0327df68d6650",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "path": "build/p06-r1-validation/captures/1920x1080-p06-logs-vazios-filtrados.png",
+      "bytes": 73923,
+      "sha256": "028aed3f3141cc878d24c9fb2786af4544eae5b0dbcedd7c6206164eb68c3b93",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "path": "build/p06-r1-validation/captures/1920x1080-p06-sem-release-oficial.png",
+      "bytes": 78264,
+      "sha256": "023c462379997eb96af2687ad408dd242b5119616ee00f9ab09e9c5dd3bfc193",
+      "width": 1920,
+      "height": 1080
+    }
+  ],
+  "hostedBaselineArchives": {
+    "package": {
+      "files": 15,
+      "sha256": "6320aebc56f5a27d1b7381f2443792ebd5a8a6c53f35dcfc0a8b9aaae67caed7",
+      "architecture": "PE x64"
+    },
+    "screenshots": "db2c16f3c583300a82f3797922dde2179096eb060c82f0531bd63890203c3a10"
+  },
+  "hostedRevisionArchives": null
+}

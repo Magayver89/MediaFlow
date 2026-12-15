@@ -142,3 +142,10 @@
 - As revisões independentes identificaram a corrida na autorização da fonte, o prazo misto de HTTP 429, a limpeza de cópia privada e a necessidade de atestar dependências de processos. As mudanças correspondentes e as ressalvas estão nas evidências da execução.
 - O Firefox usa o mecanismo autorizado do yt-dlp e a cópia do arquivo Netscape tem registro de identidade NTFS anterior à escrita. O conjunto FFmpeg/FFprobe usa uma única seleção transacional e o verificador do yt-dlp exige a assinatura oficial do manifesto.
 - **P06 BLOCKED.** Permanecem gates de entrega, inclusive a ativação do aplicativo completo, saúde, rollback e compatibilidade de esquema. [ADR 0014](docs/decisions/0014-p06-access-logging-managed-updates.md) · [Evidências](docs/evidence/p06-auth-diagnostics-updates/REPORT.md).
+
+## 15/12/2026 — Base P06-R1
+
+- O GitHub Desktop concluiu Fetch em `main`. A árvore inicial estava limpa e alinhada com `origin/main` em `34b8901ab72cbbc7331c39ac7c4d17460d7b3eef`.
+- O CI da implementação inicial passou. O ZIP PE x64, os 15 membros do manifesto e as 11 capturas foram baixados e conferidos. Esse run comprova a base publicada. [CI P06](https://github.com/Magayver89/MediaFlow/actions/runs/49454686710)
+- A migração 14 mantém 1–13 e acrescenta eventos técnicos da fila e provas de motores. O atualizador usa seleção de pacote lado a lado, saúde local e diário separado. [ADR 0015](docs/decisions/0015-p06-r1-application-activation.md) · [Evidências](docs/evidence/p06-r1-completion/REPORT.md)
+- O laboratório Windows confirmou saúde, abertura da versão selecionada, rollback da primeira atualização e rollback entre versões gerenciadas. A recuperação de staging preservou um arquivo desconhecido após o encerramento do gravador. O ensaio v13 comprovou a recusa de esquema com o hash do banco preservado. **P06-R1 BLOCKED.** [Roteiro de homologação](docs/evidence/p06-r1-completion/ACCEPTANCE.md)

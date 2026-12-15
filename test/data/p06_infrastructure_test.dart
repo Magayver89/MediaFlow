@@ -73,7 +73,7 @@ void main() {
           'ok',
         );
         expect(db.connection.select('PRAGMA foreign_key_check'), isEmpty);
-        expect(db.versions.schemaVersion, 13);
+        expect(db.versions.schemaVersion, 14);
         expect(
           db.connection
               .select('SELECT authorized_at FROM authorized_batches')

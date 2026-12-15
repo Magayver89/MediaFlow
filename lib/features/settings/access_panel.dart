@@ -104,6 +104,7 @@ class _AccessPanelState extends ConsumerState<AccessPanel> {
           outcome: outcome,
           durationMs: null,
           exitCode: null,
+          queueEvent: null,
         ),
       ]);
     } catch (_) {

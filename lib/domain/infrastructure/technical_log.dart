@@ -66,13 +66,40 @@ typedef TechnicalLog = ({
   LogOutcome outcome,
   int? durationMs,
   int? exitCode,
+  QueueLogEvent? queueEvent,
 });
+
+enum QueueLogEvent {
+  authorized('Lote autorizado'),
+  started('Lote iniciado'),
+  done('Tarefa concluída'),
+  failed('Tarefa falhou'),
+  blocked('Tarefa bloqueada'),
+  cancelled('Tarefa cancelada'),
+  paused('Execução pausada'),
+  interrupted('Execução interrompida'),
+  drained('Lote finalizado'),
+  suspended('Lote suspenso'),
+  recovered('Tentativa recuperada'),
+  providerBackoff('Espera do provedor'),
+  transientRetry('Nova tentativa'),
+  itemResumed('Tarefa retomada'),
+  itemPaused('Tarefa pausada'),
+  itemInterrupted('Tarefa interrompida'),
+  requestedPause('Pausa solicitada'),
+  requestedCancel('Cancelamento solicitado'),
+  requestedInterrupted('Interrupção solicitada');
+
+  const QueueLogEvent(this.label);
+  final String label;
+}
 
 String renderTechnicalLog(TechnicalLog event) => [
   event.recordedAt.toLocal().toIso8601String(),
   event.level.label,
   event.component.label,
   event.operation.label,
+  if (event.queueEvent case final queue?) queue.label,
   event.outcome.label,
   if (event.durationMs != null) '${event.durationMs} ms',
   if (event.exitCode != null) 'Código ${event.exitCode}',

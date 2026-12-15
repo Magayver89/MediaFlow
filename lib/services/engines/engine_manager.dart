@@ -4,14 +4,17 @@ import '../../domain/infrastructure/infrastructure_settings.dart';
 import '../process/process_runner.dart';
 
 enum EngineState {
-  available,
-  missing,
-  invalid,
-  incompatible,
-  permissionDenied,
-  timedOut,
-  executionError,
-  cancelled,
+  available('Disponível'),
+  missing('Ausente'),
+  invalid('Inválido'),
+  incompatible('Incompatível'),
+  permissionDenied('Sem permissão'),
+  timedOut('Tempo esgotado'),
+  executionError('Falha de execução'),
+  cancelled('Cancelado');
+
+  const EngineState(this.description);
+  final String description;
 }
 
 typedef EngineProbe = ({EngineState state, WindowsPath? executable});

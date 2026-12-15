@@ -83,3 +83,9 @@
 - Publicação do pacote Release Windows x64 e de seu manifesto SHA-256 como artefato do GitHub Actions.
 - Baseline de requisitos, arquitetura, backlog, testes e identidade visual do MediaFlow.
 - Versão 1.0.0 planejada; nenhuma release publicada.
+
+## P06-R1 — 15/12/2026
+
+- Acrescenta seleção de pacotes intactos lado a lado, diário independente e protocolo de saúde binária isolada.
+- Acrescenta restauração da configuração original dos motores, exportação consolidada sanitizada e eventos permitidos da fila.
+- Registra identidades para recuperar staging interrompido sem excluir objetos divergentes. [Evidências](docs/evidence/p06-r1-completion/REPORT.md)

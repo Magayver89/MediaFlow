@@ -6,6 +6,7 @@ import '../../domain/infrastructure/technical_log.dart';
 import '../../domain/execution/execution.dart';
 import '../../core/windows_path.dart';
 import 'managed_bundle.dart';
+import 'application_update_journal.dart';
 import 'official_releases.dart';
 import '../process/process_runner.dart';
 
@@ -25,10 +26,15 @@ final class AuditedProcessRunner implements ProcessRunner {
     Future<ProcessReport> invoke() =>
         delegate.run(request, cancellation: cancellation, onOutput: onOutput);
     final ProcessReport result =
-        await withEngineActivity(
-          updates.path,
-          () => _verified(request, invoke),
-        ).onError<ExecutionFailure>(
+        await withEngineActivity(updates.path, () async {
+          if (await ApplicationUpdateJournal(updates.path).pending()) {
+            return const ProcessReport(
+              ProcessOutcome.startFailed,
+              systemError: 32,
+            );
+          }
+          return _verified(request, invoke);
+        }).onError<ExecutionFailure>(
           (error, _) =>
               const ProcessReport(ProcessOutcome.startFailed, systemError: 32),
         );
@@ -59,6 +65,7 @@ final class AuditedProcessRunner implements ProcessRunner {
           },
           durationMs: clock.elapsedMilliseconds,
           exitCode: result.exitCode,
+          queueEvent: null,
         ),
       ]);
     } catch (_) {

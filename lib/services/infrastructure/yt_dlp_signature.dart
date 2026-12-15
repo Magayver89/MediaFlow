@@ -15,8 +15,9 @@ Future<void> verifyYtDlpSignature(
   OfficialRelease release,
   UpdateDirectory directory,
   ProcessRunner runner,
-  ProcessCancellation signal,
-) async {
+  ProcessCancellation signal, {
+  Future<void> Function(String name, String identity)? register,
+}) async {
   const mismatch = UpdateFailure(UpdateProblem.signature);
   const fingerprint = 'AC0CBBE6848D6A873464AF4E57CF65933B5A7581';
   const keyDigest =
@@ -103,6 +104,9 @@ Future<void> verifyYtDlpSignature(
       registered[entry.key] = await writeNewLocalFile(
         directory.file(entry.key),
         Stream.value(entry.value),
+        register: register == null
+            ? null
+            : (identity) => register(entry.key, identity),
       );
     }
     result = await verify(0);

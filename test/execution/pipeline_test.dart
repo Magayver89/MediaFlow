@@ -529,7 +529,7 @@ void main() {
       expect(await target.readAsString(), 'arquivo legado desconhecido');
       final migrated = MediaDatabase.open(File(database));
       try {
-        expect(migrated.versions.schemaVersion, 13);
+        expect(migrated.versions.schemaVersion, 14);
         expect(
           migrated.connection
               .select('SELECT intent FROM execution_runs')
@@ -1866,7 +1866,7 @@ void main() {
     expect(await repository.claim(1), isNull);
     final current = MediaDatabase.open(File(database));
     addTearDown(current.close);
-    expect(current.versions.schemaVersion, 13);
+    expect(current.versions.schemaVersion, 14);
     expect(
       current.connection.select('SELECT status FROM jobs').single['status'],
       'queued',
@@ -1985,7 +1985,7 @@ void main() {
 
       final opened = MediaDatabase.open(File(database));
       addTearDown(opened.close);
-      expect(opened.versions.schemaVersion, 13);
+      expect(opened.versions.schemaVersion, 14);
       expect(
         opened.connection.select(
           'SELECT * FROM schema_migrations WHERE version <= 4 ORDER BY version',

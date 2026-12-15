@@ -251,3 +251,9 @@ Passaram 126/126 testes Flutter, 14/14 nativos Windows, 9/9 de publicação NTFS
 - Oito testes adicionais cobrem os dois lotes, a tarefa individual, a consulta de formatos do início, o reprocessamento com origem atestada, intenções legadas e de legenda, a trava ocupada e a retomada explícita após confirmação comprovável.
 - Em 14/12/2026, passaram 190 testes Flutter, 15 nativos, 13 de publicação e recuperação NTFS e a validação do ICO. O Release local é PE x64. Houve nove conversões sintéticas com FFmpeg, uma rejeição de taxa MP3, seis ensaios do modo Original e três ensaios de legenda. As quatro sentinelas permaneceram iguais nas quatro suítes. [Resultados](docs/evidence/p05-r1-review/resultados.json)
 - O GitHub Actions aprovou o commit `035e807c8fc0dc87665b590c94f20bb28e65e58c`. A conferência após download verificou os 15 arquivos do Release PE x64 e as seis capturas PNG em um artefato separado. [CI Windows](https://github.com/Magayver89/MediaFlow/actions/runs/49302412642) · [Manifesto](docs/evidence/p05-r1-review/SHA256.json)
+
+## P06-R1 — Regressão e laboratórios
+
+Os ensaios da revisão usam diretórios isolados e dados sintéticos. Os casos novos verificam a projeção do diagnóstico, o espelho de eventos da fila, a limpeza por identidade, o manifesto do aplicativo e a leitura do esquema com WAL. Os laboratórios Windows exercitam o pacote completo, a saúde e a restauração. [Resultados da revisão](docs/evidence/p06-r1-completion/REPORT.md)
+
+Foram executados 204 testes Flutter, 16 nativos Windows, 13 ensaios NTFS e 1 validação do ICO. As quatro sentinelas permaneceram iguais em cada suíte. Houve 10 verificações de conversão e bitrate, 6 do modo Original e 3 de legendas. A evidência lista as capturas sintéticas e as lacunas da matriz de recuperação e de interface. [Resultados estruturados](docs/evidence/p06-r1-completion/resultados.json) · [Roteiro de aceite](docs/evidence/p06-r1-completion/ACCEPTANCE.md)

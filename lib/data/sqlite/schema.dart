@@ -440,4 +440,41 @@ CREATE TABLE update_history (
   recorded_at INTEGER NOT NULL
 ) STRICT;
 '''),
+  Migration(14, 'queue_diagnostics_and_engine_restore', '''
+ALTER TABLE technical_log ADD COLUMN queue_event TEXT CHECK (queue_event IN
+  ('authorized','started','done','failed','blocked','cancelled','paused','interrupted','drained',
+   'suspended','recovered','providerBackoff','transientRetry','itemResumed','itemPaused',
+   'itemInterrupted','requestedPause','requestedCancel','requestedInterrupted'));
+CREATE TRIGGER technical_queue_event AFTER INSERT ON authorized_queue_events
+WHEN NEW.event IN
+  ('authorized','started','done','failed','blocked','cancelled','paused','interrupted','drained',
+   'suspended','recovered','providerBackoff','transientRetry','itemResumed','itemPaused',
+   'itemInterrupted','requested_pause','requested_cancel','requested_interrupted')
+BEGIN
+  INSERT INTO technical_log(recorded_at,level,component,operation,outcome,queue_event)
+  VALUES(NEW.recorded_at,
+    CASE WHEN NEW.issue IS NULL THEN 0 ELSE 1 END,0,
+    CASE WHEN NEW.event='recovered' THEN 8 ELSE 9 END,
+    CASE NEW.issue
+      WHEN 'uncertain' THEN 12 WHEN 'providerLimit' THEN 8
+      WHEN 'authentication' THEN 5 WHEN 'robot' THEN 7
+      WHEN 'cancelled' THEN 2 WHEN 'busy' THEN 11
+      ELSE CASE WHEN NEW.issue IS NULL THEN 0 ELSE 1 END END,
+    CASE NEW.event WHEN 'requested_pause' THEN 'requestedPause'
+      WHEN 'requested_cancel' THEN 'requestedCancel'
+      WHEN 'requested_interrupted' THEN 'requestedInterrupted' ELSE NEW.event END);
+  DELETE FROM technical_log WHERE id<=(SELECT max(id)-3000 FROM technical_log)
+    OR recorded_at<NEW.recorded_at-2592000000;
+END;
+CREATE TABLE original_engine_configuration (
+  component TEXT PRIMARY KEY CHECK (component IN ('ytDlp','ffmpeg','deno')),
+  proof TEXT NOT NULL
+) STRICT;
+CREATE TABLE update_staging_files (
+  intent_id INTEGER NOT NULL REFERENCES update_history(id),
+  name TEXT NOT NULL,
+  identity TEXT NOT NULL,
+  PRIMARY KEY(intent_id,name)
+) STRICT;
+'''),
 ];

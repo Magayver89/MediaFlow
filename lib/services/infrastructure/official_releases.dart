@@ -26,11 +26,14 @@ enum UpdateComponent {
     ytDlp => 'yt-dlp.exe',
     ffmpeg => 'ffmpeg-$version-essentials_build.zip',
     deno => 'deno-x86_64-pc-windows-msvc.zip',
-    mediaFlow => null,
+    mediaFlow => 'MediaFlow-Windows-x64.zip',
   };
 }
 
 enum UpdateProblem {
+  originalChanged(
+    'A configuração original ou seus executáveis mudaram. A seleção atual foi preservada.',
+  ),
   network('Não foi possível consultar a origem oficial.'),
   cancelled('Operação cancelada.'),
   incompatible('A versão ou o pacote é incompatível com Windows x64.'),
@@ -239,7 +242,15 @@ final class OfficialReleases implements ReleaseSource {
     File output,
     ProcessCancellation signal,
     void Function(int, int) progress,
-  ) => _client(signal, (client) async {
+  ) => downloadRegistered(release, output, signal, progress);
+
+  Future<void> downloadRegistered(
+    OfficialRelease release,
+    File output,
+    ProcessCancellation signal,
+    void Function(int, int) progress, {
+    Future<void> Function(String)? register,
+  }) => _client(signal, (client) async {
     final size = release.size;
     final expected = release.sha256;
     if (size == null ||
@@ -285,6 +296,7 @@ final class OfficialReleases implements ReleaseSource {
     await writeNewLocalFile(
       WindowsPath.parse(output.path, localOnly: true),
       checked(),
+      register: register,
     );
     if (received != size ||
         (await sha256.bind(output.openRead()).first).toString() != expected) {

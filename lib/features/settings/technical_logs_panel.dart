@@ -1,14 +1,10 @@
-import 'dart:convert';
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:path/path.dart' as p;
 
 import '../../core/technical_services.dart';
-import '../../core/windows_path.dart';
 import '../../domain/infrastructure/technical_log.dart';
-import '../../services/execution/windows_publication.dart';
+import '../../services/infrastructure/sanitized_diagnostic.dart';
 
 typedef _Filter = ({
   LogLevel? level,
@@ -68,14 +64,7 @@ class _TechnicalLogsPanelState extends ConsumerState<TechnicalLogsPanel> {
     const picker = MethodChannel('mediaflow/windows_paths');
     final selected = await picker.invokeMethod<String>('saveDiagnosticText');
     if (selected == null) return null;
-    final path = WindowsPath.parse(selected, localOnly: true);
-    if (p.windows.extension(path.value).toLowerCase() != '.txt') {
-      return 'Selecione um arquivo de texto com extensão .txt.';
-    }
-    await withPinnedUpdateDirectory(
-      WindowsPath.parse(p.windows.dirname(path.value), localOnly: true),
-      (_) => writeNewLocalFile(path, Stream.value(utf8.encode('$text\n'))),
-    );
+    await writeSanitizedDiagnostic(selected, text);
     return 'Relatório sanitizado salvo.';
   }
 

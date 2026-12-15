@@ -98,6 +98,7 @@ final class ExecutionPipeline implements ControlledExecutionService {
     this.subtitles,
     this.access,
     this.recoverUpdates,
+    this.updatePending,
     this.partialTransfer = const HttpVerifiedPartialTransfer(),
   });
   final ExecutionRepository _jobs;
@@ -113,6 +114,7 @@ final class ExecutionPipeline implements ControlledExecutionService {
   final SubtitleService? subtitles;
   final YoutubeAccess? access;
   final Future<void> Function()? recoverUpdates;
+  final Future<bool> Function()? updatePending;
   final VerifiedPartialTransfer partialTransfer;
 
   @override
@@ -208,10 +210,16 @@ final class ExecutionPipeline implements ControlledExecutionService {
     try {
       lock = await File(_lockPath).open(mode: FileMode.append);
       await lock.lock(FileLock.exclusive, 0, 1);
+      if (await updatePending?.call() == true) {
+        throw const ExecutionFailure(ExecutionIssue.busy);
+      }
       return lock;
     } on FileSystemException {
       await lock?.close();
       throw const ExecutionFailure(ExecutionIssue.busy);
+    } catch (_) {
+      await lock?.close();
+      rethrow;
     }
   }
 

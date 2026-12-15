@@ -26,24 +26,36 @@ const _badZip = UpdateFailure(UpdateProblem.integrity);
 Future<Map<String, ExtractedMember>> extractUpdateZip(
   String zip,
   Map<String, String> expected,
-  Set<String> otherExecutables,
-) => Isolate.run(() {
+  Set<String> otherExecutables, {
+  Future<void> Function(String name, String identity)? register,
+  bool exactFiles = false,
+  bool manifestOnly = false,
+}) => Isolate.run(() async {
   final source = File(zip).openSync();
   try {
-    final entries = _readDirectory(source, {
-      ...expected.keys,
-      ...otherExecutables,
-    });
+    final entries = _readDirectory(
+      source,
+      manifestOnly ? null : {...expected.keys, ...otherExecutables},
+    );
+    if (exactFiles &&
+        entries.keys
+            .where((key) => !key.endsWith('/'))
+            .any((key) => !expected.containsKey(key))) {
+      throw _badZip;
+    }
     final clock = Stopwatch()..start();
     final extracted = <String, ExtractedMember>{};
     for (final requirement in expected.entries) {
       final entry = entries[requirement.key];
       if (entry == null || entry.size == 0) throw _badZip;
-      extracted[requirement.key] = _extract(
+      extracted[requirement.key] = await _extract(
         source,
         entry,
         WindowsPath.parse(requirement.value, localOnly: true),
         clock,
+        register == null
+            ? null
+            : (identity) => register(requirement.key, identity),
       );
     }
     return extracted;
@@ -54,7 +66,7 @@ Future<Map<String, ExtractedMember>> extractUpdateZip(
 
 Map<String, _ZipEntry> _readDirectory(
   RandomAccessFile source,
-  Set<String> executablePaths,
+  Set<String>? executablePaths,
 ) {
   final length = source.lengthSync();
   if (length < 22 || length > OfficialReleases.maxPackageBytes) throw _badZip;
@@ -152,6 +164,7 @@ Map<String, _ZipEntry> _readDirectory(
         (mode == 4 && !directory) ||
         (!directory &&
             RegExp(r'\.(exe|dll|msi|cmd|bat|ps1|com|scr|vbs)$').hasMatch(key) &&
+            executablePaths != null &&
             !executablePaths.contains(name))) {
       throw _badZip;
     }
@@ -216,15 +229,17 @@ int _localData(RandomAccessFile source, _ZipEntry entry) {
   return source.positionSync() + extra;
 }
 
-ExtractedMember _extract(
+Future<ExtractedMember> _extract(
   RandomAccessFile source,
   _ZipEntry entry,
   WindowsPath file,
   Stopwatch clock,
-) {
+  Future<void> Function(String)? register,
+) async {
   source.setPositionSync(_localData(source, entry));
   final output = NewLocalFile(file);
   try {
+    await register?.call(output.identity);
     final digest = _DigestSink();
     final sink = _BoundedZipSink(
       output,

@@ -116,3 +116,14 @@ A homologação da P04-R2 identificou quatro correções e ficou pendente. [Rela
 - [ ] P08-T01 Testes determinísticos e Windows real conforme TESTS.md.
 - [ ] P08-T02 Instalador/portátil, ícone ICO gerado do SVG, licenças e revisão de marca.
 - [ ] P08-T03 Aceite, changelog e release 1.0.0.
+
+## P06-R1
+
+- [x] Sincronizar a base publicada e conferir os artefatos históricos da P06.
+- [x] Exportar o diagnóstico sanitizado e registrar eventos duráveis da fila nos logs técnicos.
+- [x] Exercitar a atualização e o rollback de pacote completo, a restauração manual dos motores e a limpeza de staging após interrupção real em laboratório Windows isolado.
+- [ ] Encerrar os gates do atualizador, saúde, restauração e recuperação integrada.
+- [ ] Fechar a matriz visual e verificar os artefatos da revisão.
+- [ ] Registrar aceite formal antes da P07.
+
+**P06-R1 BLOCKED.** [Evidências da P06-R1](docs/evidence/p06-r1-completion/REPORT.md)

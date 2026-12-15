@@ -26,8 +26,8 @@ final class SqliteTechnicalLog {
     (db) => db.transaction(() {
       final connection = db.connection;
       final insert = connection.prepare('''
-      INSERT INTO technical_log(recorded_at,level,component,operation,outcome,duration_ms,exit_code)
-      VALUES (?,?,?,?,?,?,?)
+      INSERT INTO technical_log(recorded_at,level,component,operation,outcome,duration_ms,exit_code,queue_event)
+      VALUES (?,?,?,?,?,?,?,?)
     ''');
       try {
         for (final entry in events) {
@@ -39,6 +39,7 @@ final class SqliteTechnicalLog {
             entry.outcome.index,
             entry.durationMs,
             entry.exitCode,
+            entry.queueEvent?.name,
           ]);
         }
       } finally {
@@ -84,6 +85,9 @@ final class SqliteTechnicalLog {
             outcome: LogOutcome.values[row['outcome'] as int],
             durationMs: row['duration_ms'] as int?,
             exitCode: row['exit_code'] as int?,
+            queueEvent: row['queue_event'] is String
+                ? QueueLogEvent.values.byName(row['queue_event'] as String)
+                : null,
           ),
         )
         .where(

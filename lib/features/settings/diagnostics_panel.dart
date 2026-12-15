@@ -15,6 +15,8 @@ import '../../data/sqlite/sqlite_authorized_queue.dart';
 import '../../domain/execution/execution.dart';
 import '../../domain/infrastructure/technical_log.dart';
 import '../../services/infrastructure/official_releases.dart';
+import '../../services/infrastructure/sanitized_diagnostic.dart';
+import '../../services/infrastructure/application_update_journal.dart';
 import '../downloads/execution_controller.dart';
 import 'updates_panel.dart';
 
@@ -42,12 +44,66 @@ class _DiagnosticsPanelState extends ConsumerState<DiagnosticsPanel> {
   InfrastructureReport? _report;
   List<String> _summary = [];
   String? _error;
+  bool _exporting = false;
   ProcessCancellation? _running;
 
   @override
   void dispose() {
     _running?.cancel();
     super.dispose();
+  }
+
+  Future<void> _export(InfrastructureReport report) async {
+    setState(() => _exporting = true);
+    final settings = ref.read(infrastructureSettingsProvider);
+    final logs = ref.read(technicalLogProvider);
+    final active = ref.read(executionControllerProvider).active;
+    final build = ref.read(buildInformationProvider.future);
+    final access = ref.read(youtubeAccessProvider);
+    try {
+      final target = await _pathPicker.invokeMethod<String>(
+        'saveDiagnosticText',
+      );
+      if (target == null || !mounted) return;
+      final queue = SqliteAuthorizedQueue(settings.location);
+      final uncertain = await _publicationUncertain(queue);
+      final detail = await build.catchError((Object _) => null);
+      final entries = await logs.page(limit: 3000);
+      final text = renderSanitizedDiagnostic(
+        report,
+        entries,
+        queueActive: active,
+        publicationUncertain: uncertain,
+        appVersion: detail?['version'],
+        accessMode: (await access?.repository.load())?.mode,
+        limits: await settings.loadQueueLimits(),
+        providerDeadline: await queue.providerBlockedUntil(),
+        updatePhase: (await ApplicationUpdateJournal(
+          settings.location,
+        ).read())?.phase,
+      );
+      await writeSanitizedDiagnostic(target, text);
+      if (mounted) setState(() => _error = 'Diagnóstico sanitizado salvo.');
+    } catch (_) {
+      if (mounted) {
+        setState(
+          () => _error =
+              'Não foi possível salvar o diagnóstico sanitizado em um arquivo novo.',
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _exporting = false);
+    }
+  }
+
+  Future<bool> _publicationUncertain(SqliteAuthorizedQueue queue) async {
+    try {
+      await queue.assertPublicationsSettled();
+      return false;
+    } on ExecutionFailure catch (error) {
+      if (error.issue != ExecutionIssue.uncertain) rethrow;
+      return true;
+    }
   }
 
   Future<void> _execute({
@@ -81,6 +137,7 @@ class _DiagnosticsPanelState extends ConsumerState<DiagnosticsPanel> {
               outcome: result.ready ? LogOutcome.succeeded : LogOutcome.failed,
               durationMs: null,
               exitCode: null,
+              queueEvent: null,
             ),
           ]);
         } catch (_) {
@@ -242,6 +299,13 @@ class _DiagnosticsPanelState extends ConsumerState<DiagnosticsPanel> {
                         : 'Executar novamente',
                   ),
                 ),
+                if (report != null)
+                  OutlinedButton(
+                    onPressed: enabled && !_exporting
+                        ? () => _export(report)
+                        : null,
+                    child: const Text('Exportar diagnóstico sanitizado'),
+                  ),
                 if (status != null) ...[
                   const Divider(),
                   Text(

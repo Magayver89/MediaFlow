@@ -50,3 +50,5 @@ O contrato `MediaExpectation` descreve os critérios de saída para inspeção p
 - `lib/features/settings` apresenta os controles de acesso, diagnóstico, logs e atualização na coluna existente.
 
 [ADR 0014](../decisions/0014-p06-access-logging-managed-updates.md)
+
+Na P06-R1, o ponto de entrada usa um diário de atualização separado do banco operacional. O conjunto ativo é verificado antes da execução e a saúde usa um SQLite isolado. A migração 14 acrescenta logs tipados da fila e provas de restauração dos motores. [ADR 0015](../decisions/0015-p06-r1-application-activation.md)
