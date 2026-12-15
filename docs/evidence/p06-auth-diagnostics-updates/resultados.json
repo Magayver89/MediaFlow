@@ -1,0 +1,243 @@
+{
+  "data": "2026-12-14",
+  "status": "P06 BLOCKED",
+  "baseCommit": "b1fe517c3f3c46116bb97ffe1664c83b695982b9",
+  "shaMainRemotaConferida": "b1fe517c3f3c46116bb97ffe1664c83b695982b9",
+  "regressaoLocal": {
+    "pubGetComLockfile": true,
+    "formatoSemAlteracoes": true,
+    "analiseSemProblemas": true,
+    "migracoes1A12IguaisABase": true,
+    "identidadeVisualReferenciasELockfileIguaisABase": true,
+    "suplemento": {
+      "conversoes": [
+        {
+          "case": "remux.mp4",
+          "codecs": [
+            "h264",
+            "aac"
+          ],
+          "wallMs": 50
+        },
+        {
+          "case": "recodificacao-muda.mp4",
+          "codecs": [
+            "h264"
+          ],
+          "wallMs": 200
+        },
+        {
+          "case": "faixas-separadas.mp4",
+          "codecs": [
+            "h264",
+            "aac"
+          ],
+          "wallMs": 253
+        },
+        {
+          "case": "mp3-320.mp3",
+          "bitrate": 320,
+          "wallMs": 149
+        },
+        {
+          "case": "mp3-256.mp3",
+          "bitrate": 256,
+          "wallMs": 86
+        },
+        {
+          "case": "mp3-192.mp3",
+          "bitrate": 192,
+          "wallMs": 91
+        },
+        {
+          "case": "mp3-128.mp3",
+          "bitrate": 128,
+          "wallMs": 76
+        },
+        {
+          "case": "mp3-224.mp3",
+          "bitrate": 224,
+          "wallMs": 77
+        },
+        {
+          "case": "mp3-144.mp3",
+          "bitrate": 144,
+          "wallMs": 70
+        },
+        {
+          "case": "mp3-8.mp3",
+          "bitrate": 8,
+          "wallMs": 59
+        }
+      ],
+      "original": [
+        {
+          "case": "h264-aac.mp4",
+          "streamCopy": true,
+          "codecVideo": "h264",
+          "codecAudio": "aac",
+          "wallMs": 326,
+          "bytes": 133945,
+          "sha256": "d1e0a3017c25a5f94ede05b94d53a6a9ff935d402b1852ef792e0ce9e79211ee"
+        },
+        {
+          "case": "vp9-opus.webm",
+          "streamCopy": true,
+          "codecVideo": "vp9",
+          "codecAudio": "opus",
+          "wallMs": 201,
+          "bytes": 189873,
+          "sha256": "629ede24ccb2ea198cef809c02418574d3227a51fe6729070e6382e44f030c40"
+        },
+        {
+          "case": "av1-opus.webm",
+          "streamCopy": true,
+          "codecVideo": "av1",
+          "codecAudio": "opus",
+          "wallMs": 190,
+          "bytes": 98278,
+          "sha256": "bad2a244916f05a708623d33718eb4377db93d76c42d3858b489fec54cd4f331"
+        },
+        {
+          "case": "h264-opus.mkv",
+          "streamCopy": true,
+          "codecVideo": "h264",
+          "codecAudio": "opus",
+          "wallMs": 58,
+          "bytes": 135887,
+          "sha256": "51c0bb5120cf8bfa0f1dc0f1e4679378133c1838311a24b0260dc87cb8cc25d8"
+        },
+        {
+          "case": "copia-h264-aac.mp4",
+          "sameBytes": true,
+          "sha256": "d1e0a3017c25a5f94ede05b94d53a6a9ff935d402b1852ef792e0ce9e79211ee"
+        },
+        {
+          "case": "copia-vp9-opus.webm",
+          "sameBytes": true,
+          "sha256": "629ede24ccb2ea198cef809c02418574d3227a51fe6729070e6382e44f030c40"
+        }
+      ],
+      "legendas": [
+        {
+          "case": "vtt-para-srt",
+          "unicode": true,
+          "wallMs": 91,
+          "sha256": "9e9941cdadc3546d0f408b8950218507e65dfa23a25c082be3a2e85f0f36f591"
+        },
+        {
+          "case": "embutida-srt.mp4",
+          "unicode": true,
+          "track": "mov_text",
+          "language": "pt-BR",
+          "sameVideoAudioHashes": true,
+          "wallMs": 67,
+          "sha256": "1a9093670b0aea2e042f571923c7f33aab8fdcf1eef3a5a8029d3ccd9ccb8829"
+        },
+        {
+          "case": "embutida-vtt.mp4",
+          "unicode": true,
+          "track": "mov_text",
+          "language": "pt-BR",
+          "sameVideoAudioHashes": true,
+          "wallMs": 49,
+          "sha256": "1a9093670b0aea2e042f571923c7f33aab8fdcf1eef3a5a8029d3ccd9ccb8829"
+        }
+      ]
+    },
+    "suitesIsoladas": {
+      "unit": {
+        "suite": "Unit",
+        "testExitCode": 0,
+        "sentinelsChecked": 4,
+        "isolatedProfileUnchanged": true,
+        "originalProfileUnchanged": true,
+        "testsPassed": 199
+      },
+      "icon": {
+        "suite": "Icon",
+        "testExitCode": 0,
+        "sentinelsChecked": 4,
+        "isolatedProfileUnchanged": true,
+        "originalProfileUnchanged": true,
+        "testsPassed": 1
+      },
+      "publication": {
+        "suite": "Publication",
+        "testExitCode": 0,
+        "sentinelsChecked": 4,
+        "isolatedProfileUnchanged": true,
+        "originalProfileUnchanged": true,
+        "testsPassed": 13
+      },
+      "native": {
+        "suite": "Native",
+        "testExitCode": 0,
+        "sentinelsChecked": 4,
+        "isolatedProfileUnchanged": true,
+        "originalProfileUnchanged": true,
+        "testsPassed": 16
+      }
+    },
+    "buildReleasePE64": {
+      "architecture": "PE x64",
+      "product": "MediaFlow",
+      "productVersion": "0.1.0+1",
+      "size": 135168,
+      "sha256": "6640dd42ad782de2d89a7284ef7fb795d124dda802a9b3fb681b95a399cff349"
+    },
+    "capturasWidgetsSinteticos": 11
+  },
+  "catalogoPublico": [
+    {
+      "origin": "yt-dlp/yt-dlp",
+      "status": 200,
+      "stable": true,
+      "version": "2026.12.12",
+      "assetsWithDigest": 24
+    },
+    {
+      "origin": "GyanD/codexffmpeg",
+      "status": 200,
+      "stable": true,
+      "version": "9.1",
+      "assetsWithDigest": 6
+    },
+    {
+      "origin": "denoland/deno",
+      "status": 200,
+      "stable": true,
+      "version": "v2.9.9",
+      "assetsWithDigest": 56
+    },
+    {
+      "origin": "Magayver89/MediaFlow",
+      "status": 404,
+      "stable": null,
+      "version": null
+    }
+  ],
+  "exclusividadeDeMotoresEntreProcessos": true,
+  "motoresEmPerfilTemporario": {
+    "deno": {
+      "fixtureLocal": true,
+      "digestDivergenteRecusado": true,
+      "ativacaoESondagem": true
+    },
+    "ffmpegEProbe": {
+      "fixtureLocal": true,
+      "digestDivergenteRecusado": true,
+      "ativacaoConjuntaESondagem": true
+    },
+    "ytDlp": {
+      "releaseOficialVerificada": true,
+      "sha256": true,
+      "assinaturaGpg": true,
+      "versaoVerificada": true
+    }
+  },
+  "homologacaoP06DoProprietario": null,
+  "ciP06": null,
+  "artefatoP06": null,
+  "artefatoCapturasP06": null
+}

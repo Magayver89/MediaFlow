@@ -42,3 +42,11 @@ O contrato `MediaExpectation` descreve os critérios de saída para inspeção p
 - `lib/data/sqlite/sqlite_execution_repository.dart` reserva a tarefa, persiste a intenção e confirma artefato, atestação e proprietário do caminho em uma transação. A migração 4 é aditiva.
 
 [Execução sequencial e publicação em NTFS](../decisions/0007-p04-execution-and-publication.md)
+
+## Acesso e atualizações na P06
+
+- `lib/services/infrastructure` aplica a configuração de acesso aos comandos do yt-dlp e verifica os pacotes de motores gerenciados.
+- `lib/data/sqlite` armazena revisão de acesso, identidades de staging, seleção de motores, intenções de atualização e registros técnicos da migração 13.
+- `lib/features/settings` apresenta os controles de acesso, diagnóstico, logs e atualização na coluna existente.
+
+[ADR 0014](../decisions/0014-p06-access-logging-managed-updates.md)

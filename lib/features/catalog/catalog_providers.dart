@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/database_startup.dart';
+import '../../core/technical_services.dart';
 import '../../core/windows_path.dart';
 import '../../data/sqlite/sqlite_catalog_repository.dart';
 import '../../data/sqlite/sqlite_authorized_queue.dart';
@@ -14,7 +15,6 @@ import '../../services/catalog/windows_planning_paths.dart';
 import '../../services/catalog/youtube_metadata_service.dart';
 import '../../services/engines/engine_manager.dart';
 import '../../services/engines/windows_engine_files.dart';
-import '../../services/process/windows_process_runner.dart';
 
 final catalogRepositoryProvider = Provider<CatalogRepository>(
   (ref) => SqliteCatalogRepository(
@@ -41,10 +41,11 @@ final defaultCatalogDestinationProvider = FutureProvider<WindowsPath?>(
       (await ref.watch(infrastructureSettingsProvider).load()).destination,
   retry: (_, _) => null,
 );
-final _runnerProvider = Provider((ref) => WindowsProcessRunner());
 final _engineProvider = Provider(
-  (ref) =>
-      EngineManager(ref.watch(_runnerProvider), const WindowsEngineFiles()),
+  (ref) => EngineManager(
+    ref.watch(desktopProcessRunnerProvider),
+    const WindowsEngineFiles(),
+  ),
 );
 final metadataServiceProvider = Provider<MetadataService>((ref) {
   final settings = ref.watch(infrastructureSettingsProvider);
@@ -52,9 +53,10 @@ final metadataServiceProvider = Provider<MetadataService>((ref) {
   return YoutubeMetadataService(
     settings,
     ref.watch(_engineProvider),
-    ref.watch(_runnerProvider),
+    ref.watch(desktopProcessRunnerProvider),
     blockedUntil: queue.providerBlockedUntil,
     recordProviderLimit: queue.noteProviderLimit,
+    access: ref.watch(youtubeAccessProvider),
   );
 });
 final downloadPlannerProvider = Provider(
@@ -64,7 +66,7 @@ final downloadPlannerProvider = Provider(
     LocalMediaValidation(
       ref.watch(infrastructureSettingsProvider),
       ref.watch(_engineProvider),
-      ref.watch(_runnerProvider),
+      ref.watch(desktopProcessRunnerProvider),
     ),
   ),
 );

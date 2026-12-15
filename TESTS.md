@@ -1,4 +1,14 @@
 # Plano de testes
+
+## P06 — Acesso, diagnóstico e atualizações
+
+- `flutter pub get --enforce-lockfile`, `dart format --output=none --set-exit-if-changed` e `flutter analyze --no-pub` concluídos localmente.
+- Regressão Flutter isolada com 199 testes. A cobertura P06 inclui migração v12 preenchida, rollback da migração, vínculo de revisão do lote, DPAPI, cópia privada, classificação do provedor, sanitização, catálogo, seleção transacional e ZIP.
+- Matriz sintética isolada com 10 conversões e verificações de bitrate, seis cenários Original e três ensaios de legenda. Validação isolada do ICO concluída.
+- 16 testes nativos Windows, 13 ensaios NTFS e Windows Release PE x64 concluídos. Quatro sentinelas preservadas em todas as suítes isoladas aprovadas. Foram geradas 11 capturas sintéticas do widget Configurações.
+- Instalação e recusa por digest divergente exercitadas em perfil isolado com fixtures de Deno e FFmpeg/FFprobe. O ensaio online do yt-dlp verificou SHA-256, assinatura GPG e `--version` no perfil temporário.
+- A migração 13 preservou `integrity_check` sem erros e `foreign_key_check` sem violações na fixture preenchida.
+- As evidências das suítes Windows, revisão visual e gates abertos constam no [relatório P06](docs/evidence/p06-auth-diagnostics-updates/REPORT.md). A homologação manual da P06 está pendente.
 A tabela define os critérios de aceite do produto. Os resultados por fase estão registrados ao final deste documento.
 
 | ID | Cenário e resultado esperado |

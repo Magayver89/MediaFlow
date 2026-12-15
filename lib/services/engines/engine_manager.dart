@@ -52,13 +52,22 @@ final class EngineManager {
   Future<EngineProbe> resolveEngine(
     EngineKind kind,
     InfrastructureSettings settings,
-  ) {
+  ) async {
     final manual = settings.executable(kind);
     final trusted = manual == null ? settings.engineDirectory : null;
     final configured = manual ?? _configured(kind, trusted);
-    return configured == null
-        ? Future.value((state: EngineState.missing, executable: null))
-        : _files.inspect(configured, trustedDirectory: trusted);
+    if (configured == null) {
+      return (state: EngineState.missing, executable: null);
+    }
+    final inspected = await _files.inspect(
+      configured,
+      trustedDirectory: trusted,
+    );
+    if (settings.managed.contains(kind) &&
+        inspected.executable?.identity != configured.identity) {
+      return (state: EngineState.invalid, executable: null);
+    }
+    return inspected;
   }
 
   WindowsPath? _configured(EngineKind kind, WindowsPath? directory) =>

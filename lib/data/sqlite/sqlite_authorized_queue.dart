@@ -80,8 +80,8 @@ final class SqliteAuthorizedQueue implements AuthorizedQueue {
     db.execute(
       '''
       INSERT INTO authorized_batches(authorized_at,keep_original,
-        conversion_preferences,state,download_limit,processing_limit,effective_processing)
-      VALUES (?,?,?,'paused',?,?,?)
+        conversion_preferences,state,download_limit,processing_limit,effective_processing,access_revision)
+      VALUES (?,?,?,'paused',?,?,?,(SELECT revision FROM access_configuration WHERE id=1))
       ''',
       [
         DateTime.now().millisecondsSinceEpoch,

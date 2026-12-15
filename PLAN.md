@@ -74,3 +74,5 @@ Reproduzir o bloqueio entre lotes em banco e destino isolados. Aplicar a verific
 ## P06 — Transição autorizada
 
 P05-R1 APPROVED (17 cenários em 14/12/2026). P06 AUTHORIZED. Sincronizar com GitHub Desktop, ler [referência visual P06](docs/design/p06/README.md) e preservar a coluna e cartões de Configurações. Implementar autenticação mutuamente exclusiva com consentimento e testes explícitos; logs sanitizados; atualização de motores e app com verificação, exclusividade, saúde e rollback. Preservar migrações 1–12 e autorizações antigas. Não iniciar P07.
+
+O bootstrap local da P06 usa a migração 13, a autorização por revisão e o armazenamento dos motores em diretórios separados sob a mesma trava do perfil. A integração de ativação e rollback do aplicativo completo permanece um gate próprio. [ADR 0014](docs/decisions/0014-p06-access-logging-managed-updates.md).

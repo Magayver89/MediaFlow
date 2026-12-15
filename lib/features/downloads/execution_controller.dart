@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 
 import '../../core/database_startup.dart';
+import '../../core/technical_services.dart';
 import '../../data/sqlite/sqlite_execution_repository.dart';
 import '../../data/sqlite/sqlite_authorized_queue.dart';
 import '../../domain/execution/authorized_queue.dart';
@@ -12,7 +13,6 @@ import '../../services/execution/execution_pipeline.dart';
 import '../../services/execution/batch_scheduler.dart';
 import '../../services/execution/encoder_diagnostics.dart';
 import '../../services/process/process_runner.dart';
-import '../../services/process/windows_process_runner.dart';
 import '../catalog/catalog_providers.dart';
 import 'subtitle_providers.dart';
 
@@ -29,7 +29,9 @@ final executionTasksProvider = FutureProvider.autoDispose<List<ExecutionTask>>(
 
 final executionServiceProvider = Provider<ExecutionService>((ref) {
   final settings = ref.watch(infrastructureSettingsProvider);
-  final runner = WindowsProcessRunner();
+  final runner = ref.watch(desktopProcessRunnerProvider);
+  final access = ref.watch(youtubeAccessProvider);
+  final updates = ref.watch(managedUpdateStoreProvider);
   return ExecutionPipeline(
     ref.watch(executionRepositoryProvider),
     settings,
@@ -41,6 +43,11 @@ final executionServiceProvider = Provider<ExecutionService>((ref) {
     loadLimits: settings.loadQueueLimits,
     queue: SqliteAuthorizedQueue(settings.location),
     subtitles: ref.watch(subtitleServiceProvider),
+    access: access,
+    recoverUpdates: () async {
+      await updates.finishInterrupted();
+      await access?.recoverPrivateStaging();
+    },
   );
 });
 

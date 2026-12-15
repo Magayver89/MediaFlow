@@ -28,9 +28,12 @@ enum InfrastructurePath {
 final class InfrastructureSettings {
   InfrastructureSettings([
     Map<InfrastructurePath, WindowsPath> paths = const {},
-  ]) : paths = Map.unmodifiable(paths);
+    Set<EngineKind> managed = const {},
+  ]) : paths = Map.unmodifiable(paths),
+       managed = Set.unmodifiable(managed);
 
   final Map<InfrastructurePath, WindowsPath> paths;
+  final Set<EngineKind> managed;
   WindowsPath? get destination => paths[InfrastructurePath.destination];
   WindowsPath? get engineDirectory => paths[InfrastructurePath.engineDirectory];
   WindowsPath? executable(EngineKind kind) =>

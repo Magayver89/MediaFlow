@@ -11,9 +11,11 @@ final class ProcessRequest {
     required this.executable,
     required List<String> arguments,
     required this.workingDirectory,
+    List<WindowsPath> dependencies = const [],
     this.timeout = const Duration(seconds: 10),
     this.outputLimit = 64 * 1024,
-  }) : arguments = List.unmodifiable(arguments) {
+  }) : arguments = List.unmodifiable(arguments),
+       dependencies = List.unmodifiable(dependencies) {
     if (!executable.value.toLowerCase().endsWith('.exe') ||
         timeout <= Duration.zero ||
         outputLimit < 0 ||
@@ -27,11 +29,15 @@ final class ProcessRequest {
     }
     WindowsPath.parse(executable.value, localOnly: true);
     WindowsPath.parse(workingDirectory.value, localOnly: true);
+    for (final dependency in dependencies) {
+      WindowsPath.parse(dependency.value, localOnly: true);
+    }
   }
 
   final WindowsPath executable;
   final List<String> arguments;
   final WindowsPath workingDirectory;
+  final List<WindowsPath> dependencies;
   final Duration timeout;
   final int outputLimit;
 }

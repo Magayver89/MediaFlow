@@ -364,6 +364,141 @@ final class WindowsPublication {
   }
 }
 
+/// Mantém os ancestrais do diretório de atualização presos ao volume local.
+Future<T> withPinnedUpdateDirectory<T>(
+  WindowsPath path,
+  Future<T> Function(UpdateDirectory) action, {
+  bool create = false,
+}) async {
+  final handles = <int>[];
+  try {
+    final parts = p.windows.split(path.value);
+    var parent = parts.first;
+    if (!_localNtfs(parent)) {
+      throw const ExecutionFailure(ExecutionIssue.storageUnavailable);
+    }
+    handles.add(_pinDirectory(parent));
+    for (var i = 1; i < parts.length; i++) {
+      parent = p.windows.join(parent, parts[i]);
+      if (create &&
+          i == parts.length - 1 &&
+          await FileSystemEntity.type(parent, followLinks: false) ==
+              FileSystemEntityType.notFound) {
+        await Directory(parent).create();
+      }
+      handles.add(_pinDirectory(parent));
+    }
+    return await action(UpdateDirectory._(path, handles.last));
+  } finally {
+    for (final handle in handles.reversed) {
+      _close(handle);
+    }
+  }
+}
+
+final class UpdateDirectory {
+  const UpdateDirectory._(this.path, this._handle);
+  final WindowsPath path;
+  final int _handle;
+
+  String get physicalKey => using((arena) => _physicalKey(_handle, arena));
+
+  WindowsPath file(String name) {
+    if (safeWindowsName(name, explicit: true) != name) {
+      throw const ExecutionFailure(ExecutionIssue.changed);
+    }
+    return WindowsPath.parse(p.windows.join(path.value, name), localOnly: true);
+  }
+
+  Future<T> withFile<T>(
+    String name,
+    Future<T> Function(ArtifactStamp) action,
+  ) async {
+    final value = file(name).value;
+    final handle = _openRegular(value, deletable: false)!;
+    try {
+      return await action(await _stamp(handle, value));
+    } finally {
+      _close(handle);
+    }
+  }
+}
+
+Future<String> writeNewLocalFile(
+  WindowsPath path,
+  Stream<List<int>> content, {
+  Future<void> Function(String)? register,
+}) async {
+  final file = NewLocalFile(path);
+  try {
+    final identity = file.identity;
+    await register?.call(identity);
+    await for (final chunk in content) {
+      file.write(chunk);
+    }
+    file.flush();
+    return identity;
+  } finally {
+    file.close();
+  }
+}
+
+final class NewLocalFile {
+  NewLocalFile(WindowsPath path)
+    : _handle = using(
+        (arena) => _open(
+          path.value.toNativeUtf16(allocator: arena),
+          _genericRead | _genericWrite,
+          0,
+          ffi.nullptr,
+          _createNew,
+          _noFollow,
+          0,
+        ),
+      ) {
+    if (_handle == -1) throw _winFailure(_lastError());
+  }
+
+  final int _handle;
+  String get identity => using((arena) => _physicalKey(_handle, arena));
+
+  void write(List<int> chunk) => using((arena) {
+    if (chunk.isEmpty) return;
+    final buffer = arena<ffi.Uint8>(chunk.length);
+    final done = arena<ffi.Uint32>();
+    buffer.asTypedList(chunk.length).setAll(0, chunk);
+    if (_write(_handle, buffer, chunk.length, done, ffi.nullptr) == 0 ||
+        done.value != chunk.length) {
+      throw _winFailure(_lastError());
+    }
+  });
+
+  void flush() {
+    if (_flush(_handle) == 0) throw _winFailure(_lastError());
+  }
+
+  void close() => _close(_handle);
+}
+
+bool removeRegisteredLocalFile(WindowsPath path, String identity) {
+  final handle = _openRegular(path.value, optional: true);
+  if (handle == null) return true;
+  try {
+    return using((arena) {
+      if (_physicalKey(handle, arena) != identity) return false;
+      final disposition = arena<ffi.Uint8>()..value = 1;
+      final status = _set(handle, arena<ffi.Uint64>(2), disposition, 1, 13);
+      if (status != 0) throw _winFailure(_dosError(status));
+      return true;
+    });
+  } finally {
+    _close(handle);
+  }
+}
+
+bool removeRegisteredEmptyDirectory(WindowsPath path, String identity) =>
+    _removeMatchingEmptyDirectory(path.value, identity);
+
 final class WindowsStage {
   WindowsStage._(this.plan, this.directory, this._locks, this._onCheckpoint);
   final ExecutionPlan plan;

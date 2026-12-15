@@ -398,4 +398,46 @@ CREATE TABLE partial_transfers (
 ) STRICT;
 CREATE INDEX partial_identity ON partial_transfers(youtube_id,output_identity,destination_key,format_id);
 '''),
+  Migration(13, 'access_diagnostics_and_managed_engines', '''
+CREATE TABLE access_configuration (
+  id INTEGER PRIMARY KEY CHECK (id=1),
+  mode TEXT NOT NULL CHECK (mode IN ('anonymous','firefox','cookieFile')),
+  revision INTEGER NOT NULL CHECK (revision>=0),
+  sealed_reference BLOB,
+  CHECK ((mode='anonymous')=(sealed_reference IS NULL)),
+  CHECK (sealed_reference IS NULL OR length(sealed_reference) BETWEEN 1 AND 16384)
+) STRICT;
+INSERT INTO access_configuration VALUES (1,'anonymous',0,NULL);
+CREATE TABLE access_staging (
+  folder TEXT PRIMARY KEY,
+  folder_identity TEXT NOT NULL,
+  file_identity TEXT NOT NULL
+) STRICT;
+ALTER TABLE authorized_batches ADD COLUMN access_revision INTEGER NOT NULL DEFAULT 0
+  CHECK (access_revision>=0);
+CREATE TABLE technical_log (
+  id INTEGER PRIMARY KEY,
+  recorded_at INTEGER NOT NULL,
+  level INTEGER NOT NULL CHECK (level BETWEEN 0 AND 2),
+  component INTEGER NOT NULL CHECK (component BETWEEN 0 AND 6),
+  operation INTEGER NOT NULL CHECK (operation BETWEEN 0 AND 9),
+  outcome INTEGER NOT NULL CHECK (outcome BETWEEN 0 AND 15),
+  duration_ms INTEGER CHECK (duration_ms>=0),
+  exit_code INTEGER
+) STRICT;
+CREATE INDEX technical_log_date ON technical_log(recorded_at);
+CREATE TABLE managed_components (
+  component TEXT PRIMARY KEY CHECK (component IN ('ytDlp','ffmpeg','deno')),
+  active TEXT NOT NULL,
+  previous TEXT
+) STRICT;
+CREATE TABLE update_history (
+  id INTEGER PRIMARY KEY,
+  component TEXT NOT NULL CHECK (component IN ('ytDlp','ffmpeg','deno','mediaFlow')),
+  version TEXT NOT NULL CHECK (length(version) BETWEEN 1 AND 64),
+  state TEXT NOT NULL CHECK (state IN ('staged','activated','reverted','interrupted')),
+  proof TEXT NOT NULL,
+  recorded_at INTEGER NOT NULL
+) STRICT;
+'''),
 ];

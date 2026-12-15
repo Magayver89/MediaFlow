@@ -94,7 +94,7 @@ void main() {
 
     final migrated = MediaDatabase.open(file);
     addTearDown(migrated.close);
-    expect(migrated.versions.schemaVersion, 12);
+    expect(migrated.versions.schemaVersion, 13);
     final active = migrated.connection
         .select('SELECT * FROM authorized_batch_jobs')
         .single;
@@ -368,7 +368,7 @@ void main() {
     final configuration = SqliteInfrastructureSettings(file.path);
     final status = await configuration.initialize();
     expect(status.problem, isNull);
-    expect(status.schemaVersion, 12);
+    expect(status.schemaVersion, 13);
     await configuration.setPath(InfrastructurePath.destination, _destination);
     final restored = await SqliteInfrastructureSettings(file.path).load();
     expect(restored.destination?.value, _destination.value);

@@ -8,22 +8,30 @@
 #include "utils.h"
 
 namespace {
-void PickPath(HWND owner, bool folder,
+enum class Picker { Directory, Executable, TextFile, SaveText };
+
+void PickPath(HWND owner, Picker picker,
               flutter::MethodResult<flutter::EncodableValue>& result) {
-  Microsoft::WRL::ComPtr<IFileOpenDialog> dialog;
-  HRESULT status = CoCreateInstance(CLSID_FileOpenDialog, nullptr,
+  const bool folder = picker == Picker::Directory;
+  const bool save = picker == Picker::SaveText;
+  Microsoft::WRL::ComPtr<IFileDialog> dialog;
+  HRESULT status = CoCreateInstance(save ? CLSID_FileSaveDialog : CLSID_FileOpenDialog, nullptr,
                                     CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&dialog));
   if (SUCCEEDED(status)) {
     FILEOPENDIALOGOPTIONS options;
     status = dialog->GetOptions(&options);
     if (SUCCEEDED(status)) {
       status = dialog->SetOptions(options | FOS_FORCEFILESYSTEM | FOS_PATHMUSTEXIST |
-                                  (folder ? FOS_PICKFOLDERS : FOS_FILEMUSTEXIST));
+                                  (folder ? FOS_PICKFOLDERS :
+                                   save ? 0 : FOS_FILEMUSTEXIST));
     }
     if (SUCCEEDED(status) && !folder) {
-      const COMDLG_FILTERSPEC filters[] = {{L"Executáveis Windows", L"*.exe"}};
+      const COMDLG_FILTERSPEC filters[] = {
+        picker == Picker::Executable ? COMDLG_FILTERSPEC{L"Executáveis Windows", L"*.exe"} :
+                                      COMDLG_FILTERSPEC{L"Arquivos de texto", L"*.txt"}};
       status = dialog->SetFileTypes(1, filters);
     }
+    if (SUCCEEDED(status) && save) status = dialog->SetDefaultExtension(L"txt");
     if (SUCCEEDED(status)) status = dialog->Show(owner);
   }
   if (status == HRESULT_FROM_WIN32(ERROR_CANCELLED)) {
@@ -68,8 +76,19 @@ bool FlutterWindow::OnCreate() {
       flutter_controller_->engine()->messenger(), "mediaflow/windows_paths",
       &flutter::StandardMethodCodec::GetInstance());
   path_picker_->SetMethodCallHandler([this](const auto& call, auto result) {
-    if (call.method_name() == "pickDirectory" || call.method_name() == "pickExecutable") {
-      PickPath(GetHandle(), call.method_name() == "pickDirectory", *result);
+    if (call.method_name() == "pickDirectory") {
+      PickPath(GetHandle(), Picker::Directory, *result);
+    } else if (call.method_name() == "pickExecutable") {
+      PickPath(GetHandle(), Picker::Executable, *result);
+    } else if (call.method_name() == "pickAccessFile") {
+      PickPath(GetHandle(), Picker::TextFile, *result);
+    } else if (call.method_name() == "saveDiagnosticText") {
+      PickPath(GetHandle(), Picker::SaveText, *result);
+    } else if (call.method_name() == "buildInformation") {
+      result->Success(flutter::EncodableValue(flutter::EncodableMap{
+          {flutter::EncodableValue("version"), flutter::EncodableValue(FLUTTER_VERSION)},
+          {flutter::EncodableValue("architecture"), flutter::EncodableValue("x64")},
+      }));
     } else {
       result->NotImplemented();
     }

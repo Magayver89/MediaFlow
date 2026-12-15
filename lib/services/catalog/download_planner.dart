@@ -442,6 +442,7 @@ final class DownloadPlanner {
     List<ReviewedGroup> reviewed, {
     required List<int> existing,
     required bool keepOriginal,
+    int? accessRevision,
   }) async {
     final repository = _repository as BatchCatalogRepository;
     final groups = await _reviewAgain(reviewed);
@@ -450,6 +451,7 @@ final class DownloadPlanner {
         groups,
         existing: existing,
         keepOriginal: keepOriginal,
+        accessRevision: accessRevision,
       );
     }
     return (

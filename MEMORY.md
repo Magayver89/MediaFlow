@@ -135,3 +135,10 @@
 ## 14/12/2026 — Aceite P05-R1 e autorização P06
 - Proprietário confirmou os 17 cenários e aprovou formalmente a P05-R1. P06 autorizada, incluindo referências visuais. [Aceite](docs/evidence/p05-r1-review/OWNER-ACCEPTANCE.md). Base `09cce1d`, Release `035e807`.
 - P06 concentra autenticação opcional, diagnóstico/logs e atualização verificável de motores/app. Preservar P05-R1, inclusive bloqueio global de publicação incerta. Referência proposta em [docs/design/p06](docs/design/p06/README.md); validação interativa pendente. Fetch origin pelo GitHub Desktop antes de implementar. P07 bloqueada.
+
+## 14/12/2026 — Implementação e revisão P06
+
+- `main` foi sincronizada pelo GitHub Desktop no SHA `b1fe517c3f3c46116bb97ffe1664c83b695982b9`. O protótipo foi conferido por HTTP estático em loopback, com arquivos públicos de design e marca.
+- As revisões independentes identificaram a corrida na autorização da fonte, o prazo misto de HTTP 429, a limpeza de cópia privada e a necessidade de atestar dependências de processos. As mudanças correspondentes e as ressalvas estão nas evidências da execução.
+- O Firefox usa o mecanismo autorizado do yt-dlp e a cópia do arquivo Netscape tem registro de identidade NTFS anterior à escrita. O conjunto FFmpeg/FFprobe usa uma única seleção transacional e o verificador do yt-dlp exige a assinatura oficial do manifesto.
+- **P06 BLOCKED.** Permanecem gates de entrega, inclusive a ativação do aplicativo completo, saúde, rollback e compatibilidade de esquema. [ADR 0014](docs/decisions/0014-p06-access-logging-managed-updates.md) · [Evidências](docs/evidence/p06-auth-diagnostics-updates/REPORT.md).

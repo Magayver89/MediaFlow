@@ -4,18 +4,27 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/sqlite/media_database.dart';
 import '../../core/database_startup.dart';
+import '../../core/technical_services.dart';
 import '../../domain/infrastructure/infrastructure_settings.dart';
 import '../../services/engines/engine_manager.dart';
 import '../../services/engines/windows_engine_files.dart';
 import '../../services/infrastructure/infrastructure_diagnostics.dart';
 import '../../services/infrastructure/windows_storage_probe.dart';
 import '../../services/process/process_runner.dart';
-import '../../services/process/windows_process_runner.dart';
+import '../../data/sqlite/sqlite_authorized_queue.dart';
+import '../../domain/execution/execution.dart';
+import '../../domain/infrastructure/technical_log.dart';
+import '../../services/infrastructure/official_releases.dart';
+import '../downloads/execution_controller.dart';
+import 'updates_panel.dart';
 
 final infrastructureDiagnosticsProvider = Provider<InfrastructureDiagnostics>(
   (ref) => LocalInfrastructureDiagnostics(
     ref.watch(infrastructureSettingsProvider),
-    EngineManager(WindowsProcessRunner(), const WindowsEngineFiles()),
+    EngineManager(
+      ref.watch(desktopProcessRunnerProvider),
+      const WindowsEngineFiles(),
+    ),
     const WindowsStorageProbe(),
   ),
 );
@@ -31,6 +40,7 @@ class DiagnosticsPanel extends ConsumerStatefulWidget {
 
 class _DiagnosticsPanelState extends ConsumerState<DiagnosticsPanel> {
   InfrastructureReport? _report;
+  List<String> _summary = [];
   String? _error;
   ProcessCancellation? _running;
 
@@ -53,7 +63,30 @@ class _DiagnosticsPanelState extends ConsumerState<DiagnosticsPanel> {
       final service = ref.read(infrastructureDiagnosticsProvider);
       if (configure != null && !await configure(service)) return;
       final result = await service.inspect(cancellation: cancellation);
-      if (mounted) setState(() => _report = result);
+      if (!mounted) return;
+      setState(() => _report = result);
+      if (service is LocalInfrastructureDiagnostics &&
+          result.database.problem == null) {
+        final summary = await _inspectProfile();
+        if (mounted) setState(() => _summary = summary);
+      }
+      if (mounted && service is LocalInfrastructureDiagnostics) {
+        try {
+          await ref.read(technicalLogProvider).append([
+            (
+              recordedAt: DateTime.now(),
+              level: result.ready ? LogLevel.info : LogLevel.warn,
+              component: LogComponent.application,
+              operation: LogOperation.diagnostics,
+              outcome: result.ready ? LogOutcome.succeeded : LogOutcome.failed,
+              durationMs: null,
+              exitCode: null,
+            ),
+          ]);
+        } catch (_) {
+          // O relatório local fica disponível mesmo se o log não puder ser gravado.
+        }
+      }
     } on FormatException {
       if (mounted) {
         setState(
@@ -68,6 +101,58 @@ class _DiagnosticsPanelState extends ConsumerState<DiagnosticsPanel> {
     } finally {
       if (mounted) setState(() => _running = null);
     }
+  }
+
+  Future<List<String>> _inspectProfile() async {
+    final settings = ref.read(infrastructureSettingsProvider);
+    final queue = SqliteAuthorizedQueue(settings.location);
+    final controller = ref.read(executionControllerProvider);
+    final access = ref.read(youtubeAccessProvider);
+    final updates = ref.read(managedUpdateStoreProvider);
+    final installed = ref.read(buildInformationProvider.future);
+    final limits = await settings.loadQueueLimits();
+    final encoder = await settings.loadConversion();
+    final batch = await queue.overview(id: controller.batchId);
+    final deadline = await queue.providerBlockedUntil();
+    final configured = await access?.repository.load();
+    final activeEncoder = controller.progressByJob.values
+        .map((progress) => progress.conversion?.encoder)
+        .nonNulls
+        .toSet();
+    final managed = <String>[];
+    for (final component in UpdateComponent.values.where(
+      (component) => component.engines.isNotEmpty,
+    )) {
+      if ((await updates.selection(component)).active != null) {
+        managed.add(component.label);
+      }
+    }
+    var uncertainty = 'Nenhuma publicação pendente de reconciliação.';
+    try {
+      await queue.assertPublicationsSettled();
+    } on ExecutionFailure catch (error) {
+      if (error.issue != ExecutionIssue.uncertain) rethrow;
+      uncertainty = error.issue.label;
+    }
+    final buildInfo = await installed.catchError((Object _) => null);
+    return [
+      if (buildInfo?['version'] case final version?)
+        'MediaFlow $version · Windows ${buildInfo?['architecture'] ?? ''}',
+      controller.active
+          ? 'Fila em execução.'
+          : 'Fila sem execução ativa nesta janela.',
+      '${limits.downloads} downloads e ${limits.processing} conversões configurados.',
+      if (batch != null)
+        'Lote ${batch.id} · ${batch.effective.downloads} downloads e ${batch.effective.processing} conversões efetivos.',
+      'Encoder configurado · ${encoder.encoder.label}',
+      if (activeEncoder.isNotEmpty)
+        'Encoders em uso · ${activeEncoder.join(', ')}',
+      if (configured != null) 'Acesso · ${configured.mode.label}',
+      if (deadline != null)
+        'Provedor suspenso até ${deadline.toLocal().toIso8601String()}.',
+      uncertainty,
+      if (managed.isNotEmpty) 'Motores gerenciados · ${managed.join(', ')}',
+    ];
   }
 
   Future<void> _pick(InfrastructurePath key, {bool clear = false}) => _execute(
@@ -175,6 +260,10 @@ class _DiagnosticsPanelState extends ConsumerState<DiagnosticsPanel> {
                     Text(
                       'SQLite ${status.sqliteVersion} · Migração ${status.schemaVersion}',
                     ),
+                ],
+                if (_summary.isNotEmpty) ...[
+                  const Divider(),
+                  for (final line in _summary) Text(line),
                 ],
                 const Divider(),
                 _pathRow(

@@ -14,9 +14,11 @@ import '../../domain/execution/execution.dart';
 import '../../domain/execution/partial_transfer.dart';
 import '../../domain/execution/conversion_preferences.dart';
 import '../../domain/infrastructure/infrastructure_settings.dart';
+import '../../domain/infrastructure/access_configuration.dart';
 import '../catalog/local_media_validation.dart';
 import '../catalog/youtube_metadata_service.dart';
 import '../engines/engine_manager.dart';
+import '../infrastructure/youtube_access.dart';
 import '../process/process_runner.dart';
 import 'source_selection.dart';
 import 'encoder_selection.dart';
@@ -79,8 +81,38 @@ final class ExecutionEngines {
 }
 
 final class YtDlpTransfer {
-  const YtDlpTransfer(this._runner);
+  const YtDlpTransfer(this._runner, {this.session});
   final ProcessRunner _runner;
+  final AccessSession? session;
+
+  Future<ProcessReport> _run(
+    ProcessRequest request, {
+    required ProcessCancellation cancellation,
+    void Function(OutputChunk)? onOutput,
+  }) async {
+    try {
+      final access = session;
+      return access == null
+          ? await _runner.run(
+              request,
+              cancellation: cancellation,
+              onOutput: onOutput,
+            )
+          : await access.run(
+              _runner,
+              request,
+              cancellation: cancellation,
+              onOutput: onOutput,
+            );
+    } on AccessFailure catch (error) {
+      throw ExecutionFailure(
+        error.problem == AccessProblem.changed
+            ? ExecutionIssue.accessSourceChanged
+            : ExecutionIssue.authentication,
+        error.problem.label,
+      );
+    }
+  }
 
   List<String> _base(WindowsPath? deno) => [
     '--ignore-config',
@@ -119,9 +151,10 @@ final class YtDlpTransfer {
     var oversized = false;
     final ProcessReport report;
     try {
-      report = await _runner.run(
+      report = await _run(
         ProcessRequest(
           executable: engines.ytDlp!,
+          dependencies: [?engines.deno],
           workingDirectory: _parent(engines.ytDlp!),
           arguments: [
             ..._base(engines.deno),
@@ -163,7 +196,9 @@ final class YtDlpTransfer {
       );
       return (
         formats: formats,
-        direct: directRepresentations(value['formats']),
+        direct: session?.authenticated == true
+            ? const <String, RemoteRepresentation>{}
+            : directRepresentations(value['formats']),
         native: value['is_live'] == true
             ? NativeCatalog(const [], hasAudio: true)
             : NativeCatalog.fromYoutube(value['formats']),
@@ -177,7 +212,9 @@ final class YtDlpTransfer {
           year: date != null && RegExp(r'^\d{4}(?:\d{4})?$').hasMatch(date)
               ? date.substring(0, 4)
               : null,
-          cover: _thumbnail(value['thumbnail']),
+          cover: session?.authenticated == true
+              ? null
+              : _thumbnail(value['thumbnail']),
         ),
       );
     } on FormatException {
@@ -216,9 +253,10 @@ final class YtDlpTransfer {
         elapsedSeconds: null,
       ));
     });
-    final report = await _runner.run(
+    final report = await _run(
       ProcessRequest(
         executable: engines.ytDlp!,
+        dependencies: [?engines.deno],
         workingDirectory: _parent(output),
         arguments: [
           ..._base(engines.deno),
@@ -268,10 +306,11 @@ final class YtDlpTransfer {
     final target = YoutubeLink.parse(
       'https://www.youtube.com/watch?v=$videoId',
     );
-    final report = await _runner.run(
+    final report = await _run(
       ProcessRequest(
         executable: executable,
         workingDirectory: directory,
+        dependencies: [?deno],
         arguments: [
           ..._base(deno),
           '--skip-download',
@@ -922,7 +961,11 @@ void _requireSuccess(
     );
     final issue = switch (problem) {
       QueryProblem.robot => ExecutionIssue.robot,
+      QueryProblem.captcha => ExecutionIssue.captcha,
       QueryProblem.authentication => ExecutionIssue.authentication,
+      QueryProblem.accessSourceChanged => ExecutionIssue.accessSourceChanged,
+      QueryProblem.sessionExpired => ExecutionIssue.sessionExpired,
+      QueryProblem.accessDenied => ExecutionIssue.accessDenied,
       QueryProblem.rateLimit => ExecutionIssue.rateLimit,
       QueryProblem.providerLimit => ExecutionIssue.providerLimit,
       QueryProblem.transient => ExecutionIssue.transient,

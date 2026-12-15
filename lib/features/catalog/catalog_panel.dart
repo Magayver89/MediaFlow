@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 
 import '../../data/sqlite/sqlite_workspace_repository.dart';
+import '../../domain/infrastructure/access_configuration.dart';
 import '../../domain/catalog/metadata.dart';
 import '../../domain/catalog/planning.dart';
 import '../../domain/catalog/workspace.dart';
@@ -139,7 +140,27 @@ class _CatalogPanelState extends ConsumerState<CatalogPanel> {
     final catalog = ref.read(catalogRepositoryProvider);
     final workspace = ref.read(workspaceRepositoryProvider);
     try {
-      final metadata = await service.query(link, kind, cancellation);
+      final controller = ref.read(executionControllerProvider.notifier);
+      final session = service is YoutubeMetadataService
+          ? await service.access?.session()
+          : null;
+      final metadata = service is YoutubeMetadataService && session != null
+          ? session.authenticated
+                ? await controller.prepareDispatch(
+                    () => service.queryWithAccess(
+                      link,
+                      kind,
+                      cancellation,
+                      session: session,
+                    ),
+                  )
+                : await service.queryWithAccess(
+                    link,
+                    kind,
+                    cancellation,
+                    session: session,
+                  )
+          : await service.query(link, kind, cancellation);
       if (cancellation.isCancelled || !mounted) {
         throw const QueryFailure(QueryProblem.cancelled);
       }
@@ -188,6 +209,10 @@ class _CatalogPanelState extends ConsumerState<CatalogPanel> {
           // A mensagem da consulta permanece visível.
         }
       }
+    } on ExecutionFailure catch (error) {
+      if (mounted) _message = error.issue.label;
+    } on AccessFailure catch (error) {
+      if (mounted) _message = error.problem.label;
     } catch (_) {
       if (mounted) {
         _message =
@@ -374,6 +399,12 @@ class _CatalogPanelState extends ConsumerState<CatalogPanel> {
     });
     try {
       final formatFailures = <QueryProblem>[];
+      final metadataService = ref.read(metadataServiceProvider);
+      final session =
+          verifyAll || onlyNew || metadataService is! YoutubeMetadataService
+          ? null
+          : await metadataService.access?.session();
+      if (!mounted) return;
       final workspaceStore = ref.read(workspaceRepositoryProvider);
       if (workspaceStore is SqliteWorkspaceRepository) {
         final ids = {
@@ -424,13 +455,19 @@ class _CatalogPanelState extends ConsumerState<CatalogPanel> {
                   'Consultando formatos: ${index + 1} de ${incomplete.length} vídeos',
             );
             try {
-              final result = await execution.prepareDispatch(
-                () => service.query(
-                  YoutubeLink.parse('https://www.youtube.com/watch?v=$id'),
-                  QueryKind.video,
-                  cancellation,
-                ),
-              );
+              final result = await execution.prepareDispatch(() {
+                final target = YoutubeLink.parse(
+                  'https://www.youtube.com/watch?v=$id',
+                );
+                return service is YoutubeMetadataService
+                    ? service.queryWithAccess(
+                        target,
+                        QueryKind.video,
+                        cancellation,
+                        session: session,
+                      )
+                    : service.query(target, QueryKind.video, cancellation);
+              });
               if (cancellation.isCancelled || !mounted) return;
               final resultStored = await catalog.saveMetadata(result);
               await workspace.updateVideo(resultStored.items.single.video);
@@ -580,6 +617,7 @@ class _CatalogPanelState extends ConsumerState<CatalogPanel> {
         groups,
         existing: ids.toList(),
         keepOriginal: snapshot.settings.keepOriginal,
+        accessRevision: session?.revision,
       );
       if (groups.isNotEmpty) {
         final registered = confirmed.registration;
@@ -639,6 +677,8 @@ class _CatalogPanelState extends ConsumerState<CatalogPanel> {
       await _refresh();
     } on ExecutionFailure catch (error) {
       if (mounted) _message = error.issue.label;
+    } on AccessFailure catch (error) {
+      if (mounted) _message = error.problem.label;
     } on QueryFailure catch (error) {
       if (mounted) _message = _failure(error.problem);
     } on FormatException catch (error) {
@@ -2114,6 +2154,12 @@ String _failure(QueryProblem problem) => switch (problem) {
   QueryProblem.authentication =>
     'O YouTube exige autenticação para esta consulta.',
   QueryProblem.robot => 'O YouTube exige verificação humana.',
+  QueryProblem.captcha => 'O YouTube exige CAPTCHA.',
+  QueryProblem.accessSourceChanged =>
+    'A fonte autorizada mudou. Confira Acesso ao YouTube em Configurações.',
+  QueryProblem.sessionExpired =>
+    'A sessão expirou. Revise a fonte autorizada e teste o acesso.',
+  QueryProblem.accessDenied => 'O YouTube recusou o acesso ao conteúdo.',
   QueryProblem.invalidJson => 'O motor retornou metadados em formato inválido.',
   QueryProblem.incomplete => 'O motor retornou metadados incompletos.',
   QueryProblem.limit =>

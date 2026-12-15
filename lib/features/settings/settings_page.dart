@@ -6,6 +6,9 @@ import '../catalog/catalog_providers.dart';
 import 'appearance_controller.dart';
 import 'diagnostics_panel.dart';
 import 'conversion_panel.dart';
+import 'access_panel.dart';
+import 'technical_logs_panel.dart';
+import 'updates_panel.dart';
 
 class SettingsPage extends ConsumerWidget {
   const SettingsPage({super.key});
@@ -101,6 +104,12 @@ class SettingsPage extends ConsumerWidget {
             const _StagingCleanup(),
             const SizedBox(height: 28),
             const ConversionPanel(),
+            const SizedBox(height: 28),
+            const AccessPanel(),
+            const SizedBox(height: 28),
+            const TechnicalLogsPanel(),
+            const SizedBox(height: 28),
+            const UpdatesPanel(),
           ],
         ),
       ),

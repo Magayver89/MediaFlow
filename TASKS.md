@@ -104,10 +104,12 @@ A homologação da P04-R2 identificou quatro correções e ficou pendente. [Rela
 
 **P05-R1 APPROVED. P06 AUTHORIZED.**
 
-- [x] P06-T00 Publicar proposta visual [P06](docs/design/p06/README.md). Conferência interativa e implementação pendentes.
+- [x] P06-T00 Publicar a proposta visual, sincronizar `main` no GitHub Desktop e conferir interativamente o [protótipo P06](docs/design/p06/README.md).
 - [ ] P06-T01 Modos de autenticação exclusivos e teste explícito; nenhum segredo em logs/DB.
 - [ ] P06-T02 Ampliar o diagnóstico de acesso e fornecer logs exportáveis. A classificação operacional, as pausas globais e as tentativas transitórias da fila constam na P05.
 - [ ] P06-T03 Atualizador de motores e app com integridade, teste e rollback.
+
+**P06 BLOCKED.** Implementação local e gates discriminados no [relatório P06](docs/evidence/p06-auth-diagnostics-updates/REPORT.md). A P07 aguarda o aceite formal.
 - [ ] P07-T01 Clipboard opt-in e múltiplos links; bandeja, notificações.
 - [ ] P07-T02 Polimento visual, teclado, contraste e resolução de telas.
   - Avaliar controles fixos durante a rolagem, qualidade por cartão, duração acumulada da seleção e aproveitamento da largura disponível.

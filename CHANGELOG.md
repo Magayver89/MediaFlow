@@ -1,5 +1,11 @@
 # Changelog
 
+## P06 em desenvolvimento — 14/12/2026
+
+- Acrescenta acesso opcional por perfil Firefox autorizado ou arquivo Netscape local, teste explícito de metadados e revisão persistente da fonte de acesso para os lotes.
+- Acrescenta logs técnicos sanitizados, retenção e exportação local, além de diagnóstico de fila, configuração de encoder e bloqueios do provedor.
+- Introduz migração 13 e protocolo de catálogo e preparação de motores gerenciados. A ativação do aplicativo completo permanece em aberto. [Evidências](docs/evidence/p06-auth-diagnostics-updates/REPORT.md).
+
 ## P05-R1 — 14/12/2026
 
 - Publicações incertas de mídia ou legenda suspendem novos despachos em todo o perfil. A recuperação usa a trava existente e conserva arquivos, origens, reservas e histórico quando faltam provas.

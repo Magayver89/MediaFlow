@@ -5,6 +5,8 @@ import '../../core/windows_path.dart';
 import '../../domain/infrastructure/infrastructure_settings.dart';
 import '../../domain/execution/conversion_preferences.dart';
 import '../../domain/execution/queue_limits.dart';
+import '../../services/infrastructure/managed_bundle.dart';
+import '../../services/infrastructure/official_releases.dart';
 import 'media_database.dart';
 
 typedef DatabaseStatus = ({
@@ -71,7 +73,29 @@ final class SqliteInfrastructureSettings
   }
 
   @override
-  Future<InfrastructureSettings> load() => _withDatabase((db) {
+  Future<InfrastructureSettings> load() async {
+    final snapshot = await _withDatabase(
+      (db) => db.transaction(() {
+        final manual = _manualSettings(db);
+        final selected = db.connection.select(
+          'SELECT component,active FROM managed_components',
+        );
+        return (
+          manual,
+          {
+            for (final row in selected)
+              UpdateComponent.values.byName(row['component'] as String):
+                  row['active'] as String,
+          },
+        );
+      }),
+    );
+    return verifyManagedSettings(location, snapshot.$1, snapshot.$2);
+  }
+
+  Future<InfrastructureSettings> loadManual() => _withDatabase(_manualSettings);
+
+  static InfrastructureSettings _manualSettings(MediaDatabase db) {
     final rows = db.connection.select('SELECT key, value FROM settings');
     return InfrastructureSettings({
       for (final row in rows)
@@ -81,7 +105,7 @@ final class SqliteInfrastructureSettings
           row['value'] as String,
         ),
     });
-  });
+  }
 
   Future<ConversionPreferences> loadConversion() => _withDatabase(
     (db) => ConversionPreferences.decode(

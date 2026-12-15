@@ -15,6 +15,7 @@ import 'package:mediaflow/features/settings/settings_page.dart';
 import 'p02_native.dart';
 import 'p03_native.dart';
 import 'p04_native.dart';
+import 'p06_native.dart';
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
@@ -89,4 +90,5 @@ void main() {
   registerP02NativeTests();
   registerP03NativeTests();
   registerP04NativeTests();
+  registerP06NativeTests();
 }

@@ -85,6 +85,14 @@ enum ExecutionIssue {
   ),
   transient('Falha temporária na resposta do serviço.'),
   authentication('O serviço exige autenticação.'),
+  accessSourceChanged(
+    'A fonte de acesso mudou. Teste o acesso e autorize a fonte atual para este lote.',
+  ),
+  sessionExpired(
+    'A sessão expirou. Revise a fonte autorizada e teste o acesso.',
+  ),
+  accessDenied('O provedor recusou o acesso.'),
+  captcha('O provedor exige CAPTCHA.'),
   robot('O serviço exige verificação humana.'),
   noFormat(
     'Não existe formato de origem compatível com a qualidade solicitada.',
@@ -127,6 +135,10 @@ enum ExecutionIssue {
   bool get stopsBatch => switch (this) {
     providerLimit ||
     authentication ||
+    accessSourceChanged ||
+    sessionExpired ||
+    accessDenied ||
+    captcha ||
     robot ||
     network ||
     missingEngine ||
@@ -151,6 +163,10 @@ enum ExecutionIssue {
     permission ||
     unsupportedBitrate ||
     authentication ||
+    accessSourceChanged ||
+    sessionExpired ||
+    accessDenied ||
+    captcha ||
     robot ||
     rateLimit => true,
     _ => false,

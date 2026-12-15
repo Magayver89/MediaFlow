@@ -16,9 +16,11 @@ import '../../domain/execution/conversion_preferences.dart';
 import '../../domain/execution/queue_limits.dart';
 import '../../domain/execution/partial_transfer.dart';
 import '../../domain/infrastructure/infrastructure_settings.dart';
+import '../../domain/infrastructure/access_configuration.dart';
 import '../../domain/persistence/job_repository.dart';
 import '../catalog/local_media_validation.dart';
 import '../engines/engine_manager.dart';
+import '../infrastructure/youtube_access.dart';
 import '../process/process_runner.dart';
 import 'batch_scheduler.dart';
 import 'media_publication_recovery.dart';
@@ -94,6 +96,8 @@ final class ExecutionPipeline implements ControlledExecutionService {
     this.loadLimits,
     this.queue,
     this.subtitles,
+    this.access,
+    this.recoverUpdates,
     this.partialTransfer = const HttpVerifiedPartialTransfer(),
   });
   final ExecutionRepository _jobs;
@@ -107,6 +111,8 @@ final class ExecutionPipeline implements ControlledExecutionService {
   final Future<QueueLimits> Function()? loadLimits;
   final AuthorizedQueue? queue;
   final SubtitleService? subtitles;
+  final YoutubeAccess? access;
+  final Future<void> Function()? recoverUpdates;
   final VerifiedPartialTransfer partialTransfer;
 
   @override
@@ -126,6 +132,7 @@ final class ExecutionPipeline implements ControlledExecutionService {
     RandomAccessFile? lock;
     try {
       lock = await _acquire();
+      await recoverUpdates?.call();
       await _recoverHeld();
       return true;
     } on ExecutionFailure catch (error) {
@@ -307,6 +314,19 @@ final class ExecutionPipeline implements ControlledExecutionService {
         }
       }
       final batch = authorized;
+      final AccessSession? session;
+      try {
+        session = retryAttempt == null
+            ? await access?.session(batch: batch?.id)
+            : null;
+      } on AccessFailure catch (error) {
+        throw ExecutionFailure(
+          error.problem == AccessProblem.changed
+              ? ExecutionIssue.accessSourceChanged
+              : ExecutionIssue.authentication,
+          error.problem.label,
+        );
+      }
       if (batch != null) {
         await _database(() => store!.begin(batch.id));
         jobs = batch.pending
@@ -361,6 +381,7 @@ final class ExecutionPipeline implements ControlledExecutionService {
                   diagnostics,
                   retryAttempt: recovery,
                   batchConversion: batchConversion,
+                  session: session,
                   worker: worker,
                   beforeProviderRequest: checkProvider,
                   onProviderLimit: batch == null
@@ -477,6 +498,7 @@ final class ExecutionPipeline implements ControlledExecutionService {
             diagnostics,
             retryAttempt: retryAttempt,
             batchConversion: batchConversion,
+            session: session,
           );
         } on ExecutionFailure catch (error) {
           if (error.issue.stopsBatch) rethrow;
@@ -527,6 +549,7 @@ final class ExecutionPipeline implements ControlledExecutionService {
     BatchWorker? worker,
     Future<void> Function(DateTime)? onProviderLimit,
     Future<void> Function()? beforeProviderRequest,
+    AccessSession? session,
   }) async {
     final claimed = await _database(
       () => _jobs.claim(
@@ -653,11 +676,18 @@ final class ExecutionPipeline implements ControlledExecutionService {
 
     Future<void> loadCaption(WindowsStage stage) async {
       if (!captions) return;
+      if (retryAttempt != null && session == null && access != null) {
+        warnings.add(
+          'Use a operação exclusiva de legenda para autorizar uma nova consulta durante o reprocessamento.',
+        );
+        return;
+      }
       try {
         await beforeProviderRequest?.call();
         captionMetadata = await captionService.availableWhileHeld(
           plan.videoId,
           signal,
+          session: session,
         );
         await beforeProviderRequest?.call();
         caption = await captionService.downloadInto(
@@ -665,6 +695,7 @@ final class ExecutionPipeline implements ControlledExecutionService {
           captionMetadata!,
           output!,
           signal,
+          session: session,
         );
         if (caption case final prepared?) {
           if (!keepOriginal) owned[prepared.file] = prepared.stamp;
@@ -681,6 +712,10 @@ final class ExecutionPipeline implements ControlledExecutionService {
         }
         if ({
           ExecutionIssue.authentication,
+          ExecutionIssue.accessSourceChanged,
+          ExecutionIssue.sessionExpired,
+          ExecutionIssue.accessDenied,
+          ExecutionIssue.captcha,
           ExecutionIssue.robot,
           ExecutionIssue.providerLimit,
           ExecutionIssue.network,
@@ -797,7 +832,7 @@ final class ExecutionPipeline implements ControlledExecutionService {
         ArtifactStamp? primaryCopy;
         ArtifactStamp? companionCopy;
         if (preserved == null) {
-          final yt = YtDlpTransfer(_runner);
+          final yt = YtDlpTransfer(_runner, session: session);
           await beforeProviderRequest?.call();
           final catalog = await yt.query(engines, plan, signal);
           if (native == null) {

@@ -61,5 +61,6 @@ abstract interface class AuthorizedCatalogRepository
     List<ReviewedGroup> groups, {
     required List<int> existing,
     required bool keepOriginal,
+    int? accessRevision,
   });
 }

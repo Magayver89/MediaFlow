@@ -12,6 +12,7 @@ import '../../domain/catalog/subtitle_selection.dart';
 import '../../domain/catalog/youtube_link.dart';
 import '../../domain/execution/execution.dart';
 import '../../domain/infrastructure/infrastructure_settings.dart';
+import '../../domain/infrastructure/access_configuration.dart';
 import '../../domain/persistence/job_repository.dart';
 import '../../domain/persistence/download_library.dart';
 import '../catalog/artifact_observation.dart';
@@ -19,6 +20,7 @@ import '../catalog/local_media_validation.dart';
 import '../catalog/windows_planning_paths.dart';
 import '../catalog/youtube_metadata_service.dart';
 import '../engines/engine_manager.dart';
+import '../infrastructure/youtube_access.dart';
 import '../process/process_runner.dart';
 import 'external_media.dart';
 import 'media_publication_recovery.dart';
@@ -50,6 +52,7 @@ final class SubtitleService {
     this.publication = const WindowsPublication(),
     this.onProviderLimit,
     this.mediaRecovery,
+    this.access,
   });
 
   final SubtitleRepository repository;
@@ -61,23 +64,38 @@ final class SubtitleService {
   final WindowsPublication publication;
   final Future<void> Function(DateTime)? onProviderLimit;
   final MediaPublicationRecovery? mediaRecovery;
+  final YoutubeAccess? access;
 
   Future<VideoMetadata> available(String videoId, ProcessCancellation signal) =>
-      _exclusive(() => availableWhileHeld(videoId, signal));
+      _exclusive(
+        () async => availableWhileHeld(
+          videoId,
+          signal,
+          session: await access?.session(),
+        ),
+      );
 
   Future<VideoMetadata> availableWhileHeld(
     String videoId,
-    ProcessCancellation signal,
-  ) async {
+    ProcessCancellation signal, {
+    AccessSession? session,
+  }) async {
     if (!YoutubeLink.validVideoId(videoId)) {
       throw const ExecutionFailure(ExecutionIssue.validation);
     }
     try {
-      final response = await metadata.query(
-        YoutubeLink.parse('https://www.youtube.com/watch?v=$videoId'),
-        QueryKind.video,
-        signal,
+      final link = YoutubeLink.parse(
+        'https://www.youtube.com/watch?v=$videoId',
       );
+      final catalog = metadata;
+      final response = catalog is YoutubeMetadataService
+          ? await catalog.queryWithAccess(
+              link,
+              QueryKind.video,
+              signal,
+              session: session,
+            )
+          : await catalog.query(link, QueryKind.video, signal);
       final video = response.items.single.video;
       if (video.id != videoId) {
         throw const ExecutionFailure(ExecutionIssue.changed);
@@ -87,7 +105,12 @@ final class SubtitleService {
       throw ExecutionFailure(
         switch (error.problem) {
           QueryProblem.robot => ExecutionIssue.robot,
+          QueryProblem.captcha => ExecutionIssue.captcha,
           QueryProblem.authentication => ExecutionIssue.authentication,
+          QueryProblem.accessSourceChanged =>
+            ExecutionIssue.accessSourceChanged,
+          QueryProblem.sessionExpired => ExecutionIssue.sessionExpired,
+          QueryProblem.accessDenied => ExecutionIssue.accessDenied,
           QueryProblem.providerLimit => ExecutionIssue.providerLimit,
           QueryProblem.rateLimit => ExecutionIssue.rateLimit,
           QueryProblem.network => ExecutionIssue.network,
@@ -106,8 +129,9 @@ final class SubtitleService {
     WindowsStage stage,
     VideoMetadata video,
     OutputOptions options,
-    ProcessCancellation signal,
-  ) async {
+    ProcessCancellation signal, {
+    AccessSession? session,
+  }) async {
     final track = chooseSubtitle(
       video,
       explicit: options.language,
@@ -123,6 +147,7 @@ final class SubtitleService {
     final directory = WindowsPath.parse(stage.directory.path, localOnly: true);
     await YtDlpTransfer(
       _runner,
+      session: session,
     ).subtitle(ytDlp, deno, video.id!, track, directory, signal);
     if (!await File(vtt.value).exists()) {
       throw const ExecutionFailure(
@@ -269,7 +294,8 @@ final class SubtitleService {
     required ProcessCancellation signal,
     int? mediaArtifactId,
   }) => _exclusive(() async {
-    final video = await availableWhileHeld(videoId, signal);
+    final session = await access?.session();
+    final video = await availableWhileHeld(videoId, signal, session: session);
     final selected = chooseSubtitle(
       video,
       explicit: options.language,
@@ -295,7 +321,13 @@ final class SubtitleService {
     );
     final stage = await publication.createStage(plan);
     try {
-      final raw = (await downloadInto(stage, video, options, signal))!;
+      final raw = (await downloadInto(
+        stage,
+        video,
+        options,
+        signal,
+        session: session,
+      ))!;
       final payload = await requestedFormat(
         stage,
         raw,
@@ -426,7 +458,12 @@ final class SubtitleService {
       p.windows.dirname(file.value),
       localOnly: true,
     );
-    final video = await availableWhileHeld(entry.videoId, signal);
+    final session = await access?.session();
+    final video = await availableWhileHeld(
+      entry.videoId,
+      signal,
+      session: session,
+    );
     final selected = chooseSubtitle(
       video,
       explicit: options.language,
@@ -473,7 +510,13 @@ final class SubtitleService {
         working.directory.path,
         working.physicalKey,
       );
-      final raw = (await downloadInto(working, video, options, signal))!;
+      final raw = (await downloadInto(
+        working,
+        video,
+        options,
+        signal,
+        session: session,
+      ))!;
       final copy = working.file('midia-anterior.mp4');
       final checked = await working.copyVerified(
         file,
@@ -671,6 +714,11 @@ final class SubtitleService {
           }
         }
         return await action();
+      } on AccessFailure catch (error) {
+        throw ExecutionFailure(
+          ExecutionIssue.authentication,
+          error.problem.label,
+        );
       } on ExecutionFailure catch (error) {
         if (error.issue == ExecutionIssue.providerLimit) {
           await onProviderLimit?.call(

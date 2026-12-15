@@ -10,6 +10,7 @@ import 'package:mediaflow/domain/catalog/planning.dart';
 import 'package:mediaflow/features/catalog/catalog_providers.dart';
 import 'package:mediaflow/features/downloads/downloads_page.dart';
 import 'package:mediaflow/core/database_startup.dart';
+import 'package:mediaflow/core/technical_services.dart';
 import 'package:mediaflow/data/sqlite/media_database.dart';
 import 'package:mediaflow/data/sqlite/sqlite_infrastructure_settings.dart';
 import 'package:mediaflow/domain/settings/appearance_preference.dart';
@@ -57,6 +58,7 @@ Future<void> _openApp(
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
+        youtubeAccessProvider.overrideWithValue(null),
         appearanceRepositoryProvider.overrideWithValue(repository),
         executionTasksProvider.overrideWith((ref) async => []),
         pendingBatchesProvider.overrideWith((ref) async => []),

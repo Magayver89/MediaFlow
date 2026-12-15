@@ -8,8 +8,10 @@ import '../../core/windows_path.dart';
 import '../../domain/catalog/metadata.dart';
 import '../../domain/catalog/native_output.dart';
 import '../../domain/catalog/youtube_link.dart';
+import '../../domain/infrastructure/access_configuration.dart';
 import '../../domain/infrastructure/infrastructure_settings.dart';
 import '../engines/engine_manager.dart';
+import '../infrastructure/youtube_access.dart';
 import '../process/process_runner.dart';
 
 enum QueryProblem {
@@ -24,6 +26,10 @@ enum QueryProblem {
   providerLimit,
   transient,
   authentication,
+  accessSourceChanged,
+  sessionExpired,
+  accessDenied,
+  captcha,
   robot,
   invalidJson,
   incomplete,
@@ -37,6 +43,10 @@ enum QueryProblem {
     network ||
     providerLimit ||
     authentication ||
+    accessSourceChanged ||
+    sessionExpired ||
+    accessDenied ||
+    captcha ||
     robot => true,
     _ => false,
   };
@@ -66,6 +76,7 @@ final class YoutubeMetadataService implements MetadataService {
     this.maxItems = 20000,
     this.blockedUntil,
     this.recordProviderLimit,
+    this.access,
   });
 
   final InfrastructureSettingsRepository _settings;
@@ -76,13 +87,21 @@ final class YoutubeMetadataService implements MetadataService {
   final int maxItems;
   final Future<DateTime?> Function()? blockedUntil;
   final Future<void> Function(DateTime)? recordProviderLimit;
+  final YoutubeAccess? access;
 
   @override
   Future<CatalogResult> query(
     YoutubeLink link,
     QueryKind kind,
     ProcessCancellation cancellation,
-  ) async {
+  ) => queryWithAccess(link, kind, cancellation);
+
+  Future<CatalogResult> queryWithAccess(
+    YoutubeLink link,
+    QueryKind kind,
+    ProcessCancellation cancellation, {
+    AccessSession? session,
+  }) async {
     if (await blockedUntil?.call() case final deadline?) {
       throw QueryFailure(QueryProblem.providerLimit, retryNotBefore: deadline);
     }
@@ -112,64 +131,84 @@ final class YoutubeMetadataService implements MetadataService {
     var malformed = false;
     final ProcessReport report;
     try {
-      report = await _runner.run(
-        ProcessRequest(
-          executable: executable,
-          workingDirectory: WindowsPath.parse(
-            p.windows.dirname(executable.value),
-            localOnly: true,
-          ),
-          timeout: timeout,
-          outputLimit: 0,
-          arguments: [
-            '--ignore-config',
-            '--no-plugin-dirs',
-            '--no-remote-components',
-            '--no-js-runtimes',
-            if (deno != null) ...['--js-runtimes', 'deno:${deno.value}'],
-            '--no-cache-dir',
-            '--encoding',
-            'utf-8',
-            '--no-color',
-            '--skip-download',
-            '--simulate',
-            '--dump-single-json',
-            '--retries',
-            '0',
-            '--extractor-retries',
-            '0',
-            '--socket-timeout',
-            '20',
-            if (kind == QueryKind.playlist) ...[
-              '--yes-playlist',
-              '--flat-playlist',
-            ] else
-              '--no-playlist',
-            '--',
-            target.toString(),
-          ],
+      final selected = session ?? await access?.session();
+      final request = ProcessRequest(
+        executable: executable,
+        dependencies: [?deno],
+        workingDirectory: WindowsPath.parse(
+          p.windows.dirname(executable.value),
+          localOnly: true,
         ),
-        cancellation: stop,
-        onOutput: (chunk) {
-          if (chunk.channel == OutputChannel.stderr) {
-            final remaining = 65536 - diagnostic.length;
-            if (remaining > 0) {
-              diagnostic.write(
-                chunk.text.substring(0, chunk.text.length.clamp(0, remaining)),
-              );
-            }
-            return;
+        timeout: timeout,
+        outputLimit: 0,
+        arguments: [
+          '--ignore-config',
+          '--no-plugin-dirs',
+          '--no-remote-components',
+          '--no-js-runtimes',
+          if (deno != null) ...['--js-runtimes', 'deno:${deno.value}'],
+          '--no-cache-dir',
+          '--encoding',
+          'utf-8',
+          '--no-color',
+          '--skip-download',
+          '--simulate',
+          '--dump-single-json',
+          '--retries',
+          '0',
+          '--extractor-retries',
+          '0',
+          '--socket-timeout',
+          '20',
+          if (kind == QueryKind.playlist) ...[
+            '--yes-playlist',
+            '--flat-playlist',
+          ] else
+            '--no-playlist',
+          '--',
+          target.toString(),
+        ],
+      );
+      void capture(OutputChunk chunk) {
+        if (chunk.channel == OutputChannel.stderr) {
+          final remaining = 65536 - diagnostic.length;
+          if (remaining > 0) {
+            diagnostic.write(
+              chunk.text.substring(0, chunk.text.length.clamp(0, remaining)),
+            );
           }
-          if (overflow) return;
-          bytes += utf8.encode(chunk.text).length;
-          if (bytes > maxOutputBytes) {
-            overflow = true;
-            stop.cancel();
-            return;
-          }
-          malformed |= chunk.text.contains('\uFFFD');
-          output.write(chunk.text);
-        },
+          return;
+        }
+        if (overflow) return;
+        bytes += utf8.encode(chunk.text).length;
+        if (bytes > maxOutputBytes) {
+          overflow = true;
+          stop.cancel();
+          return;
+        }
+        malformed |= chunk.text.contains('\uFFFD');
+        output.write(chunk.text);
+      }
+
+      if (await blockedUntil?.call() case final deadline?) {
+        throw QueryFailure(
+          QueryProblem.providerLimit,
+          retryNotBefore: deadline,
+        );
+      }
+      report = selected == null
+          ? await _runner.run(request, cancellation: stop, onOutput: capture)
+          : await selected.run(
+              _runner,
+              request,
+              cancellation: stop,
+              onOutput: capture,
+            );
+    } on AccessFailure catch (error) {
+      throw QueryFailure(
+        error.problem == AccessProblem.changed
+            ? QueryProblem.accessSourceChanged
+            : QueryProblem.authentication,
       );
     } finally {
       unsubscribe();
@@ -223,26 +262,42 @@ QueryProblem? classifyDiagnostic(String stderr, QueryKind kind, int? exitCode) {
       .split('\n')
       .where((line) => line.contains('error:'))
       .join('\n');
-  if (RegExp(r'not a bot|captcha|verify you are human').hasMatch(messages)) {
+  final limited = RegExp(r'\b429\b|too many requests').hasMatch(messages);
+  if (retryAfter(stderr) != null &&
+      (limited ||
+          RegExp(r'http error (408|500|502|503|504)\b').hasMatch(messages))) {
+    return QueryProblem.providerLimit;
+  }
+  final warnings = stderr
+      .toLowerCase()
+      .split('\n')
+      .where((line) => line.contains('warning:'))
+      .join('\n');
+  if (RegExp(r'\bcaptcha\b').hasMatch(messages)) return QueryProblem.captcha;
+  if (RegExp(r'not a bot|verify you are human').hasMatch(messages)) {
     return QueryProblem.robot;
+  }
+  if (RegExp(
+    r'\bsession (?:has )?expired\b|\bcookies? (?:have )?expired\b',
+  ).hasMatch('$messages\n$warnings')) {
+    return QueryProblem.sessionExpired;
   }
   if (RegExp(
     r'sign in|log in|login required|authentication|members.only|age.restricted',
   ).hasMatch(messages)) {
     return QueryProblem.authentication;
   }
-  if (RegExp(r'\b429\b|too many requests').hasMatch(messages)) {
-    final global =
-        retryAfter(stderr) != null ||
-        RegExp(
-          r'rate.limit.{0,24}(session|account|ip address)|session.{0,24}(limited|rate.limited)|global rate limit',
-        ).hasMatch(messages);
+  if (limited) {
+    final global = RegExp(
+      r'rate.limit.{0,24}(session|account|ip address)|session.{0,24}(limited|rate.limited)|global rate limit',
+    ).hasMatch(messages);
     return global ? QueryProblem.providerLimit : QueryProblem.rateLimit;
   }
   if (exitCode == 0) return null;
-  if (RegExp(r'http error (408|500|502|503|504)\b').hasMatch(messages) &&
-      retryAfter(stderr) != null) {
-    return QueryProblem.providerLimit;
+  if (RegExp(
+    r'\baccess denied\b|\bnot permitted\b|http error (401|403)\b',
+  ).hasMatch(messages)) {
+    return QueryProblem.accessDenied;
   }
   if (RegExp(r'http error (408|500)\b').hasMatch(messages)) {
     return QueryProblem.transient;
@@ -478,6 +533,6 @@ Uri? _image(Object? value) {
         'i4.ytimg.com',
         'img.youtube.com',
       }.contains(uri.host)
-      ? uri
+      ? Uri(scheme: 'https', host: uri.host, path: uri.path)
       : null;
 }

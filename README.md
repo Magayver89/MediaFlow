@@ -26,6 +26,10 @@ Aplicativo desktop Windows x64 em Flutter/Dart para download autorizado, convers
 
 **P05-R1 READY FOR ACCEPTANCE.** A revisão aplica a proteção contra publicações incertas a todo o perfil, incluindo operações independentes de legenda e tentativas antigas. O Release e as capturas foram conferidos após o download. [Relatório](docs/evidence/p05-r1-review/REPORT.md) · [Candidata P05-R1](https://github.com/Magayver89/MediaFlow/actions/runs/49302412642/artifacts/16761545171)
 
+**P05-R1 APPROVED.** Homologação formal em 14/12/2026, com 17 cenários aprovados. [Aceite do proprietário](docs/evidence/p05-r1-review/OWNER-ACCEPTANCE.md).
+
+**P06 BLOCKED.** Desenvolvimento local de acesso opcional, diagnóstico, logs e atualizações de motores. As validações e os gates abertos estão no [relatório da P06](docs/evidence/p06-auth-diagnostics-updates/REPORT.md).
+
 Em **Configurações → Desempenho e conversão**, o diagnóstico mostra GPUs e testa cada encoder com um clipe sintético. O modo Automático prefere remux quando possível. Quando é preciso recodificar, ele prioriza encoders de hardware que passaram no teste para o perfil e resolução. O perfil padrão é Equilibrado. [Desempenho da P04-R2](docs/evidence/p04-r2-performance/REPORT.md)
 
 Em **Início**, consulte links e organize vídeos individuais e playlists na lista restaurada pelo SQLite. Selecione os itens, ajuste a saída e use **Iniciar download (N)** para autorizar o conjunto elegível. A barra fixa oferece **Pausar**, **Continuar fila** e **Parar**. O cabeçalho da playlist calcula o percentual pelos sucessos e pelo total autorizado no lote indicado. **Limpar lista** preserva arquivos, histórico e autorizações pendentes.

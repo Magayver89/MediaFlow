@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import '../../domain/execution/execution.dart';
 import 'dart:isolate';
 
 import 'package:path/path.dart' as p;
@@ -251,16 +252,32 @@ final class SqliteCatalogRepository implements AuthorizedCatalogRepository {
     List<ReviewedGroup> groups, {
     required List<int> existing,
     required bool keepOriginal,
-  }) => _register(groups, existing: existing, keepOriginal: keepOriginal);
+    int? accessRevision,
+  }) => _register(
+    groups,
+    existing: existing,
+    keepOriginal: keepOriginal,
+    accessRevision: accessRevision,
+  );
 
   Future<AuthorizedRegistration> _register(
     List<ReviewedGroup> groups, {
     List<int>? existing,
     bool keepOriginal = false,
+    int? accessRevision,
   }) {
     return _read(
       (database) => database.transaction(() {
         final db = database.connection;
+        if (accessRevision != null &&
+            db
+                    .select(
+                      'SELECT revision FROM access_configuration WHERE id=1',
+                    )
+                    .single['revision'] !=
+                accessRevision) {
+          throw const ExecutionFailure(ExecutionIssue.accessSourceChanged);
+        }
         final now = DateTime.now().millisecondsSinceEpoch;
         var added = 0;
         var ignored = 0;
