@@ -196,7 +196,7 @@ Future<void> _verifyInterruption(
     'O processo deve ser encerrado durante a transação da migração. ${report.diagnostic}',
   );
   _require(
-    !await updater.completePending(),
+    !await _recoverAfterInterruptedWorker(updater),
     'A recuperação abriu uma candidata.',
   );
   final after = await updater.journal.operationalState();
@@ -220,6 +220,23 @@ Future<void> _verifyInterruption(
       'result': 'PASS',
     }),
   );
+}
+
+Future<bool> _recoverAfterInterruptedWorker(ApplicationUpdates updater) async {
+  for (var attempt = 0; ; attempt++) {
+    try {
+      return await updater.completePending();
+    } on FileSystemException catch (error) {
+      final lockStillHeld =
+          error.osError?.errorCode == 33 &&
+          error.path != null &&
+          p.windows.equals(error.path!, updater.lockPath);
+      if (!lockStillHeld || attempt == 50) rethrow;
+      // A Job Object já encerrou o trabalhador. O Windows ainda pode estar
+      // fechando os handles do perfil antes da tentativa de recuperação.
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    }
+  }
 }
 
 Future<void> _verifyActivated(
