@@ -15,6 +15,8 @@ import 'package:mediaflow/services/process/windows_process_runner.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqlite3/sqlite3.dart';
 
+import 'current_test_program.dart';
+
 const _checkpoints = {
   'A': ApplicationUpdateCheckpoint.intentRegistered,
   'C': ApplicationUpdateCheckpoint.packageValidated,
@@ -290,13 +292,7 @@ final class _Laboratory {
         Directory.current.path,
         localOnly: true,
       ),
-      arguments: [
-        '--packages=.dart_tool/package_config.json',
-        Platform.script.toFilePath(),
-        '--worker',
-        point,
-        ...inputs.skip(1),
-      ],
+      arguments: [...currentTestProgram, '--worker', point, ...inputs.skip(1)],
       timeout: const Duration(minutes: 2),
     ),
     cancellation: cancellation,

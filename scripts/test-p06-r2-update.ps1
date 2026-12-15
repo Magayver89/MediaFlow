@@ -16,6 +16,7 @@ $fixtureRoot = Join-Path $evidence 'application-fixtures'
 $original = Join-Path $fixtureRoot 'original'
 $originalArchive = Join-Path $fixtureRoot 'original.zip'
 $candidate = Join-Path $fixtureRoot 'candidate.zip'
+$programs = Join-Path $fixtureRoot 'programs'
 $flutter = (Get-Command flutter.bat -CommandType Application | Select-Object -First 1).Source
 $dart = (Resolve-Path (Join-Path (Split-Path -Parent $flutter) 'cache/dart-sdk/bin/dart.exe')).Path
 $sdkEngine = Join-Path (Split-Path -Parent $flutter) 'cache/artifacts/engine/windows-x64-release/flutter_windows.dll'
@@ -30,6 +31,13 @@ function Get-Inventory {
         throw 'O pacote de teste deve usar exatamente o motor Flutter x64 Release do SDK.'
     }
     & (Join-Path $PSScriptRoot 'get-windows-package-manifest.ps1') -PackageDirectory $release -Commit $Commit
+}
+
+function Build-Laboratory([string] $Name) {
+    $output = Join-Path $programs $Name
+    & $dart build cli --target "test/fixtures/$Name.dart" --output $output | Out-Host
+    Assert-Exit "Compilação do laboratório $Name"
+    (Resolve-Path (Join-Path $output "bundle/bin/$Name.exe")).Path
 }
 
 function Write-CandidateArchive([string] $Path, [string] $Version) {
@@ -85,6 +93,8 @@ $results = [Collections.Generic.List[object]]::new()
 $handoffExit = $null
 Push-Location -LiteralPath $repository
 try {
+    $interruptionProgram = Build-Laboratory 'p06_r2_interruption_lab'
+    $operationalProgram = if (!$ReuseFixtures) { Build-Laboratory 'p06_r1_update_lab' }
     if (!$ReuseFixtures) {
         $null = New-Item -ItemType Directory -Path $original -Force
         $inventory = Get-Inventory
@@ -114,7 +124,7 @@ try {
         $env:APPDATA = $roaming
         $env:MEDIAFLOW_P06_R2_PROFILE = $profile
         $log = Join-Path $evidence "checkpoint-$point.log"
-        & $dart --packages=.dart_tool/package_config.json test/fixtures/p06_r2_interruption_lab.dart `
+        & $interruptionProgram `
             $point (Join-Path $original 'MediaFlowProcessHost.exe') $candidate '0.1.1' (Join-Path $original 'MediaFlow.exe') *> $log
         $code = $LASTEXITCODE
         if ($code -eq 0) {
@@ -134,7 +144,7 @@ try {
         $env:APPDATA = $roaming
         $env:MEDIAFLOW_P06_R1_STARTUP_LOCAL = $profile
         $log = Join-Path $evidence 'operational-handoff.log'
-        & $dart --packages=.dart_tool/package_config.json test/fixtures/p06_r1_update_lab.dart `
+        & $operationalProgram `
             (Join-Path $original 'MediaFlowProcessHost.exe') $originalArchive '0.1.0' $candidate '0.1.1' (Join-Path $original 'MediaFlow.exe') *> $log
         $handoffExit = $LASTEXITCODE
         if ($handoffExit -eq 0) { Get-Content -LiteralPath $log }

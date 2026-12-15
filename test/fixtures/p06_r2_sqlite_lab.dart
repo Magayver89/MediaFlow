@@ -10,6 +10,8 @@ import 'package:mediaflow/services/execution/windows_publication.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqlite3/sqlite3.dart';
 
+import 'current_test_program.dart';
+
 const _sourceVersion = 14;
 const _nextVersion = 15;
 final _baseMigrations = mediaMigrations
@@ -382,13 +384,7 @@ Map<String, Object> _proofJson(_Proof proof) => {
 Future<int> _interrupt(File fixture) async {
   final childExecutable = Platform.resolvedExecutable;
   final arguments = [
-    if (RegExp(
-      r'^dart(vm)?\.exe$',
-      caseSensitive: false,
-    ).hasMatch(p.basename(childExecutable))) ...[
-      '--packages=.dart_tool/package_config.json',
-      Platform.script.toFilePath(),
-    ],
+    ...currentTestProgram,
     '--interrupt-migration',
     fixture.path,
   ];

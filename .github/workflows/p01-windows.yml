@@ -81,9 +81,10 @@ jobs:
       - name: Exercitar backup, migração e interrupção em SQLite sintético
         shell: pwsh
         run: |
-          $release = (Resolve-Path 'build/windows/x64/runner/Release').Path
-          $env:PATH = "$release;$env:PATH"
-          dart --packages=.dart_tool/package_config.json test/fixtures/p06_r2_sqlite_lab.dart
+          $lab = Join-Path $env:RUNNER_TEMP 'mediaflow-sqlite-lab'
+          dart build cli --target test/fixtures/p06_r2_sqlite_lab.dart --output $lab
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & (Join-Path $lab 'bundle/bin/p06_r2_sqlite_lab.exe')
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Interromper a atualização nos pontos duráveis em perfis isolados
         shell: pwsh

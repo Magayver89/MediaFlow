@@ -15,6 +15,8 @@ import 'package:mediaflow/services/process/process_runner.dart';
 import 'package:mediaflow/services/process/windows_process_runner.dart';
 import 'package:path/path.dart' as p;
 
+import 'current_test_program.dart';
+
 RandomAccessFile? _simulatedWindow;
 
 Future<void> main(List<String> args) async {
@@ -374,8 +376,7 @@ Future<void> _completeFixture(
     ProcessRequest(
       executable: WindowsPath.parse(Platform.resolvedExecutable),
       arguments: [
-        '--packages=.dart_tool/package_config.json',
-        Platform.script.toFilePath(),
+        ...currentTestProgram,
         '--complete-fixture',
         updater.database,
         host.value,
@@ -559,12 +560,7 @@ Future<void> _verifyInterruptedCleanup(
   final result = await runner.run(
     ProcessRequest(
       executable: WindowsPath.parse(Platform.resolvedExecutable),
-      arguments: [
-        '--packages=.dart_tool/package_config.json',
-        Platform.script.toFilePath(),
-        '--interrupt-staging',
-        database,
-      ],
+      arguments: [...currentTestProgram, '--interrupt-staging', database],
       workingDirectory: WindowsPath.parse(Directory.current.path),
       timeout: const Duration(seconds: 30),
     ),
