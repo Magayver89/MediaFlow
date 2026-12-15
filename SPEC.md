@@ -94,3 +94,7 @@ A seleção do aplicativo deve preservar o conjunto completo e registrar a inten
 A referência Firefox vincula a autorização à identidade física da pasta e à revisão de acesso. Uma referência ausente, não comprovada ou substituída exige nova autorização. Miniaturas consultadas, persistidas ou reutilizadas passam pela mesma política de origem HTTPS. O cliente de miniaturas recusa redirecionamentos e usa requisições sem credenciais.
 
 A saúde preliminar é seguida por abertura provisória. A seleção durável aguarda prova operacional da candidata vinculada à versão e à tentativa. A recuperação preserva os dois conjuntos e bloqueia despacho enquanto a tentativa requer resolução. A evolução do SQLite requer origem compatível declarada, cópia consistente com WAL e seleção atômica da versão e do banco. O rollback exige compatibilidade com o banco ativo e preserva novas gravações. [ADR 0016](docs/decisions/0016-p06-r2-operational-activation.md)
+
+## R20 — Validação final P06-R3
+
+A homologação técnica exige regressão Windows isolada, matriz de falhas por grupo de motores, interrupções A–J, evolução SQLite, matriz visual em três resoluções e três temas e artefatos verificados. Os estados apresentados ao usuário derivam da seleção persistida e de resultados das operações. A prova para restaurar uma origem manual pertence ao ciclo gerenciado que a registrou. As capturas de validação usam exclusivamente widgets com dados sintéticos. A P07 exige aprovação formal do proprietário.

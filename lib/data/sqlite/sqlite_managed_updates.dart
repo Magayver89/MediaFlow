@@ -66,10 +66,11 @@ final class SqliteManagedUpdates {
           current?['previous'] != expected.previous) {
         throw const UpdateFailure(UpdateProblem.pending);
       }
-      if (original != null) {
+      if (original != null && expected.active == null) {
         _assertOriginalSettings(db, original);
         sql.execute(
-          'INSERT INTO original_engine_configuration VALUES (?,?) ON CONFLICT(component) DO NOTHING',
+          '''INSERT INTO original_engine_configuration VALUES (?,?)
+          ON CONFLICT(component) DO UPDATE SET proof=excluded.proof''',
           [component.name, original],
         );
       }
@@ -124,6 +125,10 @@ final class SqliteManagedUpdates {
       sql.execute(
         "INSERT INTO update_history(component,version,state,proof,recorded_at) VALUES (?,'manual','reverted',?,?)",
         [component.name, original, DateTime.now().millisecondsSinceEpoch],
+      );
+      sql.execute(
+        'DELETE FROM original_engine_configuration WHERE component=?',
+        [component.name],
       );
     }),
   );

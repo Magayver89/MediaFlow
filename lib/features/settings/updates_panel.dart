@@ -42,6 +42,10 @@ final _applicationUpdater = Provider(
     WindowsProcessRunner(),
   ),
 );
+final _applicationSelection = FutureProvider.autoDispose(
+  (ref) => ref.watch(_applicationUpdater).journal.read(),
+  retry: (_, _) => null,
+);
 
 final buildInformationProvider = FutureProvider((ref) async {
   const platform = MethodChannel('mediaflow/windows_paths');
@@ -149,7 +153,12 @@ class _ComponentTileState extends ConsumerState<_ComponentTile> {
       } catch (_) {
         // O estado da atualização está na tabela de intenções.
       }
-      if (mounted) setState(() => _operation = null);
+      if (mounted) {
+        if (widget.component == UpdateComponent.mediaFlow) {
+          ref.invalidate(_applicationSelection);
+        }
+        setState(() => _operation = null);
+      }
     }
   }
 
@@ -165,15 +174,17 @@ class _ComponentTileState extends ConsumerState<_ComponentTile> {
       _restoreOriginal =
           selected.active != null &&
           await update.store.original(component) != null;
-      _installed = await update.inspect(component, signal);
     } else {
       final app = await ref.read(_applicationUpdater).journal.read();
       _rollback = app?.previous != null;
       _waitingForClose = app?.phase == ApplicationUpdatePhase.waiting;
     }
-    final release = _candidate = await controller.prepareDispatch(
-      () => update.source.latest(component, signal),
-    );
+    final release = _candidate = await controller.prepareDispatch(() async {
+      if (component.engines.isNotEmpty) {
+        _installed = await update.inspect(component, signal);
+      }
+      return update.source.latest(component, signal);
+    });
     if (release == null) {
       if (_waitingForClose) {
         return 'Pacote preparado. Feche o MediaFlow para concluir a troca na próxima abertura.';
@@ -314,6 +325,9 @@ class _ComponentTileState extends ConsumerState<_ComponentTile> {
     final info = widget.component == UpdateComponent.mediaFlow
         ? ref.watch(buildInformationProvider).value
         : null;
+    final app = widget.component == UpdateComponent.mediaFlow
+        ? ref.watch(_applicationSelection).value
+        : null;
     return ExpansionTile(
       title: Text(widget.component.label),
       subtitle: Text(widget.component.repository),
@@ -327,6 +341,8 @@ class _ComponentTileState extends ConsumerState<_ComponentTile> {
                 Text(
                   'Versão instalada $version · Windows ${info?['architecture'] ?? ''}',
                 ),
+              if (app != null && app.phase != ApplicationUpdatePhase.idle)
+                Text(app.phase.label(rollback: app.rollback)),
               for (final engine in _installed ?? const <EngineStatus>[])
                 Text(
                   '${engine.kind.label} · ${engine.version ?? engine.state.description}',
@@ -364,7 +380,7 @@ class _ComponentTileState extends ConsumerState<_ComponentTile> {
                           : null,
                       child: const Text('Verificar e ativar'),
                     ),
-                  if (_rollback)
+                  if (_rollback || app?.previous != null)
                     OutlinedButton(
                       onPressed: available ? () => _change() : null,
                       child: const Text('Restaurar versão anterior'),
@@ -376,9 +392,10 @@ class _ComponentTileState extends ConsumerState<_ComponentTile> {
                           : null,
                       child: const Text('Restaurar configuração original'),
                     ),
-                  if (_waitingForClose)
+                  if (_waitingForClose ||
+                      app?.phase == ApplicationUpdatePhase.waiting)
                     FilledButton(
-                      onPressed: () => exit(0),
+                      onPressed: _operation == null ? () => exit(0) : null,
                       child: const Text('Fechar para concluir a atualização'),
                     ),
                   if (_operation case final running?)

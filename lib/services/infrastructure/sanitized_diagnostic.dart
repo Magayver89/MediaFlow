@@ -48,26 +48,7 @@ String renderSanitizedDiagnostic(
       'Fila · ${limits.downloads} downloads e ${limits.processing} conversões configurados',
     if (providerDeadline != null)
       'Prazo do provedor · ${providerDeadline.toUtc().toIso8601String()}',
-    if (updatePhase != null)
-      switch (updatePhase) {
-        ApplicationUpdatePhase.idle => 'Atualizações · sem atividade',
-        ApplicationUpdatePhase.preparing => 'Atualizações · preparando',
-        ApplicationUpdatePhase.validated => 'Atualizações · pacote validado',
-        ApplicationUpdatePhase.waiting =>
-          'Atualizações · aguardando fechamento',
-        ApplicationUpdatePhase.health => 'Atualizações · verificação de saúde',
-        ApplicationUpdatePhase.migrating =>
-          'Atualizações · verificando evolução do banco em cópia',
-        ApplicationUpdatePhase.opening =>
-          'Atualizações · verificando abertura operacional',
-        ApplicationUpdatePhase.openingFailed =>
-          'Atualizações · abertura pendente de recuperação',
-        ApplicationUpdatePhase.confirmed => 'Atualizações · versão confirmada',
-        ApplicationUpdatePhase.rolledBack =>
-          'Atualizações · versão anterior restaurada',
-        ApplicationUpdatePhase.recovery =>
-          'Atualizações · recuperação pendente',
-      },
+    if (updatePhase != null) 'Atualizações · ${updatePhase.label()}',
     queueActive ? 'Fila em execução' : 'Fila sem execução local',
     publicationUncertain
         ? 'Publicação pendente de reconciliação'

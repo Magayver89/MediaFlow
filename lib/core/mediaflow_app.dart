@@ -9,7 +9,9 @@ import 'app_theme.dart';
 import 'database_startup.dart';
 
 class MediaFlowApp extends ConsumerWidget {
-  const MediaFlowApp({super.key});
+  const MediaFlowApp({this.home = const _StartupShell(), super.key});
+
+  final Widget home;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -28,7 +30,7 @@ class MediaFlowApp extends ConsumerWidget {
         AppearancePreference.light => ThemeMode.light,
         AppearancePreference.dark => ThemeMode.dark,
       },
-      home: const _StartupShell(),
+      home: home,
     );
   }
 }

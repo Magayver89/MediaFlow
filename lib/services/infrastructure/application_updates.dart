@@ -168,8 +168,7 @@ final class ApplicationUpdates {
           final stageName = p.windows.basename(path.value);
           final registry = journal;
           await registry.registerStage(stageName, stage.physicalKey);
-          Future<void> record(String name, String identity) =>
-              registry.registerEntry(stageName, name, identity);
+          final record = _applicationArchiveRegistration(registry, stageName);
           final package = stage.file('download.bin');
           final header = stage.file('manifest.tmp');
           final archive = File(package.value);
@@ -198,7 +197,11 @@ final class ApplicationUpdates {
               {applicationManifestName: header.value},
               const {},
               manifestOnly: true,
-              register: (_, identity) => record('manifest.tmp', identity),
+              register: _applicationArchiveRegistration(
+                registry,
+                stageName,
+                nameOverride: 'manifest.tmp',
+              ),
             );
             final parsed = await stage.withFile('manifest.tmp', (
               observed,
@@ -1021,6 +1024,16 @@ Future<void> _launchWithProof(
     throw const UpdateFailure(UpdateProblem.health);
   }
 }
+
+// A extração acontece em um isolate. O registrador transporta apenas o
+// caminho do diário e os nomes registrados, sem callbacks da interface.
+Future<void> Function(String, String) _applicationArchiveRegistration(
+  ApplicationUpdateJournal journal,
+  String stage, {
+  String? nameOverride,
+}) =>
+    (name, identity) =>
+        journal.registerEntry(stage, nameOverride ?? name, identity);
 
 Future<Map<String, ExtractedMember>> _extractVerifiedArchive(
   String path,

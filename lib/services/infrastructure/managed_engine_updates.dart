@@ -97,9 +97,7 @@ final class ManagedEngineUpdates {
               'releaseDigest': digest,
             }),
           );
-          final history = store;
-          Future<void> record(String name, String identity) =>
-              history.recordStagingFile(intent, name, identity);
+          final record = _managedArchiveRegistration(store, intent);
           try {
             final package = candidate.file('package.bin');
             final origin = source;
@@ -168,8 +166,7 @@ final class ManagedEngineUpdates {
                       '$prefix/LICENSE': candidate.file('LICENSE').value,
                     },
                     {'$prefix/bin/ffplay.exe'},
-                    register: (name, identity) =>
-                        record(p.url.basename(name), identity),
+                    register: record,
                   );
                   return (
                     package: observed,
@@ -514,3 +511,11 @@ final class ManagedEngineUpdates {
     if (signal.isCancelled) throw const UpdateFailure(UpdateProblem.cancelled);
   }
 }
+
+// A extração recebe somente a referência SQLite e o ID da intenção no isolate.
+Future<void> Function(String, String) _managedArchiveRegistration(
+  SqliteManagedUpdates store,
+  int intent,
+) =>
+    (name, identity) =>
+        store.recordStagingFile(intent, p.url.basename(name), identity);

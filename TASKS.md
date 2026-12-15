@@ -141,3 +141,13 @@ A homologação da P04-R2 identificou quatro correções e ficou pendente. [Rela
 - [x] Registrar o parecer de entrega com regressão, CI e artefatos conferidos.
 
 [Evidências da P06-R2](docs/evidence/p06-r2-final-gates/REPORT.md)
+
+## P06-R3
+
+- [x] Sincronizar `main` pelo GitHub Desktop e conferir o manifesto da R2.
+- [x] Registrar a restrição permanente de captura e auditar os ZIPs da R2.
+- [ ] Validar a matriz de interrupções, bloqueios e restauração dos três grupos.
+- [ ] Validar os estados visuais da candidata nas três resoluções e temas.
+- [ ] Reexecutar a regressão, publicar pelo CI e conferir os dois ZIPs.
+
+[Evidências da P06-R3](docs/evidence/p06-r3-acceptance/REPORT.md)

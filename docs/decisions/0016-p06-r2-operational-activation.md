@@ -20,4 +20,8 @@ A autorização Firefox guarda caminho e identidade NTFS da pasta na referência
 
 A política de miniaturas restringe esquema, origem e caminho na consulta, na persistência e ao exibir ou incorporar uma capa. O cliente dedicado usa HTTPS com limite de tempo e tamanho e rejeita redirecionamentos. As requisições de miniatura não carregam credenciais de acesso. O placeholder mantém a geometria dos cartões.
 
-[ADR anterior](0015-p06-r1-application-activation.md)
+## Validação posterior na P06-R3
+
+A apresentação lê as fases do diário já gravadas pelo coordenador. O modo de recuperação usa os temas e a localização do aplicativo. Os callbacks de registro enviados ao isolate de extração carregam apenas o diário SQLite e os nomes dos objetos em staging. O callback de progresso permanece no isolate que iniciou a atualização. A guarda de despacho envolve a consulta de versões e a sondagem de motores. A prova da configuração manual pertence a cada instalação gerenciada e é consumida junto com a gravação do evento de restauração.
+
+[ADR anterior](0015-p06-r1-application-activation.md) · [Evidências da revisão](../evidence/p06-r3-acceptance/REPORT.md)

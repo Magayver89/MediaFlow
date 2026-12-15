@@ -21,7 +21,30 @@ enum ApplicationUpdatePhase {
   openingFailed,
   confirmed,
   rolledBack,
-  recovery,
+  recovery;
+
+  String label({bool rollback = false}) => switch (this) {
+    idle => 'sem atividade',
+    preparing => 'preparando pacote',
+    validated => 'pacote validado',
+    waiting =>
+      rollback
+          ? 'rollback preparado · aguardando fechamento'
+          : 'aguardando fechamento',
+    health =>
+      rollback
+          ? 'rollback em verificação de saúde'
+          : 'verificação de saúde preliminar',
+    migrating => 'verificando evolução do banco em cópia',
+    opening =>
+      rollback
+          ? 'rollback verificando abertura operacional'
+          : 'verificando abertura operacional',
+    openingFailed => 'abertura pendente de recuperação',
+    confirmed => 'versão confirmada',
+    rolledBack => 'versão anterior restaurada',
+    recovery => 'recuperação pendente',
+  };
 }
 
 typedef ApplicationUpdateRecord = ({

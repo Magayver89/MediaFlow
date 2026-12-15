@@ -59,18 +59,20 @@ Future<void> main(List<String> arguments) async {
       _retainProfile(lease, startup.databaseLease);
       databasePath = startup.databasePath;
     } catch (_) {
-      var message =
-          'O perfil aguarda recuperação ou o encerramento de outra instância.';
+      var message = UpdateRecovery.profileBusyMessage;
       try {
         if ((await updates?.journal.read())?.phase ==
             ApplicationUpdatePhase.openingFailed) {
-          message =
-              'A candidata não confirmou a abertura. A fila está bloqueada e os conjuntos foram preservados.';
+          message = UpdateRecovery.openingFailedMessage;
         }
       } catch (_) {
         // Uma falha no diário mantém a recuperação disponível sem expor dados.
       }
-      runApp(MaterialApp(home: _UpdateRecovery(updates, message)));
+      runApp(
+        ProviderScope(
+          child: MediaFlowApp(home: UpdateRecovery(updates, message)),
+        ),
+      );
       return;
     }
   }
@@ -187,16 +189,20 @@ Future<void> _operationalStartup(
   }
 }
 
-class _UpdateRecovery extends StatefulWidget {
-  const _UpdateRecovery(this.updates, this.message);
+class UpdateRecovery extends StatefulWidget {
+  const UpdateRecovery(this.updates, this.message, {super.key});
+  static const profileBusyMessage =
+      'O perfil aguarda recuperação ou o encerramento de outra instância.';
+  static const openingFailedMessage =
+      'A candidata não confirmou a abertura. A fila está bloqueada e os conjuntos foram preservados.';
   final ApplicationUpdates? updates;
   final String message;
 
   @override
-  State<_UpdateRecovery> createState() => _UpdateRecoveryState();
+  State<UpdateRecovery> createState() => _UpdateRecoveryState();
 }
 
-class _UpdateRecoveryState extends State<_UpdateRecovery> {
+class _UpdateRecoveryState extends State<UpdateRecovery> {
   late String message = widget.message;
   bool restoring = false;
 
@@ -233,6 +239,10 @@ class _UpdateRecoveryState extends State<_UpdateRecovery> {
             Text(message),
             if (widget.updates != null)
               FilledButton(
+                style: FilledButton.styleFrom(
+                  backgroundColor: Theme.of(context).colorScheme.secondary,
+                  foregroundColor: Theme.of(context).colorScheme.onSecondary,
+                ),
                 onPressed: restoring ? null : _restore,
                 child: const Text('Restaurar versão anterior'),
               ),

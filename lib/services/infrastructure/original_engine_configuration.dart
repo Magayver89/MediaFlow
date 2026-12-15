@@ -81,15 +81,32 @@ Future<void> withOriginalEngines(
       !component.engines.every((kind) => rows.containsKey(kind.name))) {
     throw const UpdateFailure(UpdateProblem.originalChanged);
   }
-  final versions = <String>[];
+  final verified = <EngineKind, ({WindowsPath path, String version})>{};
   Future<void> visit(int index) async {
     if (signal.isCancelled) throw const UpdateFailure(UpdateProblem.cancelled);
     if (index == component.engines.length) {
+      final versions = verified.values.map((member) => member.version).toList();
       if (component == UpdateComponent.ffmpeg &&
           versions.isNotEmpty &&
           (versions.length != 2 ||
               compareStableVersions(versions.first, versions.last) != 0)) {
         throw const UpdateFailure(UpdateProblem.originalChanged);
+      }
+      for (final entry in verified.entries) {
+        final status = await engines.inspectEngine(
+          entry.key,
+          InfrastructureSettings({
+            InfrastructurePath.values.byName(entry.key.name): entry.value.path,
+          }),
+          cancellation: signal,
+        );
+        if (signal.isCancelled) {
+          throw const UpdateFailure(UpdateProblem.cancelled);
+        }
+        if (status.state != EngineState.available ||
+            status.version != entry.value.version) {
+          throw const UpdateFailure(UpdateProblem.originalChanged);
+        }
       }
       return apply();
     }
@@ -117,18 +134,7 @@ Future<void> withOriginalEngines(
             ).entries.any((entry) => expected[entry.key] != entry.value)) {
           throw const UpdateFailure(UpdateProblem.originalChanged);
         }
-        final status = await engines.inspectEngine(
-          kind,
-          InfrastructureSettings({
-            InfrastructurePath.values.byName(kind.name): path,
-          }),
-          cancellation: signal,
-        );
-        if (status.state != EngineState.available ||
-            status.version != version) {
-          throw const UpdateFailure(UpdateProblem.originalChanged);
-        }
-        versions.add(version);
+        verified[kind] = (path: path, version: version);
         await visit(index + 1);
       });
     });

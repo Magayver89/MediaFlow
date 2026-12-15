@@ -96,3 +96,10 @@
 - Adia a seleção definitiva da atualização até prova da abertura operacional e registra a recuperação de uma abertura interrompida.
 - Permite evolução SQLite comprovada em cópia consistente e confirma pacote e banco na mesma transação. O rollback incompatível preserva as novas gravações do banco ativo.
 - Acrescenta laboratórios Windows para interrupções e backup SQLite com WAL e migração sintética. [Evidências](docs/evidence/p06-r2-final-gates/REPORT.md)
+
+## P06-R3 — 15/12/2026
+
+- Vincula a restauração manual ao ciclo da instalação gerenciada e verifica os dois membros FFmpeg/FFprobe antes das sondagens de restauração.
+- Consulta as versões dos motores sob a mesma guarda de fila e publicação incerta da consulta de atualização.
+- Isola o registro dos membros extraídos dos callbacks de progresso da interface, preservando a validação do manifesto após a transferência.
+- Apresenta no painel os estados já persistidos pelo atualizador. Acrescenta ensaios de interrupção de motores em NTFS e capturas da matriz de widgets sintéticos. [Evidências](docs/evidence/p06-r3-acceptance/REPORT.md)

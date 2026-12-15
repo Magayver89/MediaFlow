@@ -8,12 +8,14 @@ import 'package:mediaflow/core/windows_path.dart';
 import 'package:mediaflow/data/sqlite/media_database.dart';
 import 'package:mediaflow/data/sqlite/sqlite_infrastructure_settings.dart';
 import 'package:mediaflow/data/sqlite/sqlite_managed_updates.dart';
+import 'package:mediaflow/data/sqlite/sqlite_technical_log.dart';
 import 'package:mediaflow/domain/catalog/artifact_validation.dart';
 import 'package:mediaflow/domain/execution/execution.dart';
 import 'package:mediaflow/domain/infrastructure/infrastructure_settings.dart';
 import 'package:mediaflow/services/engines/engine_manager.dart';
 import 'package:mediaflow/services/engines/windows_engine_files.dart';
 import 'package:mediaflow/services/execution/windows_publication.dart';
+import 'package:mediaflow/services/infrastructure/audited_process_runner.dart';
 import 'package:mediaflow/services/infrastructure/managed_bundle.dart';
 import 'package:mediaflow/services/infrastructure/managed_engine_updates.dart';
 import 'package:mediaflow/services/infrastructure/managed_update_recovery.dart';
@@ -21,6 +23,8 @@ import 'package:mediaflow/services/infrastructure/official_releases.dart';
 import 'package:mediaflow/services/infrastructure/original_engine_configuration.dart';
 import 'package:mediaflow/services/process/process_runner.dart';
 import 'package:path/path.dart' as p;
+
+import '../fixtures/update_fixture_zip.dart';
 
 const _version = '2026.12.9';
 const _nextVersion = '2026.12.10';
@@ -67,6 +71,8 @@ void main() {
     UpdateComponent component,
     String name, {
     String? original,
+    int machine = 0x8664,
+    String version = _version,
   }) async {
     final directory = managedRoot(settings.location);
     final bundle = await withPinnedUpdateDirectory(directory, (base) async {
@@ -75,14 +81,14 @@ void main() {
         final files = <EngineKind, ArtifactStamp>{};
         for (final kind in component.engines) {
           final target = stage.file(kind.executable);
-          await writeNewLocalFile(target, Stream.value(_pe()));
+          await writeNewLocalFile(target, Stream.value(_pe(machine: machine)));
           files[kind] = await stage.withFile(
             kind.executable,
             (stamp) async => stamp,
           );
         }
         return ManagedBundle(
-          _version,
+          version,
           'bundle-$name',
           stage.physicalKey,
           'a' * 64,
@@ -206,6 +212,85 @@ void main() {
     );
 
     test(
+      '${component.label} mantém o conjunto até sondar e reverter versão anterior',
+      () async {
+        final previous = await stageActive(component, 'previous');
+        final active = await stageActive(
+          component,
+          'active',
+          version: _nextVersion,
+        );
+        final selected = await store.selection(component);
+        final updates = service(_Package(const []));
+        runner.functionalExitCode = 1;
+        await expectLater(
+          exclusive(
+            () => updates.rollbackWhileHeld(component, ProcessCancellation()),
+          ),
+          _updateError(UpdateProblem.health),
+        );
+        expect(await store.selection(component), selected);
+        runner.functionalExitCode = 0;
+        await exclusive(
+          () => updates.rollbackWhileHeld(component, ProcessCancellation()),
+        );
+        expect(await store.selection(component), (
+          active: previous.encode(),
+          previous: active.encode(),
+        ));
+        await previous.withVerified(
+          managedRoot(settings.location),
+          (_) async {},
+        );
+        await active.withVerified(managedRoot(settings.location), (_) async {});
+        expect(previous.files.keys, unorderedEquals(component.engines));
+      },
+      skip: !Platform.isWindows,
+    );
+
+    test(
+      '${component.label} mantém o conjunto ao perder dependência ou encontrar identidade substituída',
+      () async {
+        final active = await stageActive(component, 'active');
+        final selected = await store.selection(component);
+        final managed = managedRoot(settings.location);
+        final engine = active.executable(managed, component.engines.first);
+        final dependency = switch (component) {
+          UpdateComponent.ytDlp => (await stageActive(
+            UpdateComponent.deno,
+            'runtime',
+          )).executable(managed, EngineKind.deno),
+          _ => active.executable(managed, component.engines.last),
+        };
+        final audited = AuditedProcessRunner(
+          runner,
+          SqliteTechnicalLog(settings.location),
+          store,
+        );
+        Future<ProcessReport> invoke() => audited.run(
+          ProcessRequest(
+            executable: engine,
+            dependencies: [if (component == UpdateComponent.ytDlp) dependency],
+            workingDirectory: active.location(managed),
+            arguments: const ['--version'],
+          ),
+        );
+        final original = File(dependency.value);
+        final saved = await original.rename('${original.path}.original');
+        expect((await invoke()).outcome, ProcessOutcome.startFailed);
+        await saved.copy(original.path);
+        expect((await invoke()).outcome, ProcessOutcome.startFailed);
+        expect(runner.requests, isEmpty);
+        expect(await store.selection(component), selected);
+        await original.delete();
+        await saved.rename(original.path);
+        expect((await invoke()).outcome, ProcessOutcome.exited);
+        expect(runner.requests, hasLength(1));
+      },
+      skip: !Platform.isWindows,
+    );
+
+    test(
       '${component.label} recusa origem manual ausente e restaura a identidade registrada',
       () async {
         final manual = await Directory(p.join(root.path, 'manual')).create();
@@ -237,6 +322,20 @@ void main() {
           _updateError(UpdateProblem.originalChanged),
         );
         expect(await store.selection(component), selected);
+        await File(target).writeAsBytes(_pe());
+        final requestsBeforeReplacement = runner.requests.length;
+        await expectLater(
+          exclusive(
+            () => updates.restoreOriginalWhileHeld(
+              component,
+              ProcessCancellation(),
+            ),
+          ),
+          _updateError(UpdateProblem.originalChanged),
+        );
+        expect(runner.requests, hasLength(requestsBeforeReplacement));
+        expect(await store.selection(component), selected);
+        await File(target).delete();
         await renamed.rename(target);
         await exclusive(
           () => updates.restoreOriginalWhileHeld(
@@ -248,6 +347,42 @@ void main() {
         final restored = await settings.load();
         expect(restored.engineDirectory?.identity, path.identity);
         expect(restored.managed, isEmpty);
+        expect(await store.original(component), isNull);
+
+        final legacy = MediaDatabase.open(File(settings.location));
+        try {
+          legacy.connection.execute(
+            'INSERT INTO original_engine_configuration VALUES (?,?)',
+            [component.name, original],
+          );
+        } finally {
+          legacy.close();
+        }
+
+        final next = await Directory(p.join(root.path, 'manual-next')).create();
+        for (final kind in component.engines) {
+          await File(p.join(next.path, kind.executable)).writeAsBytes(_pe());
+        }
+        final nextPath = WindowsPath.parse(next.path, localOnly: true);
+        await settings.setPath(InfrastructurePath.engineDirectory, nextPath);
+        final nextOriginal = await captureOriginalEngines(
+          component,
+          await settings.loadManual(),
+          engines,
+          ProcessCancellation(),
+        );
+        await stageActive(component, 'second', original: nextOriginal);
+        await exclusive(
+          () => updates.restoreOriginalWhileHeld(
+            component,
+            ProcessCancellation(),
+          ),
+        );
+        expect(
+          (await settings.load()).engineDirectory?.identity,
+          nextPath.identity,
+        );
+        expect((await store.selection(component)).active, isNull);
       },
       skip: !Platform.isWindows,
     );
@@ -270,7 +405,7 @@ void main() {
             );
 
         await attempt(
-          _zip({
+          updateFixtureZip({
             'unrelated.txt': [1],
           }),
           UpdateProblem.integrity,
@@ -332,6 +467,27 @@ void main() {
   );
 
   test(
+    'yt-dlp recusa PE incompatível no rollback de executável avulso',
+    () async {
+      const component = UpdateComponent.ytDlp;
+      await stageActive(component, 'previous', machine: 0x14c);
+      await stageActive(component, 'active', version: _nextVersion);
+      final selected = await store.selection(component);
+      await expectLater(
+        exclusive(
+          () => service(
+            _Package(const []),
+          ).rollbackWhileHeld(component, ProcessCancellation()),
+        ),
+        _updateError(UpdateProblem.health),
+      );
+      expect(runner.requests, isEmpty);
+      expect(await store.selection(component), selected);
+    },
+    skip: !Platform.isWindows,
+  );
+
+  test(
     'Deno seleciona pacote íntegro com sondagem local simulada e reverte pacote atestado',
     () async {
       const component = UpdateComponent.deno;
@@ -365,35 +521,38 @@ void main() {
     skip: !Platform.isWindows,
   );
 
-  test(
-    'a trava de atividade de motores impede outra atualização',
-    () async {
-      const component = UpdateComponent.deno;
-      final zip = _engineZip(component, _pe());
-      final source = _Package(zip);
-      await withEngineActivity(settings.location, () async {
-        await expectLater(
-          exclusive(
-            () => service(source).installWhileHeld(
-              _release(component, zip),
-              ProcessCancellation(),
-              (_, _) {},
+  for (final component in _components) {
+    test(
+      '${component.label} respeita a trava de atividade dos motores',
+      () async {
+        final payload = component == UpdateComponent.ytDlp
+            ? _pe()
+            : _engineZip(component, _pe());
+        final source = _Package(payload);
+        await withEngineActivity(settings.location, () async {
+          await expectLater(
+            exclusive(
+              () => service(source).installWhileHeld(
+                _release(component, payload),
+                ProcessCancellation(),
+                (_, _) {},
+              ),
             ),
-          ),
-          throwsA(
-            isA<ExecutionFailure>().having(
-              (error) => error.issue,
-              'issue',
-              ExecutionIssue.busy,
+            throwsA(
+              isA<ExecutionFailure>().having(
+                (error) => error.issue,
+                'issue',
+                ExecutionIssue.busy,
+              ),
             ),
-          ),
-        );
-      });
-      expect(source.downloads, 0);
-      expect((await store.selection(component)).active, isNull);
-    },
-    skip: !Platform.isWindows,
-  );
+          );
+        });
+        expect(source.downloads, 0);
+        expect((await store.selection(component)).active, isNull);
+      },
+      skip: !Platform.isWindows,
+    );
+  }
 }
 
 Matcher _updateError(UpdateProblem problem) => throwsA(
@@ -479,10 +638,45 @@ final class _EngineRunner implements ProcessRunner {
         },
       );
     }
+    if (functionalExitCode == 0 &&
+        executable == 'ffmpeg' &&
+        request.arguments.contains('-n')) {
+      await File(request.arguments.last).writeAsBytes([1, 2, 3]);
+    }
+    final output = request.arguments.last;
+    if (functionalExitCode == 0 &&
+        executable == 'ffprobe' &&
+        request.arguments.contains('-show_entries')) {
+      return ProcessReport(
+        ProcessOutcome.exited,
+        exitCode: 0,
+        stdout: jsonEncode({
+          'format': {'duration': '1'},
+          'streams': [
+            if (!output.endsWith('.mp3'))
+              {
+                'index': 0,
+                'codec_type': 'video',
+                'codec_name': 'h264',
+                'disposition': {'attached_pic': 0},
+              },
+            {
+              'index': 1,
+              'codec_type': 'audio',
+              'codec_name': output.endsWith('.mp3') ? 'mp3' : 'aac',
+            },
+            if (output.endsWith('captioned.mp4'))
+              {'index': 2, 'codec_type': 'subtitle', 'codec_name': 'mov_text'},
+          ],
+        }),
+      );
+    }
     return ProcessReport(
       ProcessOutcome.exited,
       exitCode: functionalExitCode,
-      stdout: '143',
+      stdout: request.arguments.contains('--list-extractors')
+          ? 'youtube\n'
+          : '143',
     );
   }
 }
@@ -500,56 +694,12 @@ Uint8List _pe({int machine = 0x8664}) {
 }
 
 Uint8List _engineZip(UpdateComponent component, Uint8List pe) {
-  if (component == UpdateComponent.deno) return _zip({'deno.exe': pe});
+  if (component == UpdateComponent.deno) {
+    return updateFixtureZip({'deno.exe': pe});
+  }
   const prefix = 'ffmpeg-$_version-essentials_build';
-  return _zip({
+  return updateFixtureZip({
     for (final kind in component.engines) '$prefix/bin/${kind.executable}': pe,
     '$prefix/LICENSE': ascii.encode('fixture'),
   });
-}
-
-Uint8List _zip(Map<String, List<int>> entries) {
-  final files = BytesBuilder();
-  final directory = BytesBuilder();
-  for (final MapEntry(key: name, value: data) in entries.entries) {
-    final encodedName = ascii.encode(name);
-    final compressed = ZLibEncoder(raw: true).convert(data);
-    final gzipData = Uint8List.fromList(gzip.encode(data));
-    final crc = ByteData.sublistView(
-      gzipData,
-    ).getUint32(gzipData.length - 8, Endian.little);
-    final offset = files.length;
-    final header = ByteData(30)
-      ..setUint32(0, 0x04034b50, Endian.little)
-      ..setUint16(8, 8, Endian.little)
-      ..setUint32(14, crc, Endian.little)
-      ..setUint32(18, compressed.length, Endian.little)
-      ..setUint32(22, data.length, Endian.little)
-      ..setUint16(26, encodedName.length, Endian.little);
-    files
-      ..add(header.buffer.asUint8List())
-      ..add(encodedName)
-      ..add(compressed);
-    final entry = ByteData(46)
-      ..setUint32(0, 0x02014b50, Endian.little)
-      ..setUint16(10, 8, Endian.little)
-      ..setUint32(16, crc, Endian.little)
-      ..setUint32(20, compressed.length, Endian.little)
-      ..setUint32(24, data.length, Endian.little)
-      ..setUint16(28, encodedName.length, Endian.little)
-      ..setUint32(42, offset, Endian.little);
-    directory
-      ..add(entry.buffer.asUint8List())
-      ..add(encodedName);
-  }
-  final end = ByteData(22)
-    ..setUint32(0, 0x06054b50, Endian.little)
-    ..setUint16(8, entries.length, Endian.little)
-    ..setUint16(10, entries.length, Endian.little)
-    ..setUint32(12, directory.length, Endian.little)
-    ..setUint32(16, files.length, Endian.little);
-  files
-    ..add(directory.takeBytes())
-    ..add(end.buffer.asUint8List());
-  return files.takeBytes();
 }
