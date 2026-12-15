@@ -174,3 +174,7 @@
 - O byte 3 de `execution.lock` coordena consentimento e monitor exclusivo de clipboard. A saída mantém os bytes 0–1 até o fechamento real; a abertura provisionada pela P06 habilita a integração somente após a confirmação operacional. [ADR 0017](docs/decisions/0017-p07-desktop-integration.md)
 - A revisão independente produziu correções de exclusividade, fechamento, notificação, contraste e teste. [Pareceres](docs/evidence/p07-usability-tray-notifications/REVIEW.md)
 - **P07 READY FOR ACCEPTANCE.** O CI Windows compilou `431822fddafc4d0bebb31bba6710ec21539bfe36`. Verificamos os dois ZIPs, os 15 membros do Release, a DLL do SDK e 144 capturas sintéticas. A homologação manual continua pendente. P08 bloqueada. [Relatório](docs/evidence/p07-usability-tray-notifications/REPORT.md)
+
+## 15/12/2026 — Aceite P07 e autorização P08
+- Proprietário confirmou os 12 cenários e autorizou P08, incluindo referências visuais. [Aceite](docs/evidence/p07-usability-tray-notifications/OWNER-ACCEPTANCE.md). Candidata `431822f`, base `a649d4f`.
+- P08: proposta de instalador por usuário, ZIP sem instalação (perfil Windows), configuração inicial com motores externos verificados e distribuição 1.0.0. [Referências](docs/design/p08/README.md). A main é privada, licença do aplicativo não definida; canal, licença, marca e assinatura exigem decisão/verificação. Não publicar release oficial nem mudar visibilidade sem aprovação. Preservar AGENTS.md, P06/P07 e esquema 15. Conferência do HTML pendente.

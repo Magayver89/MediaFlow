@@ -160,6 +160,13 @@ A homologação da P04-R2 identificou quatro correções e ficou pendente. [Rela
 - [x] P07-T01B Implementar bandeja, ciclo de vida e notificações opcionais com as travas da P06.
 - [x] P07-T02A Implementar duração conhecida, atalhos locais, acessibilidade e acabamento restrito ao contrato visual.
 - [x] P07-T03 Executar a regressão e conferir o CI, o pacote Windows e as capturas publicados.
-- [ ] Registrar a homologação formal da P07 pelo proprietário. P08 permanece bloqueada.
+- [x] Registrar a homologação formal da P07 pelo proprietário (12 cenários, 15/12/2026). [Aceite](docs/evidence/p07-usability-tray-notifications/OWNER-ACCEPTANCE.md)
 
-**P07 READY FOR ACCEPTANCE.** [Evidências P07](docs/evidence/p07-usability-tray-notifications/REPORT.md) · [Roteiro](docs/evidence/p07-usability-tray-notifications/ACCEPTANCE.md)
+**P07 APPROVED. P08 AUTHORIZED.** [Evidências P07](docs/evidence/p07-usability-tray-notifications/REPORT.md) · [Roteiro](docs/evidence/p07-usability-tray-notifications/ACCEPTANCE.md)
+
+## P08 — execução autorizada
+
+- [x] P08-T00 Publicar [proposta visual](docs/design/p08/README.md). Conferência interativa pendente.
+- [ ] P08-T01 Regressão e validação Windows em máquina limpa, instalação, primeira abertura, atualização e desinstalação.
+- [ ] P08-T02 Preparar instalador e ZIP, manifestos, dependências, licenças e revisão de marca; documentar canal de distribuição e assinatura, sujeitos à decisão do proprietário.
+- [ ] P08-T03 Preparar candidata 1.0.0, homologação e publicação oficial somente após autorização.

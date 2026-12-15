@@ -94,3 +94,7 @@ Partir da candidata R2 e reproduzir falhas dos motores com processos Windows, NT
 P06-R3 APPROVED (16 cenários, 15/12/2026). P07 AUTHORIZED. Sincronizar pelo GitHub Desktop sem capturas externas; conferir [referência P07](docs/design/p07/README.md). Evoluir entrada de múltiplos links e clipboard opcional, ciclo de vida da janela/tray, notificações e acabamento. Validar integração Windows em perfis isolados e a regressão P06-R3, com atenção à abertura provisória e migração, mantendo o esquema de produção 14 e migrações anteriores. Se necessária nova migração, versioná-la; a v15 sintética do laboratório não é migração de produção. P08 bloqueada.
 
 A implementação usa uma migração aditiva para as preferências, pois `settings` é restrita aos caminhos aprovados. Os ensaios do atualizador percorrem a v15 de produção e a v16 sintética, preservando as fronteiras da P06. A validação visual cobre três resoluções e três temas e publica as capturas em artefato separado. [ADR 0017](docs/decisions/0017-p07-desktop-integration.md)
+
+## P08 — Transição autorizada
+
+P07 APPROVED (12 cenários em 15/12/2026). P08 AUTHORIZED. Sincronizar via GitHub Desktop sem capturas externas. Conferir [referência visual](docs/design/p08/README.md), preparar instalador e ZIP verificáveis, configuração inicial e laboratório Windows limpo. Esquema produção 15, fixture v16. Registrar dependências e licenças, canal de distribuição, marca, assinatura e compatibilidade com P06. Preparar 1.0.0 para aceite; publicação oficial somente após decisão explícita do proprietário.
