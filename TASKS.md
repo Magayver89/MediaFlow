@@ -146,8 +146,9 @@ A homologação da P04-R2 identificou quatro correções e ficou pendente. [Rela
 
 - [x] Sincronizar `main` pelo GitHub Desktop e conferir o manifesto da R2.
 - [x] Registrar a restrição permanente de captura e auditar os ZIPs da R2.
-- [ ] Validar a matriz de interrupções, bloqueios e restauração dos três grupos.
-- [ ] Validar os estados visuais da candidata nas três resoluções e temas.
-- [ ] Reexecutar a regressão, publicar pelo CI e conferir os dois ZIPs.
+- [x] Validar a matriz de interrupções, bloqueios e restauração dos três grupos.
+- [x] Validar os estados visuais da candidata nas três resoluções e temas.
+- [x] Reexecutar a regressão, publicar pelo CI e conferir os dois ZIPs.
+- [ ] Registrar a homologação formal do proprietário antes da P07.
 
-[Evidências da P06-R3](docs/evidence/p06-r3-acceptance/REPORT.md)
+**P06-R3 READY FOR ACCEPTANCE.** [Evidências da P06-R3](docs/evidence/p06-r3-acceptance/REPORT.md)

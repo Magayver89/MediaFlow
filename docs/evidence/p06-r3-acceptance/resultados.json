@@ -1,0 +1,2700 @@
+{
+  "status": "P06-R3 READY FOR ACCEPTANCE",
+  "baseline": "b196176abb4129539055a46559d1e9b43198059f",
+  "sync": {
+    "branch": "main",
+    "method": "GitHub Desktop via accessibility text",
+    "treeInitiallyClean": true
+  },
+  "lockedSchemaProduction": 14,
+  "localSuites": {
+    "unit": {
+      "suite": "Unit",
+      "testExitCode": 0,
+      "sentinelsChecked": 4,
+      "isolatedProfileUnchanged": true,
+      "originalProfileUnchanged": true,
+      "passed": 254
+    },
+    "native": {
+      "suite": "Native",
+      "testExitCode": 0,
+      "sentinelsChecked": 4,
+      "isolatedProfileUnchanged": true,
+      "originalProfileUnchanged": true,
+      "passed": 18
+    },
+    "publication": {
+      "suite": "Publication",
+      "testExitCode": 0,
+      "sentinelsChecked": 4,
+      "isolatedProfileUnchanged": true,
+      "originalProfileUnchanged": true,
+      "passed": 13
+    },
+    "icon": {
+      "suite": "Icon",
+      "testExitCode": 0,
+      "sentinelsChecked": 4,
+      "isolatedProfileUnchanged": true,
+      "originalProfileUnchanged": true,
+      "passed": 1
+    }
+  },
+  "engineWindows": {
+    "cases": [
+      {
+        "component": "ytDlp",
+        "checkpoint": "staging",
+        "activeBeforeRecovery": "1.0.0",
+        "activeAfterRecovery": "1.0.0",
+        "previousPreserved": true,
+        "knownPackageRemoved": true,
+        "unknownFilePreserved": true,
+        "processExitObserved": true,
+        "competingInstanceBlocked": true,
+        "uncertainPublicationBlocked": true,
+        "membersVerifiedTogether": 1,
+        "result": "PASS"
+      },
+      {
+        "component": "ytDlp",
+        "checkpoint": "committing",
+        "activeBeforeRecovery": "1.0.0",
+        "activeAfterRecovery": "1.0.0",
+        "previousPreserved": true,
+        "knownPackageRemoved": true,
+        "unknownFilePreserved": true,
+        "processExitObserved": true,
+        "uncommittedWalObserved": true,
+        "membersVerifiedTogether": 1,
+        "result": "PASS"
+      },
+      {
+        "component": "ytDlp",
+        "checkpoint": "committed",
+        "activeBeforeRecovery": "2.0.0",
+        "activeAfterRecovery": "2.0.0",
+        "previousPreserved": true,
+        "knownPackageRemoved": true,
+        "unknownFilePreserved": true,
+        "processExitObserved": true,
+        "membersVerifiedTogether": 1,
+        "result": "PASS"
+      },
+      {
+        "component": "ffmpeg",
+        "checkpoint": "staging",
+        "activeBeforeRecovery": "1.0.0",
+        "activeAfterRecovery": "1.0.0",
+        "previousPreserved": true,
+        "knownPackageRemoved": true,
+        "unknownFilePreserved": true,
+        "processExitObserved": true,
+        "competingInstanceBlocked": true,
+        "uncertainPublicationBlocked": true,
+        "membersVerifiedTogether": 2,
+        "result": "PASS"
+      },
+      {
+        "component": "ffmpeg",
+        "checkpoint": "committing",
+        "activeBeforeRecovery": "1.0.0",
+        "activeAfterRecovery": "1.0.0",
+        "previousPreserved": true,
+        "knownPackageRemoved": true,
+        "unknownFilePreserved": true,
+        "processExitObserved": true,
+        "uncommittedWalObserved": true,
+        "membersVerifiedTogether": 2,
+        "result": "PASS"
+      },
+      {
+        "component": "ffmpeg",
+        "checkpoint": "committed",
+        "activeBeforeRecovery": "2.0.0",
+        "activeAfterRecovery": "2.0.0",
+        "previousPreserved": true,
+        "knownPackageRemoved": true,
+        "unknownFilePreserved": true,
+        "processExitObserved": true,
+        "membersVerifiedTogether": 2,
+        "result": "PASS"
+      },
+      {
+        "component": "deno",
+        "checkpoint": "staging",
+        "activeBeforeRecovery": "1.0.0",
+        "activeAfterRecovery": "1.0.0",
+        "previousPreserved": true,
+        "knownPackageRemoved": true,
+        "unknownFilePreserved": true,
+        "processExitObserved": true,
+        "competingInstanceBlocked": true,
+        "uncertainPublicationBlocked": true,
+        "membersVerifiedTogether": 1,
+        "result": "PASS"
+      },
+      {
+        "component": "deno",
+        "checkpoint": "committing",
+        "activeBeforeRecovery": "1.0.0",
+        "activeAfterRecovery": "1.0.0",
+        "previousPreserved": true,
+        "knownPackageRemoved": true,
+        "unknownFilePreserved": true,
+        "processExitObserved": true,
+        "uncommittedWalObserved": true,
+        "membersVerifiedTogether": 1,
+        "result": "PASS"
+      },
+      {
+        "component": "deno",
+        "checkpoint": "committed",
+        "activeBeforeRecovery": "2.0.0",
+        "activeAfterRecovery": "2.0.0",
+        "previousPreserved": true,
+        "knownPackageRemoved": true,
+        "unknownFilePreserved": true,
+        "processExitObserved": true,
+        "membersVerifiedTogether": 1,
+        "result": "PASS"
+      }
+    ],
+    "exitCode": 0,
+    "sentinelsChecked": 4,
+    "originalProfileUnchanged": true,
+    "isolatedProfileUnchanged": true
+  },
+  "engineOfficialReference": "../p06-r2-final-gates/resultados.json",
+  "engineRealRollbackSameRelease": [
+    "yt-dlp: rollback físico validado com duas cópias da versão 2026.12.06.",
+    "yt-dlp: restauração verificada e mudança de identidade recusada.",
+    "FFmpeg e FFprobe: rollback físico validado com duas cópias da versão 9.1-essentials_build-www.gyan.dev.",
+    "FFmpeg e FFprobe: restauração verificada e mudança de identidade recusada.",
+    "Deno: rollback físico validado com duas cópias da versão 2.9.8.",
+    "Deno: restauração verificada e mudança de identidade recusada."
+  ],
+  "conversionRegressions": {
+    "conversoes": [
+      {
+        "case": "remux.mp4",
+        "codecs": [
+          "h264",
+          "aac"
+        ],
+        "wallMs": 65
+      },
+      {
+        "case": "recodificacao-muda.mp4",
+        "codecs": [
+          "h264"
+        ],
+        "wallMs": 281
+      },
+      {
+        "case": "faixas-separadas.mp4",
+        "codecs": [
+          "h264",
+          "aac"
+        ],
+        "wallMs": 354
+      },
+      {
+        "case": "mp3-320.mp3",
+        "bitrate": 320,
+        "wallMs": 128
+      },
+      {
+        "case": "mp3-256.mp3",
+        "bitrate": 256,
+        "wallMs": 111
+      },
+      {
+        "case": "mp3-192.mp3",
+        "bitrate": 192,
+        "wallMs": 128
+      },
+      {
+        "case": "mp3-128.mp3",
+        "bitrate": 128,
+        "wallMs": 131
+      },
+      {
+        "case": "mp3-224.mp3",
+        "bitrate": 224,
+        "wallMs": 88
+      },
+      {
+        "case": "mp3-144.mp3",
+        "bitrate": 144,
+        "wallMs": 86
+      },
+      {
+        "case": "mp3-8.mp3",
+        "bitrate": 8,
+        "wallMs": 70
+      }
+    ],
+    "original": [
+      {
+        "case": "h264-aac.mp4",
+        "streamCopy": true,
+        "codecVideo": "h264",
+        "codecAudio": "aac",
+        "wallMs": 64,
+        "bytes": 133945,
+        "sha256": "d1e0a3017c25a5f94ede05b94d53a6a9ff935d402b1852ef792e0ce9e79211ee"
+      },
+      {
+        "case": "vp9-opus.webm",
+        "streamCopy": true,
+        "codecVideo": "vp9",
+        "codecAudio": "opus",
+        "wallMs": 184,
+        "bytes": 189873,
+        "sha256": "5029d4a26a40d6cbeb959d5c48058e8a1a428f181f648443a469f06da090b68e"
+      },
+      {
+        "case": "av1-opus.webm",
+        "streamCopy": true,
+        "codecVideo": "av1",
+        "codecAudio": "opus",
+        "wallMs": 79,
+        "bytes": 98278,
+        "sha256": "42fe9166e07eddcd7646060529368ae339acda1d16c560a2ae69bcda286ae7d5"
+      },
+      {
+        "case": "h264-opus.mkv",
+        "streamCopy": true,
+        "codecVideo": "h264",
+        "codecAudio": "opus",
+        "wallMs": 83,
+        "bytes": 135887,
+        "sha256": "33aae1e89e1f60b7e946e049406f3c2065eea0727ca3b77ed6ddb544145a6481"
+      },
+      {
+        "case": "copia-h264-aac.mp4",
+        "sameBytes": true,
+        "sha256": "d1e0a3017c25a5f94ede05b94d53a6a9ff935d402b1852ef792e0ce9e79211ee"
+      },
+      {
+        "case": "copia-vp9-opus.webm",
+        "sameBytes": true,
+        "sha256": "5029d4a26a40d6cbeb959d5c48058e8a1a428f181f648443a469f06da090b68e"
+      }
+    ],
+    "legendas": [
+      {
+        "case": "vtt-para-srt",
+        "unicode": true,
+        "wallMs": 55,
+        "sha256": "9e9941cdadc3546d0f408b8950218507e65dfa23a25c082be3a2e85f0f36f591"
+      },
+      {
+        "case": "embutida-srt.mp4",
+        "unicode": true,
+        "track": "mov_text",
+        "language": "pt-BR",
+        "sameVideoAudioHashes": true,
+        "wallMs": 80,
+        "sha256": "1a9093670b0aea2e042f571923c7f33aab8fdcf1eef3a5a8029d3ccd9ccb8829"
+      },
+      {
+        "case": "embutida-vtt.mp4",
+        "unicode": true,
+        "track": "mov_text",
+        "language": "pt-BR",
+        "sameVideoAudioHashes": true,
+        "wallMs": 83,
+        "sha256": "1a9093670b0aea2e042f571923c7f33aab8fdcf1eef3a5a8029d3ccd9ccb8829"
+      }
+    ]
+  },
+  "encodersListed": {
+    "observed": {
+      "libx264": true,
+      "libmp3lame": true,
+      "h264_nvenc": true,
+      "h264_qsv": true,
+      "h264_amf": true
+    },
+    "hardwareCapabilityInferred": false,
+    "sha256": {
+      "ffmpeg": "ed8f66cb877087a96f5bbb40a2944f0e764f2ad8870d5cb647360d912e62bc07",
+      "ffprobe": "df0199f606faa88e9ad192732a7c3987acfb647663534c297772e17730611a08"
+    }
+  },
+  "applicationInterruption": {
+    "scenarios": [
+      {
+        "scenario": "A",
+        "checkpoint": "intentRegistered",
+        "process": "Windows Job Object / worker do atualizador",
+        "processOutcome": "cancelled",
+        "before": "preparing",
+        "after": "recovery",
+        "bundles": {
+          "active": null,
+          "previous": null,
+          "candidate": null
+        },
+        "sqlite": {
+          "schema": 14,
+          "integrity": true,
+          "foreignKeyViolations": 0,
+          "sha256": "afc8d326c13c6324ecc3c1dbee230e93666468295bb078f86805af49507730a5",
+          "identitySha256": "a5175fe926ba6c52dbfb848eab75f03c8127f3ee4b198a827fad8a889af368c5"
+        },
+        "preservedFiles": [],
+        "result": "PASS"
+      },
+      {
+        "scenario": "B",
+        "checkpoint": "downloadRegistered",
+        "process": "Windows Job Object / worker do atualizador",
+        "processOutcome": "cancelled",
+        "before": "preparing",
+        "after": "recovery",
+        "bundles": {
+          "active": null,
+          "previous": null,
+          "candidate": null
+        },
+        "sqlite": {
+          "schema": 14,
+          "integrity": true,
+          "foreignKeyViolations": 0,
+          "sha256": "2cf02113dd8e9aab9063a50da68421d2e7d22e0c9f8fa1c3b1ee428e71f7320e",
+          "identitySha256": "116dbd61d9d14007cefad289205dee0e1993e7cdadb1486f4c889153b898696a"
+        },
+        "preservedFiles": [
+          "unknown.txt"
+        ],
+        "result": "PASS",
+        "limitation": "fluxo sintético sem provedor, gravação NTFS real"
+      },
+      {
+        "scenario": "C",
+        "checkpoint": "packageValidated",
+        "process": "Windows Job Object / worker do atualizador",
+        "processOutcome": "cancelled",
+        "before": "validated",
+        "after": "recovery",
+        "bundles": {
+          "active": null,
+          "previous": {
+            "version": "0.1.0",
+            "schema": 14,
+            "manifestSha256": "202dcc17be47f4fbf78750948ea80b7998fbdc7442d9b4098aad2597d1f848a6",
+            "identitySha256": "aef5cd3283a7d2ee22c42a2db388a5a538fdb6bb9e1da5b6c4753480e7c754ef"
+          },
+          "candidate": {
+            "version": "0.1.1",
+            "schema": 14,
+            "manifestSha256": "e409f402fe73230cf782bc086438ef48c4eb8299ddfb4cd13497ec31604f01cb",
+            "identitySha256": "1eb43eae3823b53627372f17e16564cd573e7b9d8c9f4daab8b8bdf07757e417"
+          }
+        },
+        "sqlite": {
+          "schema": 14,
+          "integrity": true,
+          "foreignKeyViolations": 0,
+          "sha256": "3bacdaec6bf562583f5d4139573b4ab462e9af2f19087deba25203435f779283",
+          "identitySha256": "225048db1a3f04aa3c4d10c73233d35121e4021deba508c04a7bde082d182c37"
+        },
+        "preservedFiles": [],
+        "result": "PASS",
+        "atomicRecord": "candidate + previous"
+      },
+      {
+        "scenario": "D",
+        "checkpoint": "previousVersionPreserved",
+        "process": "Windows Job Object / worker do atualizador",
+        "processOutcome": "cancelled",
+        "before": "validated",
+        "after": "recovery",
+        "bundles": {
+          "active": null,
+          "previous": {
+            "version": "0.1.0",
+            "schema": 14,
+            "manifestSha256": "202dcc17be47f4fbf78750948ea80b7998fbdc7442d9b4098aad2597d1f848a6",
+            "identitySha256": "0e98c56c1b376e57615de72ca77aa172f30378714d2589671c10b10c1ce38306"
+          },
+          "candidate": {
+            "version": "0.1.1",
+            "schema": 14,
+            "manifestSha256": "e409f402fe73230cf782bc086438ef48c4eb8299ddfb4cd13497ec31604f01cb",
+            "identitySha256": "ff0e8d7d83c9eb3ce86427a1cb9395a65a21a430093e7b9bf40964f4e2fcb8fb"
+          }
+        },
+        "sqlite": {
+          "schema": 14,
+          "integrity": true,
+          "foreignKeyViolations": 0,
+          "sha256": "ca88f841620c7a9753a560ee85f2b5b005fdd2c5e4bcf79a2e01d5f6bbd9a712",
+          "identitySha256": "98cb9cb2e7df3e8b1a89d0892227c040ae1b53c72266f1bf9b4fb82a4f73e1e9"
+        },
+        "preservedFiles": [],
+        "result": "PASS",
+        "atomicRecord": "candidate + previous"
+      },
+      {
+        "scenario": "E",
+        "checkpoint": "provisionalSelection",
+        "process": "Windows Job Object / worker do atualizador",
+        "processOutcome": "cancelled",
+        "before": "opening",
+        "after": "openingFailed",
+        "bundles": {
+          "active": null,
+          "previous": {
+            "version": "0.1.0",
+            "schema": 14,
+            "manifestSha256": "202dcc17be47f4fbf78750948ea80b7998fbdc7442d9b4098aad2597d1f848a6",
+            "identitySha256": "e44811745a7c621fb08d40aa9a8df3a9cad832b0c0de4af9164212c9e739385a"
+          },
+          "candidate": {
+            "version": "0.1.1",
+            "schema": 14,
+            "manifestSha256": "e409f402fe73230cf782bc086438ef48c4eb8299ddfb4cd13497ec31604f01cb",
+            "identitySha256": "4d1619801ea63b15156408680bd0f959582b96e2fad128ca5dc14394849bd4b5"
+          }
+        },
+        "sqlite": {
+          "schema": 14,
+          "integrity": true,
+          "foreignKeyViolations": 0,
+          "sha256": "1783a9c4fdc1ebfd1da0a9e2c8e6536a2b65533fdc36ca05b0ace925839804ed",
+          "identitySha256": "ed458df7887eb7c3b7829f58c8a8ad09a063d5070c73019affe3ff1ac8cd2882"
+        },
+        "preservedFiles": [],
+        "result": "PASS"
+      },
+      {
+        "scenario": "F",
+        "checkpoint": "awaitingOperationalProof",
+        "process": "Windows Job Object / worker do atualizador",
+        "processOutcome": "cancelled",
+        "before": "opening",
+        "after": "openingFailed",
+        "bundles": {
+          "active": null,
+          "previous": {
+            "version": "0.1.0",
+            "schema": 14,
+            "manifestSha256": "202dcc17be47f4fbf78750948ea80b7998fbdc7442d9b4098aad2597d1f848a6",
+            "identitySha256": "08f91eb4eab540843ee81c39cafe12b80a1a22b090fc058af4d58814d46e4737"
+          },
+          "candidate": {
+            "version": "0.1.1",
+            "schema": 14,
+            "manifestSha256": "e409f402fe73230cf782bc086438ef48c4eb8299ddfb4cd13497ec31604f01cb",
+            "identitySha256": "fe60634fb032e2709f12bfbded61671c4bdc2319e7620d7f567ff358d6853e79"
+          }
+        },
+        "sqlite": {
+          "schema": 14,
+          "integrity": true,
+          "foreignKeyViolations": 0,
+          "sha256": "63c2c11c8a1993d09e2fdde9d2cb5d9b9227e24ec36b03cde99905a7065ddf6d",
+          "identitySha256": "5242051bbd10bb134a7d7e14e7ade73143a3392da96ee2919283245e88242969"
+        },
+        "preservedFiles": [],
+        "result": "PASS",
+        "equivalent": "janela operacional pendente, após saúde preliminar"
+      },
+      {
+        "scenario": "H",
+        "checkpoint": "operationalProofReceived",
+        "process": "Windows Job Object / worker do atualizador",
+        "processOutcome": "cancelled",
+        "before": "opening",
+        "after": "openingFailed",
+        "bundles": {
+          "active": null,
+          "previous": {
+            "version": "0.1.0",
+            "schema": 14,
+            "manifestSha256": "202dcc17be47f4fbf78750948ea80b7998fbdc7442d9b4098aad2597d1f848a6",
+            "identitySha256": "b31d8a6293958b2aca4f8b5d7d3e0debbdd64e7b971a18a3f85ed8693131080a"
+          },
+          "candidate": {
+            "version": "0.1.1",
+            "schema": 14,
+            "manifestSha256": "e409f402fe73230cf782bc086438ef48c4eb8299ddfb4cd13497ec31604f01cb",
+            "identitySha256": "28f3881a384bc82f63a4eb49ea89c52dddd35aa483eaf90688c1a867b7bac9c9"
+          }
+        },
+        "sqlite": {
+          "schema": 14,
+          "integrity": true,
+          "foreignKeyViolations": 0,
+          "sha256": "ace2cbff8c30ca84dcdd8085e1c0320322841577c9bf6c5c424b9b3ec8074402",
+          "identitySha256": "b2453b667869aac9cc092b7f480d5f734e457253610fa9f350a29bfbfff606ee"
+        },
+        "preservedFiles": [],
+        "result": "PASS"
+      },
+      {
+        "scenario": "I",
+        "checkpoint": "rollbackProvisional",
+        "process": "Windows Job Object / worker do atualizador",
+        "processOutcome": "cancelled",
+        "before": "opening",
+        "after": "openingFailed",
+        "bundles": {
+          "active": {
+            "version": "0.1.1",
+            "schema": 14,
+            "manifestSha256": "e409f402fe73230cf782bc086438ef48c4eb8299ddfb4cd13497ec31604f01cb",
+            "identitySha256": "488ca34575b985c47e71d40444e56450f044bbeead78108c7dccd2e7c427105d"
+          },
+          "previous": {
+            "version": "0.1.0",
+            "schema": 14,
+            "manifestSha256": "202dcc17be47f4fbf78750948ea80b7998fbdc7442d9b4098aad2597d1f848a6",
+            "identitySha256": "b459e74fe63586af85c49421fc70557885ca580aff2d868415e7560e7c807be2"
+          },
+          "candidate": {
+            "version": "0.1.0",
+            "schema": 14,
+            "manifestSha256": "202dcc17be47f4fbf78750948ea80b7998fbdc7442d9b4098aad2597d1f848a6",
+            "identitySha256": "b459e74fe63586af85c49421fc70557885ca580aff2d868415e7560e7c807be2"
+          }
+        },
+        "sqlite": {
+          "schema": 14,
+          "integrity": true,
+          "foreignKeyViolations": 0,
+          "sha256": "fcfeafa719f0197879b04df6c313c96494a9df84838a6dce16dbbdd4fe514c0e",
+          "identitySha256": "d305d228bc1e6ac9bd4722363f5d1ce7b1b595aeea86d0392aca783171635eb6"
+        },
+        "preservedFiles": [],
+        "result": "PASS"
+      },
+      {
+        "scenario": "J",
+        "checkpoint": "confirmedBeforeCleanup",
+        "process": "Windows Job Object / worker do atualizador",
+        "processOutcome": "cancelled",
+        "before": "confirmed",
+        "after": "confirmed",
+        "bundles": {
+          "active": {
+            "version": "0.1.1",
+            "schema": 14,
+            "manifestSha256": "e409f402fe73230cf782bc086438ef48c4eb8299ddfb4cd13497ec31604f01cb",
+            "identitySha256": "46203c06c122e895c124f18f8233dab2cdf7823d16f4ad89f42eb141b39c92f4"
+          },
+          "previous": {
+            "version": "0.1.0",
+            "schema": 14,
+            "manifestSha256": "202dcc17be47f4fbf78750948ea80b7998fbdc7442d9b4098aad2597d1f848a6",
+            "identitySha256": "6dc4906d140c60bb83cd475012b803ba52c77d092f877c7cd6170a6c3390257e"
+          },
+          "candidate": null
+        },
+        "sqlite": {
+          "schema": 14,
+          "integrity": true,
+          "foreignKeyViolations": 0,
+          "sha256": "cc77bb3da95ecf259d37cf093e5a17add40862541c9eed12ee24071ca5689c10",
+          "identitySha256": "2d4f6bcf418ab2146cfed91ff50bd5ba5bfd06309dfc8781723684b2f75ea1ef"
+        },
+        "preservedFiles": [
+          "unknown.txt"
+        ],
+        "result": "PASS"
+      }
+    ],
+    "operationalHandoffExitCode": 0,
+    "sentinelCount": 4,
+    "originalProfileUnchanged": true,
+    "isolatedSentinelsUnchanged": true
+  },
+  "applicationSchemaEvolution": {
+    "sentinelsChecked": 4,
+    "scenarios": [
+      {
+        "scenario": "success",
+        "originalSchema": 14,
+        "originalSha256": "7bb995b87ce7f2c7c3f27ff4d3fbbea72fc9bfb8cb1814b7e2c98b06e007ad0a",
+        "originalDataPreserved": true,
+        "journal": "confirmed",
+        "result": "PASS",
+        "selectedSchema": 15,
+        "selectedSha256AfterWrite": "f0c7f3f53ed7eb97e890a0baeaff9e60fb2ab43f85b333c69bfa88374db9ff00",
+        "incompatibleRollbackRejected": true,
+        "olderLauncherDelegated": true
+      },
+      {
+        "scenario": "failure",
+        "originalSchema": 14,
+        "originalSha256": "13b4346351ff2240ff53436d2c2eecaa37de357dec41c1a9303e6e061863cf0b",
+        "originalDataPreserved": true,
+        "journal": "openingFailed",
+        "result": "PASS"
+      },
+      {
+        "scenario": "interrupt",
+        "before": "migrating",
+        "after": "openingFailed",
+        "observedRollbackJournalBeforeCancellation": true,
+        "processOutcome": "cancelled",
+        "originalSchema": 14,
+        "originalSha256": "f3eec894e54b2af0566122479e659d85ec765802929447f92f21581580272a99",
+        "result": "PASS"
+      }
+    ],
+    "isolatedProfileUnchanged": true,
+    "originalProfileUnchanged": true
+  },
+  "sqliteStandalone": {
+    "laboratory": "P06-R2 SQLite migration",
+    "productionSchemaChanged": false,
+    "sourceBeforeAndAfter": {
+      "sha256": "07509fc86865ea9935af513b5d2f039e1654c07784540077e2e9229f0b4071b9",
+      "ntfsIdentitySha256": "b8f85551647ffcf19796cf05af649f3c86dd995e622a6a26b0f868530c6cdce7",
+      "bytes": 397312
+    },
+    "committedWalSha256": "d100a7597db65d08b1238f5a1734bf61306064f1fa5dc6df385dd819cd4f01a0",
+    "consistentBackup": {
+      "sha256": "2821e17f2c87c58f7eae19e4089f0565ea95a861880e1e4b46e2716e1fd39cf2",
+      "ntfsIdentitySha256": "e9f8215ea8ed1dc0af380a094b4ff6785297b258961d1bd9fccb3bfd6493c788",
+      "bytes": 397312
+    },
+    "validatedCandidate": {
+      "sha256": "c0526d89dc59942c0d7fd46a8c84989b266a7d27f08e0ec801dab41d04a9ea11",
+      "ntfsIdentitySha256": "523cfd25155a080d8933f17cb44fc15b7f0a7eb48cc958fa0cbe71d0828d0fa2",
+      "bytes": 401408
+    },
+    "currentDatabaseAfterUserWriteAndRollback": {
+      "sha256": "e0f78c66c6b4c1a3ad4425677e90a50f86aa54bcfc7d13b32697665f4637b1db",
+      "ntfsIdentitySha256": "523cfd25155a080d8933f17cb44fc15b7f0a7eb48cc958fa0cbe71d0828d0fa2",
+      "bytes": 401408
+    },
+    "checks": {
+      "backupIncludesCommittedWal": "PASS",
+      "invalidBackupRejected": "PASS",
+      "failedMigrationWithoutChanges": "PASS",
+      "compatibleMigrationOnIsolatedCopy": "PASS",
+      "incompatibleBinaryRollbackRejected": "PASS",
+      "compatibleBinaryRollbackPreservesNewWrites": "PASS"
+    },
+    "interruption": {
+      "checkpoint": "G",
+      "interruptedProcess": "SQLite migration worker",
+      "processExitCode": -1,
+      "interruptedAfter": "DDL, migration ledger and user_version before COMMIT",
+      "journalBeforeAndAfter": "migrating with original database selected",
+      "activeBundle": "old-bundle",
+      "activeDatabase": "original",
+      "previousBundle": null,
+      "originalSchema": 14,
+      "stagingSchemaAfterRecovery": 14,
+      "stagingDatabaseBefore": {
+        "sha256": "2821e17f2c87c58f7eae19e4089f0565ea95a861880e1e4b46e2716e1fd39cf2",
+        "ntfsIdentitySha256": "e43f64370016f05bd7ca96fb4e7487743f5738c0bf62b360d3392de0183b5b32",
+        "bytes": 397312
+      },
+      "stagingDatabaseAfter": {
+        "sha256": "2821e17f2c87c58f7eae19e4089f0565ea95a861880e1e4b46e2716e1fd39cf2",
+        "ntfsIdentitySha256": "e43f64370016f05bd7ca96fb4e7487743f5738c0bf62b360d3392de0183b5b32",
+        "bytes": 397312
+      },
+      "preservedFiles": [
+        "original.db",
+        "offline-backup.db",
+        "interrupted.db"
+      ],
+      "integrityCheck": "ok",
+      "foreignKeyViolations": 0,
+      "result": "PASS",
+      "scope": "real Windows process and SQLite with synthetic schema only"
+    },
+    "productionEvolutionApproved": false
+  },
+  "widgetCaptures": {
+    "newStates": 25,
+    "newCaptures": 225,
+    "baselineRegression": 27,
+    "total": 252
+  },
+  "localRelease": {
+    "algorithm": "SHA-256",
+    "commit": "6de233a0c13b518e4a9d253fbcb74f56829802d0",
+    "files": [
+      {
+        "path": "data/app.so",
+        "bytes": 9651088,
+        "sha256": "01C694AE4B10BAE1539F7EA01D2FA9B2E65DAB96E75EDCDA8A85E65A0603B22E"
+      },
+      {
+        "path": "data/flutter_assets/AssetManifest.bin",
+        "bytes": 174,
+        "sha256": "95C932846048ABAF939829D68CF863353C5871E075904800DE08E5CEA55A335A"
+      },
+      {
+        "path": "data/flutter_assets/assets/logos/mediaflow.svg",
+        "bytes": 606,
+        "sha256": "7F8165B26EB92B1253D652424E8E74871988935A5E0930559363457DC3EEB652"
+      },
+      {
+        "path": "data/flutter_assets/FontManifest.json",
+        "bytes": 82,
+        "sha256": "28B1EB2B3D2E1AD60B8C8B0F9100B1CCBF492F7FA97F5BEBB51EA97E73926E7D"
+      },
+      {
+        "path": "data/flutter_assets/fonts/MaterialIcons-Regular.otf",
+        "bytes": 1645184,
+        "sha256": "D9865B671A09D683D13A863089D8825E0F61A37696CE5D7D448BC8023AA62453"
+      },
+      {
+        "path": "data/flutter_assets/NativeAssetsManifest.json",
+        "bytes": 131,
+        "sha256": "4AC70F7D67ABB2FFC105D2CABFDEE68C9AA138D132107E5BE4949C539F7CE379"
+      },
+      {
+        "path": "data/flutter_assets/NOTICES.Z",
+        "bytes": 105081,
+        "sha256": "8C0A1EE103A7A41AA7A2156860FD61A84219F309C7ACAC401AEEC32A7CBE91D6"
+      },
+      {
+        "path": "data/flutter_assets/packages/material_ui/shaders/ink_sparkle.frag",
+        "bytes": 21856,
+        "sha256": "1FE8436A743884CB65078FE8C7B38E18F5365F2A2961270916F426FD13C604AF"
+      },
+      {
+        "path": "data/flutter_assets/shaders/ink_sparkle.frag",
+        "bytes": 21856,
+        "sha256": "1FE8436A743884CB65078FE8C7B38E18F5365F2A2961270916F426FD13C604AF"
+      },
+      {
+        "path": "data/flutter_assets/shaders/stretch_effect.frag",
+        "bytes": 17624,
+        "sha256": "62A899FF4E168AC6CA888CE7C2F40E5D3FBF8CA20A1C3DED781A116A6D7907E2"
+      },
+      {
+        "path": "data/icudtl.dat",
+        "bytes": 862304,
+        "sha256": "998367809A821D595928089C197B3F7959F0420F81F79D4D0DAEE53378492ED5"
+      },
+      {
+        "path": "flutter_windows.dll",
+        "bytes": 21284352,
+        "sha256": "3168C546AEB0B0E6A77ABC97E0DE95B45D13ADA150FAAAD6DE75E79ACAF3B050"
+      },
+      {
+        "path": "MediaFlow.exe",
+        "bytes": 135168,
+        "sha256": "F7DD704114384B7ED20DF84C0E0EA03C8F0D63AF18E10ED17FC02AF16837E4FE"
+      },
+      {
+        "path": "MediaFlowProcessHost.exe",
+        "bytes": 19968,
+        "sha256": "FA917903DEBDC45CB1AC8A5CC9E2C51C79CAA4CA3EAE0A4229EABDD1A2173EB3"
+      },
+      {
+        "path": "sqlite3.dll",
+        "bytes": 1709056,
+        "sha256": "2BF39F2AADAFDC59A90B260F582A8FCCEBC5B89EB94175FDBAA9148C1E1F084D"
+      }
+    ]
+  },
+  "hosted": {
+    "commit": "a6c69322e786cf32a528e12a1a839fffaa508b4a",
+    "run": 49578716090,
+    "job": 152663859948,
+    "status": "success",
+    "checks": {
+      "flutter254": true,
+      "native18": true,
+      "ntfs13": true,
+      "ico1": true,
+      "captureAllowlist252": true,
+      "engineProcessExitProof": 9,
+      "walBeforeCommitProof": 3,
+      "appInterruptionCheckpoints": [
+        "A",
+        "B",
+        "C",
+        "D",
+        "E",
+        "F",
+        "H",
+        "I",
+        "J"
+      ],
+      "schemaScenarios": [
+        "success",
+        "failure",
+        "interrupt"
+      ],
+      "syntheticMarkersAbsent": true
+    },
+    "captures": {
+      "name": "MediaFlow-Capturas-P06-R3",
+      "id": 16901831689,
+      "bytes": 11544337,
+      "sha256": "181053454359738c56f9f70da7bbf9a0dbcf387aa07dbf1c767cad612857c569",
+      "url": "https://github.com/Magayver89/MediaFlow/actions/runs/49578716090/artifacts/16901831689",
+      "images": [
+        {
+          "name": "1024x768-p06-acesso-dark.png",
+          "width": 1024,
+          "height": 768,
+          "bytes": 47256,
+          "sha256": "535d9031f57e5ec7478d3e16f1abf009c4ef42c486d4a203f5c75c3cb5eb54ce"
+        },
+        {
+          "name": "1024x768-p06-acesso-light.png",
+          "width": 1024,
+          "height": 768,
+          "bytes": 46949,
+          "sha256": "21a9e7caa15188f567458a4a2cc4d790533b8625d9b1dc026b07057b01d12ea4"
+        },
+        {
+          "name": "1024x768-p06-acesso-system.png",
+          "width": 1024,
+          "height": 768,
+          "bytes": 46448,
+          "sha256": "be07914e5e58b03b9b56dd688f74ca810588ef66172da24b19687f299a11edcf"
+        },
+        {
+          "name": "1024x768-p06-r3-dark-abertura-provisoria.png",
+          "width": 1024,
+          "height": 768,
+          "bytes": 48331,
+          "sha256": "4aa837c189dd20457752aef3fa10f53d1ad7dc9434b360c9fcddb047e04dcd69"
+        },
+        {
+          "name": "1024x768-p06-r3-dark-abertura-recusada.png",
+          "width": 1024,
+          "height": 768,
+          "bytes": 11323,
+          "sha256": "3a10da27e330695664721709f660bacf8e795ee513db5a11ffdf5aa5477486dd"
+        },
+        {
+          "name": "1024x768-p06-r3-dark-aguardando-fechamento.png",
+          "width": 1024,
+          "height": 768,
+          "bytes": 48260,
+          "sha256": "bda16887d26d178cc1e2a37ac7d1348e688081aa341d70a813c78bff3dc5bc9d"
+        },
+        {
+          "name": "1024x768-p06-r3-dark-atualizacao-disponivel.png",
+          "width": 1024,
+          "height": 768,
+          "bytes": 54837,
+          "sha256": "01b20d8279b5776f88a89a24e7f4db2a22ba5bbf2ffb1f64c97a99463d7462d8"
+        },
+        {
+          "name": "1024x768-p06-r3-dark-confirmada.png",
+          "width": 1024,
+          "height": 768,
+          "bytes": 47867,
+          "sha256": "239ea6540789619efeb4071fbe86c679ace73a25740879af39f2ad7a58f79c1b"
+        },
+        {
+          "name": "1024x768-p06-r3-dark-esquema-incompativel.png",
+          "width": 1024,
+          "height": 768,
+          "bytes": 54073,
+          "sha256": "a10fa3bd05597c9d802d0d050d3b0bbe65e4a106daaae23fe0f98115977f71da"
+        },
+        {
+          "name": "1024x768-p06-r3-dark-evolucao-sqlite.png",
+          "width": 1024,
+          "height": 768,
+          "bytes": 48516,
+          "sha256": "8f407263162dee38ad31d224f541a92d2d272b3ad9ac3c41597f3c3123cdd3dd"
+        },
+        {
+          "name": "1024x768-p06-r3-dark-falha-operacional.png",
+          "width": 1024,
+          "height": 768,
+          "bytes": 48336,
+          "sha256": "dad42600f15bd82850bdd9aa4c5e35035072e47cb29b80910a60ecf3812e058d"
+        },
+        {
+          "name": "1024x768-p06-r3-dark-falha-saude.png",
+          "width": 1024,
+          "height": 768,
+          "bytes": 47871,
+          "sha256": "3cf09b82779889ecb231e492b0c7870affb392c631080cfb05ba064dfd1706d4"
+        },
+        {
+          "name": "1024x768-p06-r3-dark-fila-ativa.png",
+          "width": 1024,
+          "height": 768,
+          "bytes": 48381,
+          "sha256": "e91924a39d17ae630a68e20c1880c8b6ef84a93f50b11389c7ec980f83d51581"
+        },
+        {
+          "name": "1024x768-p06-r3-dark-outra-janela.png",
+          "width": 1024,
+          "height": 768,
+          "bytes": 10600,
+          "sha256": "cefd02d61d0ade1a264e0c7b335533fb517076f81955c7b8b3dc720b75a97434"
+        },
+        {
+          "name": "1024x768-p06-r3-dark-pacote-validado.png",
+          "width": 1024,
+          "height": 768,
+          "bytes": 47777,
+          "sha256": "aea44a54ae406ecf955afa3f0a6563963df111668dda14c0920689f3bda977dd"
+        },
+        {
+          "name": "1024x768-p06-r3-dark-perfil-ocupado.png",
+          "width": 1024,
+          "height": 768,
+          "bytes": 49988,
+          "sha256": "b55696e6f2b34ef5532b19b74acca904f330eb3cd5361d55790c4ac66ba76d90"
+        },
+        {
+          "name": "1024x768-p06-r3-dark-preparacao.png",
+          "width": 1024,
+          "height": 768,
+          "bytes": 47782,
+          "sha256": "187d1aaf59aadcf8158b3c5eda79731756e7a6afae689d3d7a1d78f16771e9df"
+        },
+        {
+          "name": "1024x768-p06-r3-dark-progresso-transferencia.png",
+          "width": 1024,
+          "height": 768,
+          "bytes": 50267,
+          "sha256": "f06b3acbcb2fb858b94dd78c0d0b131b92de428845c1aec6e3f83b1239d877d8"
+        },
+        {
+          "name": "1024x768-p06-r3-dark-publicacao-incerta.png",
+          "width": 1024,
+          "height": 768,
+          "bytes": 50919,
+          "sha256": "142ca4491bc8767e98dd8b2a49a541bd2a53d3d60007903309a3e13fe30f1ac3"
+        },
+        {
+          "name": "1024x768-p06-r3-dark-recuperacao-pendente.png",
+          "width": 1024,
+          "height": 768,
+          "bytes": 47871,
+          "sha256": "3cf09b82779889ecb231e492b0c7870affb392c631080cfb05ba064dfd1706d4"
+        },
+        {
+          "name": "1024x768-p06-r3-dark-restauracao-confirmada.png",
+          "width": 1024,
+          "height": 768,
+          "bytes": 44953,
+          "sha256": "b3a04c770bf679e990c432ae1dd7fbf34677e92d7750c29aa3fba2a5d36ebebe"
+        },
+        {
+          "name": "1024x768-p06-r3-dark-restauracao-manual.png",
+          "width": 1024,
+          "height": 768,
+          "bytes": 45538,
+          "sha256": "c951db7bc9516175206bf94562fd03debfa50d1298990ac04f63628d97683c1c"
+        },
+        {
+          "name": "1024x768-p06-r3-dark-rollback-abertura-provisoria.png",
+          "width": 1024,
+          "height": 768,
+          "bytes": 48519,
+          "sha256": "7e6ac2ff213d0ed2dbb8579af1126d396590122b704200ef1071c33c05235e59"
+        },
+        {
+          "name": "1024x768-p06-r3-dark-rollback-aguardando-fechamento.png",
+          "width": 1024,
+          "height": 768,
+          "bytes": 48762,
+          "sha256": "923c547bfc5ba4846e5cd23af8dd796e6b2821f3d1d679a9240f2e58069ab02f"
+        },
+        {
+          "name": "1024x768-p06-r3-dark-rollback-concluido.png",
+          "width": 1024,
+          "height": 768,
+          "bytes": 48166,
+          "sha256": "7826cc67947997c4d4290f8149596a3c31c7594262d507625fa8ba7bc61d26d1"
+        },
+        {
+          "name": "1024x768-p06-r3-dark-rollback-disponivel.png",
+          "width": 1024,
+          "height": 768,
+          "bytes": 47867,
+          "sha256": "239ea6540789619efeb4071fbe86c679ace73a25740879af39f2ad7a58f79c1b"
+        },
+        {
+          "name": "1024x768-p06-r3-dark-rollback-em-verificacao.png",
+          "width": 1024,
+          "height": 768,
+          "bytes": 48388,
+          "sha256": "cc41f133ef1a9c795a86c28ec710c4e5911caa31ba9c6b094940e6d3d4fac150"
+        },
+        {
+          "name": "1024x768-p06-r3-dark-saude-preliminar.png",
+          "width": 1024,
+          "height": 768,
+          "bytes": 48260,
+          "sha256": "1c6b2552079f115692472e4337cb62bb58c916dbd9b1834e440f28301709248e"
+        },
+        {
+          "name": "1024x768-p06-r3-light-abertura-provisoria.png",
+          "width": 1024,
+          "height": 768,
+          "bytes": 47909,
+          "sha256": "3e33c57743ecc5d10ec9721f4e7f5a7ce5cdbbc755c6f35f31664eb6293ad731"
+        },
+        {
+          "name": "1024x768-p06-r3-light-abertura-recusada.png",
+          "width": 1024,
+          "height": 768,
+          "bytes": 11415,
+          "sha256": "bd758d497e6d961cb959954e0c1a1bdfbaa60a565255914feb1b4dbb124d6745"
+        },
+        {
+          "name": "1024x768-p06-r3-light-aguardando-fechamento.png",
+          "width": 1024,
+          "height": 768,
+          "bytes": 47855,
+          "sha256": "e23269d01643bb0a1408b9e498e21170ff8d9f6f62315ebb9ac75ab3339c0535"
+        },
+        {
+          "name": "1024x768-p06-r3-light-atualizacao-disponivel.png",
+          "width": 1024,
+          "height": 768,
+          "bytes": 54454,
+          "sha256": "2788b2a54e0f35fcdc204a69b528b7baee0b839de4f7c6ca49a2457d1acab69b"
+        },
+        {
+          "name": "1024x768-p06-r3-light-confirmada.png",
+          "width": 1024,
+          "height": 768,
+          "bytes": 47420,
+          "sha256": "547843fb9c3d6b4f8e6ea39d82a3eb5bd1fc4e1f763deab297280383b942ef0f"
+        },
+        {
+          "name": "1024x768-p06-r3-light-esquema-incompativel.png",
+          "width": 1024,
+          "height": 768,
+          "bytes": 53611,
+          "sha256": "967a9b0633e6e6e40364db24b90dfd9567baaf6a5d83f8282561b3ac1d5061b8"
+        },
+        {
+          "name": "1024x768-p06-r3-light-evolucao-sqlite.png",
+          "width": 1024,
+          "height": 768,
+          "bytes": 48091,
+          "sha256": "0409759f460b4fc8b4499b944e6b390ad6255ccd6db4ca44bdbab76d18eae785"
+        },
+        {
+          "name": "1024x768-p06-r3-light-falha-operacional.png",
+          "width": 1024,
+          "height": 768,
+          "bytes": 47884,
+          "sha256": "ab3378c4fc4179b0362a7f196c49aed23e78bd9f9b0f9ce76f6ca1aca7929745"
+        },
+        {
+          "name": "1024x768-p06-r3-light-falha-saude.png",
+          "width": 1024,
+          "height": 768,
+          "bytes": 47441,
+          "sha256": "c9fa0a8f40f948aec6f83213cb06a42b8752d07e0e894ccfb970e433a0aa3663"
+        },
+        {
+          "name": "1024x768-p06-r3-light-fila-ativa.png",
+          "width": 1024,
+          "height": 768,
+          "bytes": 48327,
+          "sha256": "788842c23df56169e033b07a08f583241288d63aa739893d8bf8a1861ac6d912"
+        },
+        {
+          "name": "1024x768-p06-r3-light-outra-janela.png",
+          "width": 1024,
+          "height": 768,
+          "bytes": 10694,
+          "sha256": "930c0fc805e5a0da919a83140a910566a6dfd6373f1e94bca3bc4329c77d5b90"
+        },
+        {
+          "name": "1024x768-p06-r3-light-pacote-validado.png",
+          "width": 1024,
+          "height": 768,
+          "bytes": 47332,
+          "sha256": "f98ca4beae8ca265910457308481bd743c1da52083de7ac5facda7c761078b80"
+        },
+        {
+          "name": "1024x768-p06-r3-light-perfil-ocupado.png",
+          "width": 1024,
+          "height": 768,
+          "bytes": 49541,
+          "sha256": "7d69a78624a1180fc25f9d5fc1eaed1c9cf56e3eab706409f7df38ae051ffdb8"
+        },
+        {
+          "name": "1024x768-p06-r3-light-preparacao.png",
+          "width": 1024,
+          "height": 768,
+          "bytes": 47343,
+          "sha256": "b47276e932d94f965aa75fb9e87f944bf5dfd0d189027d40540e0b06b83a5f87"
+        },
+        {
+          "name": "1024x768-p06-r3-light-progresso-transferencia.png",
+          "width": 1024,
+          "height": 768,
+          "bytes": 50128,
+          "sha256": "84a5a802cef35a4a002c36a5b1820b057c5440828e2d836fee47e5643399ea55"
+        },
+        {
+          "name": "1024x768-p06-r3-light-publicacao-incerta.png",
+          "width": 1024,
+          "height": 768,
+          "bytes": 50488,
+          "sha256": "9be46d6f430f233d975e22771247af71d733f1468b602f910dfdab7b11a5aecc"
+        },
+        {
+          "name": "1024x768-p06-r3-light-recuperacao-pendente.png",
+          "width": 1024,
+          "height": 768,
+          "bytes": 47441,
+          "sha256": "c9fa0a8f40f948aec6f83213cb06a42b8752d07e0e894ccfb970e433a0aa3663"
+        },
+        {
+          "name": "1024x768-p06-r3-light-restauracao-confirmada.png",
+          "width": 1024,
+          "height": 768,
+          "bytes": 44750,
+          "sha256": "8a117ad216b0f5992407d147c6103d11bb3aa9105e8feb854c7c007c74af6cf3"
+        },
+        {
+          "name": "1024x768-p06-r3-light-restauracao-manual.png",
+          "width": 1024,
+          "height": 768,
+          "bytes": 45532,
+          "sha256": "342f025745791a3fda0b4b41995be87bf19376af508a0049bc08138ba856ba05"
+        },
+        {
+          "name": "1024x768-p06-r3-light-rollback-abertura-provisoria.png",
+          "width": 1024,
+          "height": 768,
+          "bytes": 48103,
+          "sha256": "036766224d4f04f456266c520cff278d55ba38bb8d0743aef93a85a2fd17e653"
+        },
+        {
+          "name": "1024x768-p06-r3-light-rollback-aguardando-fechamento.png",
+          "width": 1024,
+          "height": 768,
+          "bytes": 48366,
+          "sha256": "ffb284ed44c018fa154e200487f187f02b3a79b50c13101c869b676a8be8b4ef"
+        },
+        {
+          "name": "1024x768-p06-r3-light-rollback-concluido.png",
+          "width": 1024,
+          "height": 768,
+          "bytes": 47742,
+          "sha256": "84b5b6c135236da0ebcf532730aaeebfc2a1a1748e6c3569f73af449f127e4ed"
+        },
+        {
+          "name": "1024x768-p06-r3-light-rollback-disponivel.png",
+          "width": 1024,
+          "height": 768,
+          "bytes": 47420,
+          "sha256": "547843fb9c3d6b4f8e6ea39d82a3eb5bd1fc4e1f763deab297280383b942ef0f"
+        },
+        {
+          "name": "1024x768-p06-r3-light-rollback-em-verificacao.png",
+          "width": 1024,
+          "height": 768,
+          "bytes": 47954,
+          "sha256": "13600d901755f965140f9a109472a7010d53535f53f32fe5ee2008ed69f44b90"
+        },
+        {
+          "name": "1024x768-p06-r3-light-saude-preliminar.png",
+          "width": 1024,
+          "height": 768,
+          "bytes": 47831,
+          "sha256": "60f1e79eedd40ce66301411dcea72fbf22d43baa7be3bf2ad8233957fe870776"
+        },
+        {
+          "name": "1024x768-p06-r3-system-abertura-provisoria.png",
+          "width": 1024,
+          "height": 768,
+          "bytes": 47868,
+          "sha256": "1d79079beca226969657e40fb64ef6095ccc8cbcfd91192dcbfa3b54381decc8"
+        },
+        {
+          "name": "1024x768-p06-r3-system-abertura-recusada.png",
+          "width": 1024,
+          "height": 768,
+          "bytes": 11323,
+          "sha256": "3a10da27e330695664721709f660bacf8e795ee513db5a11ffdf5aa5477486dd"
+        },
+        {
+          "name": "1024x768-p06-r3-system-aguardando-fechamento.png",
+          "width": 1024,
+          "height": 768,
+          "bytes": 47799,
+          "sha256": "c1ce6b456e955087bd9c0103d49f5789a8f7e1b992df79164fe0d1cbd0879fed"
+        },
+        {
+          "name": "1024x768-p06-r3-system-atualizacao-disponivel.png",
+          "width": 1024,
+          "height": 768,
+          "bytes": 54350,
+          "sha256": "d1e5050a6651272b328a805e0b7f03ab0bc2b7f0942868d16bf89ba80a1e29aa"
+        },
+        {
+          "name": "1024x768-p06-r3-system-confirmada.png",
+          "width": 1024,
+          "height": 768,
+          "bytes": 47399,
+          "sha256": "27cba96fe23f7013af25375a8c77b575ac0e7253b006b9dba2f1efcf0a4c9c25"
+        },
+        {
+          "name": "1024x768-p06-r3-system-esquema-incompativel.png",
+          "width": 1024,
+          "height": 768,
+          "bytes": 53595,
+          "sha256": "c406baf5aa2a112254864ab6bcc4422909e7a4b322e845bc99b0adadfede864d"
+        },
+        {
+          "name": "1024x768-p06-r3-system-evolucao-sqlite.png",
+          "width": 1024,
+          "height": 768,
+          "bytes": 48049,
+          "sha256": "b13a1e3d8ac2c6c484fa8c217d749961564d83378b97ab0e3b8d2abf05db1946"
+        },
+        {
+          "name": "1024x768-p06-r3-system-falha-operacional.png",
+          "width": 1024,
+          "height": 768,
+          "bytes": 47870,
+          "sha256": "3f8b5813b430de78002d59b9ad3a7cad004308e7c8a832fc845b4760f39c5fd7"
+        },
+        {
+          "name": "1024x768-p06-r3-system-falha-saude.png",
+          "width": 1024,
+          "height": 768,
+          "bytes": 47403,
+          "sha256": "055c6305266ff03653b6e38db41fad146b3df7cc862c2b07ce950a81db01787e"
+        },
+        {
+          "name": "1024x768-p06-r3-system-fila-ativa.png",
+          "width": 1024,
+          "height": 768,
+          "bytes": 47910,
+          "sha256": "a3113e0c460b7a32ca07a6ef6298d8e9fd7113bd16a2cd08d72f034965b956be"
+        },
+        {
+          "name": "1024x768-p06-r3-system-outra-janela.png",
+          "width": 1024,
+          "height": 768,
+          "bytes": 10600,
+          "sha256": "cefd02d61d0ade1a264e0c7b335533fb517076f81955c7b8b3dc720b75a97434"
+        },
+        {
+          "name": "1024x768-p06-r3-system-pacote-validado.png",
+          "width": 1024,
+          "height": 768,
+          "bytes": 47309,
+          "sha256": "b256bc1567b3bee0d2b9dc2157110cd1cfba550724245b71e79ec274ea50cadf"
+        },
+        {
+          "name": "1024x768-p06-r3-system-perfil-ocupado.png",
+          "width": 1024,
+          "height": 768,
+          "bytes": 49525,
+          "sha256": "7780b5fb7c9bfd1e048b45ef7abf3504004ac07c160b5fa3086790b4f17af341"
+        },
+        {
+          "name": "1024x768-p06-r3-system-preparacao.png",
+          "width": 1024,
+          "height": 768,
+          "bytes": 47314,
+          "sha256": "d29530215f40cf7085dd4f93aa63dca64fa28ba453773cd21d6518b81158e6bd"
+        },
+        {
+          "name": "1024x768-p06-r3-system-progresso-transferencia.png",
+          "width": 1024,
+          "height": 768,
+          "bytes": 49782,
+          "sha256": "e645cdffbb70d0e2e901405a75c6026f1bde865438749343449814b4bea6b08b"
+        },
+        {
+          "name": "1024x768-p06-r3-system-publicacao-incerta.png",
+          "width": 1024,
+          "height": 768,
+          "bytes": 50456,
+          "sha256": "a95e6d9fb21b5f48198d7f6c5c20391e4606d5f8b39579d797d454eaa216e40a"
+        },
+        {
+          "name": "1024x768-p06-r3-system-recuperacao-pendente.png",
+          "width": 1024,
+          "height": 768,
+          "bytes": 47403,
+          "sha256": "055c6305266ff03653b6e38db41fad146b3df7cc862c2b07ce950a81db01787e"
+        },
+        {
+          "name": "1024x768-p06-r3-system-restauracao-confirmada.png",
+          "width": 1024,
+          "height": 768,
+          "bytes": 44492,
+          "sha256": "bc8dad6ccffcce478c0f45ff8f9eec9f7e340dba38dedec148c8c8367bd6dc63"
+        },
+        {
+          "name": "1024x768-p06-r3-system-restauracao-manual.png",
+          "width": 1024,
+          "height": 768,
+          "bytes": 45142,
+          "sha256": "2288b3f13b8e19189c3393f7538d516004b8e7e1a0a3cc63b8ce7268da814c3b"
+        },
+        {
+          "name": "1024x768-p06-r3-system-rollback-abertura-provisoria.png",
+          "width": 1024,
+          "height": 768,
+          "bytes": 48053,
+          "sha256": "762a1b2f6009460b440ade3920dc5d03c11361a637e5cf5cfdf0f2556e3742cf"
+        },
+        {
+          "name": "1024x768-p06-r3-system-rollback-aguardando-fechamento.png",
+          "width": 1024,
+          "height": 768,
+          "bytes": 48292,
+          "sha256": "188c464169cdaeb52ff23e79642975350d79de8e69dc406cf0aefe5022749d2f"
+        },
+        {
+          "name": "1024x768-p06-r3-system-rollback-concluido.png",
+          "width": 1024,
+          "height": 768,
+          "bytes": 47700,
+          "sha256": "3154c4bd643311729d95439a7f1d916484da4c6210ea89ebb7a2069c67b32ff9"
+        },
+        {
+          "name": "1024x768-p06-r3-system-rollback-disponivel.png",
+          "width": 1024,
+          "height": 768,
+          "bytes": 47399,
+          "sha256": "27cba96fe23f7013af25375a8c77b575ac0e7253b006b9dba2f1efcf0a4c9c25"
+        },
+        {
+          "name": "1024x768-p06-r3-system-rollback-em-verificacao.png",
+          "width": 1024,
+          "height": 768,
+          "bytes": 47922,
+          "sha256": "6576edbee7716325104277dab7bac8bd56d354580d3728f7c69e6fcab28f2b68"
+        },
+        {
+          "name": "1024x768-p06-r3-system-saude-preliminar.png",
+          "width": 1024,
+          "height": 768,
+          "bytes": 47793,
+          "sha256": "0ed64902d2f2822a8b9e02cef2a19b21dbac77de4d45a659658cbbbdb07629ff"
+        },
+        {
+          "name": "1280x720-p06-acesso-dark.png",
+          "width": 1280,
+          "height": 720,
+          "bytes": 46401,
+          "sha256": "992abfd8b4c0f48506a9b5080d70d27152879e7d85bce19b7368f49fcef623d8"
+        },
+        {
+          "name": "1280x720-p06-acesso-light.png",
+          "width": 1280,
+          "height": 720,
+          "bytes": 46021,
+          "sha256": "b1414cde4a8b398eb818ab9da6a82f3c2d6f3b981c4ad929b12dcdd74b8b24f6"
+        },
+        {
+          "name": "1280x720-p06-acesso-system.png",
+          "width": 1280,
+          "height": 720,
+          "bytes": 45507,
+          "sha256": "acd96f1048eae4feca838f4482c416abb5995d20525e5fe9c592ca1f5639168b"
+        },
+        {
+          "name": "1280x720-p06-r2-desconexao.png",
+          "width": 1280,
+          "height": 720,
+          "bytes": 42696,
+          "sha256": "b62e7c6c328eda969606e323da452a97e64f588d7572d46d44ac09e8cf080965"
+        },
+        {
+          "name": "1280x720-p06-r2-diagnostico.png",
+          "width": 1280,
+          "height": 720,
+          "bytes": 47153,
+          "sha256": "0e640dea37a1e919d11b84a3d49aa0f5fb5bf5976df158ec9e68f522c44d7c6f"
+        },
+        {
+          "name": "1280x720-p06-r2-downloads-preservado.png",
+          "width": 1280,
+          "height": 720,
+          "bytes": 38053,
+          "sha256": "7a387fad683e4dc78e231481a9b6010fb5a2dd3341a8dd6d75a5749cadddd945"
+        },
+        {
+          "name": "1280x720-p06-r2-exportacao-sanitizada.png",
+          "width": 1280,
+          "height": 720,
+          "bytes": 48620,
+          "sha256": "59070311091b0f62eb23aca95f69ad8c0ba644d8ca823dd8565bc4266426d474"
+        },
+        {
+          "name": "1280x720-p06-r2-firefox-autorizado.png",
+          "width": 1280,
+          "height": 720,
+          "bytes": 45063,
+          "sha256": "c63dc78ef019b3768699d2bd71324f67aa755d28d572a56dd8416983061f77cb"
+        },
+        {
+          "name": "1280x720-p06-r2-identidade-firefox-divergente.png",
+          "width": 1280,
+          "height": 720,
+          "bytes": 44786,
+          "sha256": "e8e398acf4cc377a7bdf97c6d8f2b562082f46783ecef337b98368406e9d3a33"
+        },
+        {
+          "name": "1280x720-p06-r2-inicio-preservado.png",
+          "width": 1280,
+          "height": 720,
+          "bytes": 48117,
+          "sha256": "6f780397e19d757de7ce8ff165b9541a9f46af1c43cb837bed186c61f319c786"
+        },
+        {
+          "name": "1280x720-p06-r2-pacote-recusado.png",
+          "width": 1280,
+          "height": 720,
+          "bytes": 44903,
+          "sha256": "faa7ecefaa852e9b4e8b657d000806a0f3ddca75cef11aff2c83de3ff79433bf"
+        },
+        {
+          "name": "1280x720-p06-r2-progresso-atualizacao.png",
+          "width": 1280,
+          "height": 720,
+          "bytes": 43887,
+          "sha256": "571718372423506bbc28793c68d74628daf5e1b07540cd1d4ed4c81c662e699f"
+        },
+        {
+          "name": "1280x720-p06-r2-teste-acesso-andamento.png",
+          "width": 1280,
+          "height": 720,
+          "bytes": 43288,
+          "sha256": "615c81f69498304de4274b35afa85a9c1677640bd9fc16452a3d1e00cc6bd916"
+        },
+        {
+          "name": "1280x720-p06-r2-teste-acesso-falha.png",
+          "width": 1280,
+          "height": 720,
+          "bytes": 44325,
+          "sha256": "f3148e6f4476f5e41f61ef0f403a4dc7b39fea6c2687b45fc78c69f1e40221d2"
+        },
+        {
+          "name": "1280x720-p06-r2-teste-acesso-sucesso.png",
+          "width": 1280,
+          "height": 720,
+          "bytes": 45293,
+          "sha256": "82eaa438384d154db2c22341070eb4476bcfb859fa8dbd49b38c1dcf3a13dfcd"
+        },
+        {
+          "name": "1280x720-p06-r3-dark-abertura-provisoria.png",
+          "width": 1280,
+          "height": 720,
+          "bytes": 45108,
+          "sha256": "41a8155cbb57a276b37de2fb4930d8b95911ae34078d276f73e48979a2d1e9bf"
+        },
+        {
+          "name": "1280x720-p06-r3-dark-abertura-recusada.png",
+          "width": 1280,
+          "height": 720,
+          "bytes": 11686,
+          "sha256": "d029f2252d0e2a4c2412e3e93d51a57c50bee1ad6b71765e3a9328cac0d734a9"
+        },
+        {
+          "name": "1280x720-p06-r3-dark-aguardando-fechamento.png",
+          "width": 1280,
+          "height": 720,
+          "bytes": 45048,
+          "sha256": "cdeb4cd513e87526fa4f51e18a99600d4b2fe31b0bf7107a627517f0a17c7f51"
+        },
+        {
+          "name": "1280x720-p06-r3-dark-atualizacao-disponivel.png",
+          "width": 1280,
+          "height": 720,
+          "bytes": 51795,
+          "sha256": "eed8fc702db46d98cacffb69d47e1630805f21a78cb23a222364e62632a16d1f"
+        },
+        {
+          "name": "1280x720-p06-r3-dark-confirmada.png",
+          "width": 1280,
+          "height": 720,
+          "bytes": 44615,
+          "sha256": "88a99568aa1e6e980123334bc6695978979ad3360daa31a7b0f8bb107afdadf5"
+        },
+        {
+          "name": "1280x720-p06-r3-dark-esquema-incompativel.png",
+          "width": 1280,
+          "height": 720,
+          "bytes": 53112,
+          "sha256": "a67ff896c0d9128d4b57dd9c9bbe8f9165013219008cea184e6bd67b4b175c9d"
+        },
+        {
+          "name": "1280x720-p06-r3-dark-evolucao-sqlite.png",
+          "width": 1280,
+          "height": 720,
+          "bytes": 45287,
+          "sha256": "ba4397e6089876928ce047bf4bf5c2085fc40f738678e2e904630e6607196b24"
+        },
+        {
+          "name": "1280x720-p06-r3-dark-falha-operacional.png",
+          "width": 1280,
+          "height": 720,
+          "bytes": 45060,
+          "sha256": "4d45623080a3cfee4a6ef6859d92be0d5890443f86d0c72a9bbc9425ab51e6d8"
+        },
+        {
+          "name": "1280x720-p06-r3-dark-falha-saude.png",
+          "width": 1280,
+          "height": 720,
+          "bytes": 44663,
+          "sha256": "b85cbebe14e127151ad6e54aa443c9d542f33d81697e53f379ec61edae9a5d0b"
+        },
+        {
+          "name": "1280x720-p06-r3-dark-fila-ativa.png",
+          "width": 1280,
+          "height": 720,
+          "bytes": 45205,
+          "sha256": "a3033941cb2d8ce68caf872ee43b3b3e46a12996f7cca1ee5bd55cdee1c99dad"
+        },
+        {
+          "name": "1280x720-p06-r3-dark-outra-janela.png",
+          "width": 1280,
+          "height": 720,
+          "bytes": 10973,
+          "sha256": "374278cc29102b2ce414feb39c6bd571dca2fd8116028e3f92d20cef52209fe1"
+        },
+        {
+          "name": "1280x720-p06-r3-dark-pacote-validado.png",
+          "width": 1280,
+          "height": 720,
+          "bytes": 44472,
+          "sha256": "592dcefc756d2609df38917ddd330a45db8c7e5aedef7f7234259eca0830f0f7"
+        },
+        {
+          "name": "1280x720-p06-r3-dark-perfil-ocupado.png",
+          "width": 1280,
+          "height": 720,
+          "bytes": 45199,
+          "sha256": "f698fa0840365acd4d41ea48779fdc7f3512b2fc9924875357cc874ff4b43e7f"
+        },
+        {
+          "name": "1280x720-p06-r3-dark-preparacao.png",
+          "width": 1280,
+          "height": 720,
+          "bytes": 44501,
+          "sha256": "4b56b17a2420195da4ef7c2ae0d4af0c5c9598a4260550d989d2d07a21fe1baf"
+        },
+        {
+          "name": "1280x720-p06-r3-dark-progresso-transferencia.png",
+          "width": 1280,
+          "height": 720,
+          "bytes": 49500,
+          "sha256": "78b506c78f8f0f2e9c160add9f964dc8f10cafd4887c5d24a79d173eebb684f4"
+        },
+        {
+          "name": "1280x720-p06-r3-dark-publicacao-incerta.png",
+          "width": 1280,
+          "height": 720,
+          "bytes": 46178,
+          "sha256": "71969f2a61c6974295b25df20e40343456c3163339d792b5c10dc7e886112447"
+        },
+        {
+          "name": "1280x720-p06-r3-dark-recuperacao-pendente.png",
+          "width": 1280,
+          "height": 720,
+          "bytes": 44663,
+          "sha256": "b85cbebe14e127151ad6e54aa443c9d542f33d81697e53f379ec61edae9a5d0b"
+        },
+        {
+          "name": "1280x720-p06-r3-dark-restauracao-confirmada.png",
+          "width": 1280,
+          "height": 720,
+          "bytes": 41833,
+          "sha256": "d6828e78477de7c76b98e4b0c19d7cb97ef4488a48b985f2209412087d355261"
+        },
+        {
+          "name": "1280x720-p06-r3-dark-restauracao-manual.png",
+          "width": 1280,
+          "height": 720,
+          "bytes": 46178,
+          "sha256": "cb1dba156a4f95236a2dabf778f864b3ac700976d1ca55a48eab8353a690d35a"
+        },
+        {
+          "name": "1280x720-p06-r3-dark-rollback-abertura-provisoria.png",
+          "width": 1280,
+          "height": 720,
+          "bytes": 45246,
+          "sha256": "829da2462655f8d11b333a47a83ee3d072cf0325ee46e6a8697ad3a4c2dfcaac"
+        },
+        {
+          "name": "1280x720-p06-r3-dark-rollback-aguardando-fechamento.png",
+          "width": 1280,
+          "height": 720,
+          "bytes": 45655,
+          "sha256": "59ebff91f58cc309874d8c49b5f463f17bb17165578560f46e27f2ca28349a92"
+        },
+        {
+          "name": "1280x720-p06-r3-dark-rollback-concluido.png",
+          "width": 1280,
+          "height": 720,
+          "bytes": 44887,
+          "sha256": "6ac0e73520f04b729e601fd91ee113ad865aaef02c71b905d157dc1ca4f73934"
+        },
+        {
+          "name": "1280x720-p06-r3-dark-rollback-disponivel.png",
+          "width": 1280,
+          "height": 720,
+          "bytes": 44615,
+          "sha256": "88a99568aa1e6e980123334bc6695978979ad3360daa31a7b0f8bb107afdadf5"
+        },
+        {
+          "name": "1280x720-p06-r3-dark-rollback-em-verificacao.png",
+          "width": 1280,
+          "height": 720,
+          "bytes": 45067,
+          "sha256": "3e08c3a9b158282c86413d392f1fa738c23abc0df471cde87566a4e9e34a097f"
+        },
+        {
+          "name": "1280x720-p06-r3-dark-saude-preliminar.png",
+          "width": 1280,
+          "height": 720,
+          "bytes": 45018,
+          "sha256": "90fc6c4f1fefd159801f7aee3b87ce54c13365089b7f0e169e77efd99c41efb9"
+        },
+        {
+          "name": "1280x720-p06-r3-light-abertura-provisoria.png",
+          "width": 1280,
+          "height": 720,
+          "bytes": 44855,
+          "sha256": "dff3a7f77c2be325ff42bce25b8eff69f4fb26b13377c77c9f605d1e538deb51"
+        },
+        {
+          "name": "1280x720-p06-r3-light-abertura-recusada.png",
+          "width": 1280,
+          "height": 720,
+          "bytes": 11767,
+          "sha256": "6f3350c24b707153c7fcea0ab8bfd7c27100451010166d22648f959b00ea9179"
+        },
+        {
+          "name": "1280x720-p06-r3-light-aguardando-fechamento.png",
+          "width": 1280,
+          "height": 720,
+          "bytes": 44858,
+          "sha256": "938b0b752701b5a3c493ab179a35d782d2893fa2a1a5c186a22222bcacddc051"
+        },
+        {
+          "name": "1280x720-p06-r3-light-atualizacao-disponivel.png",
+          "width": 1280,
+          "height": 720,
+          "bytes": 51436,
+          "sha256": "e77d5061975a7118880abedf7ffb11272470a4ae7f3ba7ac2be75c42d24b72af"
+        },
+        {
+          "name": "1280x720-p06-r3-light-confirmada.png",
+          "width": 1280,
+          "height": 720,
+          "bytes": 44356,
+          "sha256": "34d4ad653eae33dc1f965c8bb58829c58eef6ae5f0a9421a22d7c38e8573ef2d"
+        },
+        {
+          "name": "1280x720-p06-r3-light-esquema-incompativel.png",
+          "width": 1280,
+          "height": 720,
+          "bytes": 52817,
+          "sha256": "bc47ae55af9243f64fb0fa3dc60bd3637db421b88ba5cf5e24ada10b0331218e"
+        },
+        {
+          "name": "1280x720-p06-r3-light-evolucao-sqlite.png",
+          "width": 1280,
+          "height": 720,
+          "bytes": 45053,
+          "sha256": "08231bd6a21b930d116a61a6c359e497ecaa52d43853ad2f559962e1efd4fb63"
+        },
+        {
+          "name": "1280x720-p06-r3-light-falha-operacional.png",
+          "width": 1280,
+          "height": 720,
+          "bytes": 44806,
+          "sha256": "29cb08f514c7f8646caf397e715ca1fb8f573ec054293e0939b7211d6e7dd5fa"
+        },
+        {
+          "name": "1280x720-p06-r3-light-falha-saude.png",
+          "width": 1280,
+          "height": 720,
+          "bytes": 44413,
+          "sha256": "c2348de95246618cf8a5df219e4d1855e24798f2a4387f18602090e8702e24f2"
+        },
+        {
+          "name": "1280x720-p06-r3-light-fila-ativa.png",
+          "width": 1280,
+          "height": 720,
+          "bytes": 45165,
+          "sha256": "8290b1c4abe511f652e3685edb6c467a32d7979101b90aa47b27d08212bf7fb6"
+        },
+        {
+          "name": "1280x720-p06-r3-light-outra-janela.png",
+          "width": 1280,
+          "height": 720,
+          "bytes": 11066,
+          "sha256": "cb614b622e9c5f8c1c8e9d8ca55c05fa3aa2947be014cb3dd0920b59958a8ddd"
+        },
+        {
+          "name": "1280x720-p06-r3-light-pacote-validado.png",
+          "width": 1280,
+          "height": 720,
+          "bytes": 44231,
+          "sha256": "b0e3bdb2f6c6a1e5c67046ac40359ff0fc4833711b77170a9e9f608a8daa3fdd"
+        },
+        {
+          "name": "1280x720-p06-r3-light-perfil-ocupado.png",
+          "width": 1280,
+          "height": 720,
+          "bytes": 45020,
+          "sha256": "41715b2a8aa87a879b4b87ce69e0556061332a2006f4361c88925f4391fd5899"
+        },
+        {
+          "name": "1280x720-p06-r3-light-preparacao.png",
+          "width": 1280,
+          "height": 720,
+          "bytes": 44253,
+          "sha256": "34e86bf9e561ac5cd41e6e3f3bd055e4c60237aab591eb9a6cae18f9cfc74f0d"
+        },
+        {
+          "name": "1280x720-p06-r3-light-progresso-transferencia.png",
+          "width": 1280,
+          "height": 720,
+          "bytes": 49594,
+          "sha256": "c0499dd8d5af4f98b29c7b8bae05f6ee2b6475f441c67baff065ddd9552db097"
+        },
+        {
+          "name": "1280x720-p06-r3-light-publicacao-incerta.png",
+          "width": 1280,
+          "height": 720,
+          "bytes": 45989,
+          "sha256": "bfe462006fce2dc95728a668d7eda2c009cdc46b15b25e08246a0a1d79788bb7"
+        },
+        {
+          "name": "1280x720-p06-r3-light-recuperacao-pendente.png",
+          "width": 1280,
+          "height": 720,
+          "bytes": 44413,
+          "sha256": "c2348de95246618cf8a5df219e4d1855e24798f2a4387f18602090e8702e24f2"
+        },
+        {
+          "name": "1280x720-p06-r3-light-restauracao-confirmada.png",
+          "width": 1280,
+          "height": 720,
+          "bytes": 41756,
+          "sha256": "bb5bc764e1420713d00acf57296aee48c9f0060ad3be73bd5b010908be97a163"
+        },
+        {
+          "name": "1280x720-p06-r3-light-restauracao-manual.png",
+          "width": 1280,
+          "height": 720,
+          "bytes": 46362,
+          "sha256": "c892be150d9d99bf24ce04151935915f7e7e0cb482db66925188d3f3ac9e69c4"
+        },
+        {
+          "name": "1280x720-p06-r3-light-rollback-abertura-provisoria.png",
+          "width": 1280,
+          "height": 720,
+          "bytes": 45023,
+          "sha256": "981a4fd34b48d39e91e633762d1bc7fb0e497876395d37a14c1728b4456f7a54"
+        },
+        {
+          "name": "1280x720-p06-r3-light-rollback-aguardando-fechamento.png",
+          "width": 1280,
+          "height": 720,
+          "bytes": 45438,
+          "sha256": "59ca4843a172882bcc877fbd4a93dec48d3d30dede121112ed4dd3c05dbc4d95"
+        },
+        {
+          "name": "1280x720-p06-r3-light-rollback-concluido.png",
+          "width": 1280,
+          "height": 720,
+          "bytes": 44649,
+          "sha256": "fba12afb254462ed389d9d82176930734c3aceb49342019e145e896aaea2fd95"
+        },
+        {
+          "name": "1280x720-p06-r3-light-rollback-disponivel.png",
+          "width": 1280,
+          "height": 720,
+          "bytes": 44356,
+          "sha256": "34d4ad653eae33dc1f965c8bb58829c58eef6ae5f0a9421a22d7c38e8573ef2d"
+        },
+        {
+          "name": "1280x720-p06-r3-light-rollback-em-verificacao.png",
+          "width": 1280,
+          "height": 720,
+          "bytes": 44832,
+          "sha256": "c2e629fb5e3a89caa83e01e206f7f7826cfb03be2a70b5936814c510f55d56a8"
+        },
+        {
+          "name": "1280x720-p06-r3-light-saude-preliminar.png",
+          "width": 1280,
+          "height": 720,
+          "bytes": 44777,
+          "sha256": "c033d3760cfe18e1fe622f7f7bf9595d322e0203821c214db5b11a50ae9fccb6"
+        },
+        {
+          "name": "1280x720-p06-r3-system-abertura-provisoria.png",
+          "width": 1280,
+          "height": 720,
+          "bytes": 44605,
+          "sha256": "5591991b29ac8995673037d42e65d2f3a60917191befb0174b531548d92366ea"
+        },
+        {
+          "name": "1280x720-p06-r3-system-abertura-recusada.png",
+          "width": 1280,
+          "height": 720,
+          "bytes": 11686,
+          "sha256": "d029f2252d0e2a4c2412e3e93d51a57c50bee1ad6b71765e3a9328cac0d734a9"
+        },
+        {
+          "name": "1280x720-p06-r3-system-aguardando-fechamento.png",
+          "width": 1280,
+          "height": 720,
+          "bytes": 44568,
+          "sha256": "ad499b76952d785ad3dadb037c9634a403fd4a0bc7bcca1efd1eb313d8db7f7b"
+        },
+        {
+          "name": "1280x720-p06-r3-system-atualizacao-disponivel.png",
+          "width": 1280,
+          "height": 720,
+          "bytes": 51299,
+          "sha256": "899a9c624bcf72b714b8bf1c8444fe170f9c218f26a50b44e8466e686e534da5"
+        },
+        {
+          "name": "1280x720-p06-r3-system-confirmada.png",
+          "width": 1280,
+          "height": 720,
+          "bytes": 44111,
+          "sha256": "cb3d3b872f85997f988f1fcca4f6217c33b68371d52df71dbadd241f90e267b5"
+        },
+        {
+          "name": "1280x720-p06-r3-system-esquema-incompativel.png",
+          "width": 1280,
+          "height": 720,
+          "bytes": 52624,
+          "sha256": "ab4637b6f4926fe630761c41cdffca9260b626573850fda38ecbc3d35bec61a9"
+        },
+        {
+          "name": "1280x720-p06-r3-system-evolucao-sqlite.png",
+          "width": 1280,
+          "height": 720,
+          "bytes": 44786,
+          "sha256": "919c2fca674a536e26662fb39a53d8e2b253f058add9e0367dcf86ab7eeaf14f"
+        },
+        {
+          "name": "1280x720-p06-r3-system-falha-operacional.png",
+          "width": 1280,
+          "height": 720,
+          "bytes": 44557,
+          "sha256": "4cb88210cd576b43b0da20ac3445d837b47113704ee2def8f2b36ff4a1c5c6ee"
+        },
+        {
+          "name": "1280x720-p06-r3-system-falha-saude.png",
+          "width": 1280,
+          "height": 720,
+          "bytes": 44161,
+          "sha256": "026e60a6de3d08331ef450677204c2ab214c4b9ef155bab4868b056114c20b5f"
+        },
+        {
+          "name": "1280x720-p06-r3-system-fila-ativa.png",
+          "width": 1280,
+          "height": 720,
+          "bytes": 44701,
+          "sha256": "6ccea0e5fc35a8c57028094e3cff678363ad89e9507628557b096448dd72d9af"
+        },
+        {
+          "name": "1280x720-p06-r3-system-outra-janela.png",
+          "width": 1280,
+          "height": 720,
+          "bytes": 10973,
+          "sha256": "374278cc29102b2ce414feb39c6bd571dca2fd8116028e3f92d20cef52209fe1"
+        },
+        {
+          "name": "1280x720-p06-r3-system-pacote-validado.png",
+          "width": 1280,
+          "height": 720,
+          "bytes": 43970,
+          "sha256": "5f0cc0df808d95ce393c63b08e381c7cab8644059240cdb76557fac6bba89498"
+        },
+        {
+          "name": "1280x720-p06-r3-system-perfil-ocupado.png",
+          "width": 1280,
+          "height": 720,
+          "bytes": 44787,
+          "sha256": "34e2721f8f7775e7608263e217726b4df839275d7d0ab3ceb8809d753235f8f4"
+        },
+        {
+          "name": "1280x720-p06-r3-system-preparacao.png",
+          "width": 1280,
+          "height": 720,
+          "bytes": 43998,
+          "sha256": "e05aac6a6c48d15be7f427b1ef1e0c86508f9073d01314ccd4cd7c17fab27d70"
+        },
+        {
+          "name": "1280x720-p06-r3-system-progresso-transferencia.png",
+          "width": 1280,
+          "height": 720,
+          "bytes": 48976,
+          "sha256": "d02041296f653a753cb09dd668f4c789e238699521e2257dc393e5ce9b129226"
+        },
+        {
+          "name": "1280x720-p06-r3-system-publicacao-incerta.png",
+          "width": 1280,
+          "height": 720,
+          "bytes": 45767,
+          "sha256": "0afc4dcf061641cd4f598313191d0073e4f90f201de8c00ffbad24a314acd8f4"
+        },
+        {
+          "name": "1280x720-p06-r3-system-recuperacao-pendente.png",
+          "width": 1280,
+          "height": 720,
+          "bytes": 44161,
+          "sha256": "026e60a6de3d08331ef450677204c2ab214c4b9ef155bab4868b056114c20b5f"
+        },
+        {
+          "name": "1280x720-p06-r3-system-restauracao-confirmada.png",
+          "width": 1280,
+          "height": 720,
+          "bytes": 41336,
+          "sha256": "90a3fe332f8b798444c4aa5cde911344813164f94daa23724525c05d70766255"
+        },
+        {
+          "name": "1280x720-p06-r3-system-restauracao-manual.png",
+          "width": 1280,
+          "height": 720,
+          "bytes": 45769,
+          "sha256": "5651619ee2f12fbabb14f6958bdf10880d14c9767c17c5aa4b5cda07caf0abf4"
+        },
+        {
+          "name": "1280x720-p06-r3-system-rollback-abertura-provisoria.png",
+          "width": 1280,
+          "height": 720,
+          "bytes": 44746,
+          "sha256": "60c6ffac1a91b041c40f4c51eb62ba85a95c1ff1c761a4777e638a7c7a6f392f"
+        },
+        {
+          "name": "1280x720-p06-r3-system-rollback-aguardando-fechamento.png",
+          "width": 1280,
+          "height": 720,
+          "bytes": 45171,
+          "sha256": "9099885bba6ef2ce2ccae8ce1f70f4fe098b3b43134215f3ef7f0a3be54818da"
+        },
+        {
+          "name": "1280x720-p06-r3-system-rollback-concluido.png",
+          "width": 1280,
+          "height": 720,
+          "bytes": 44384,
+          "sha256": "42b2a9fe31b734c3d08d1ee2fa7556c2d0a67ef911eb119f9e01f5412ea8a93a"
+        },
+        {
+          "name": "1280x720-p06-r3-system-rollback-disponivel.png",
+          "width": 1280,
+          "height": 720,
+          "bytes": 44111,
+          "sha256": "cb3d3b872f85997f988f1fcca4f6217c33b68371d52df71dbadd241f90e267b5"
+        },
+        {
+          "name": "1280x720-p06-r3-system-rollback-em-verificacao.png",
+          "width": 1280,
+          "height": 720,
+          "bytes": 44566,
+          "sha256": "6f70255a823a24e841bfad5471ced3dd98d219651bac54649fb90b3eb42a7ce7"
+        },
+        {
+          "name": "1280x720-p06-r3-system-saude-preliminar.png",
+          "width": 1280,
+          "height": 720,
+          "bytes": 44517,
+          "sha256": "07f78723d354c7d1d4d0c7b4ce93580c257231a162d069e30a277c30027a71d0"
+        },
+        {
+          "name": "1920x1080-p06-acesso-dark.png",
+          "width": 1920,
+          "height": 1080,
+          "bytes": 67744,
+          "sha256": "113e3853917318db208ca0a9429c4a7d1ced532138e8f40507308004bc1660b6"
+        },
+        {
+          "name": "1920x1080-p06-acesso-light.png",
+          "width": 1920,
+          "height": 1080,
+          "bytes": 67378,
+          "sha256": "f997994ca6ede951956d0ca0c24af7c3e79bfbd4ed7b7f5a7a8c4ebdac5179ae"
+        },
+        {
+          "name": "1920x1080-p06-acesso-system.png",
+          "width": 1920,
+          "height": 1080,
+          "bytes": 66927,
+          "sha256": "030b5b0cf786eb81a6553ddacb8dfc8a194925cb7471d714d17d075939cff5d0"
+        },
+        {
+          "name": "1920x1080-p06-arquivo-autorizado.png",
+          "width": 1920,
+          "height": 1080,
+          "bytes": 70448,
+          "sha256": "856ae2a3cdb30fcab3239a52ad7d7b81490ee150da3b6735ffa4a0d2bce9d17b"
+        },
+        {
+          "name": "1920x1080-p06-atualizacao-disponivel-fixture.png",
+          "width": 1920,
+          "height": 1080,
+          "bytes": 82443,
+          "sha256": "d9cd4cd934416433461ce4043c9ed43884d69f022ac4358df5a3e184bc790e87"
+        },
+        {
+          "name": "1920x1080-p06-logs-filtrados.png",
+          "width": 1920,
+          "height": 1080,
+          "bytes": 77038,
+          "sha256": "edd4e1d99f104fca757aec2d19d2060fe021afb99e3d26f23ba7db7fcd61c2c8"
+        },
+        {
+          "name": "1920x1080-p06-logs-sanitizados.png",
+          "width": 1920,
+          "height": 1080,
+          "bytes": 78967,
+          "sha256": "d65fc269e8fb4024f24125c2048f4576d9ce2b2164455e10e7849cf0f03ce3ba"
+        },
+        {
+          "name": "1920x1080-p06-logs-vazios-filtrados.png",
+          "width": 1920,
+          "height": 1080,
+          "bytes": 74166,
+          "sha256": "6d72deb272be308a8ba547fb5c45c083d7ad8d5adc1e338df65b4fd2b89ccad2"
+        },
+        {
+          "name": "1920x1080-p06-r3-dark-abertura-provisoria.png",
+          "width": 1920,
+          "height": 1080,
+          "bytes": 71215,
+          "sha256": "4070941bd494668ce60a083239806cb7ad68986096727b1975ff725377582857"
+        },
+        {
+          "name": "1920x1080-p06-r3-dark-abertura-recusada.png",
+          "width": 1920,
+          "height": 1080,
+          "bytes": 17137,
+          "sha256": "17d4ca4054b97024bc587282b809606c76f7b416737f1977ad8d742a1af50f1e"
+        },
+        {
+          "name": "1920x1080-p06-r3-dark-aguardando-fechamento.png",
+          "width": 1920,
+          "height": 1080,
+          "bytes": 72601,
+          "sha256": "1447bbd58d03d7a88eaf7a581b46ba65bfd572d39104f0939d20b8dd832ba108"
+        },
+        {
+          "name": "1920x1080-p06-r3-dark-atualizacao-disponivel.png",
+          "width": 1920,
+          "height": 1080,
+          "bytes": 79323,
+          "sha256": "13d37ab65e7126926eb268782783f8781f54eaeb72ae620d39c7e10117a8851b"
+        },
+        {
+          "name": "1920x1080-p06-r3-dark-confirmada.png",
+          "width": 1920,
+          "height": 1080,
+          "bytes": 70713,
+          "sha256": "3232a543067ff3367017b860c5c517af852e0e65c6e0085aedbb7f481885486d"
+        },
+        {
+          "name": "1920x1080-p06-r3-dark-esquema-incompativel.png",
+          "width": 1920,
+          "height": 1080,
+          "bytes": 79220,
+          "sha256": "f5f70a2db1e0ea53f8dcc7339440ad8c522d784f8b51fe5ae5e587904c3e732c"
+        },
+        {
+          "name": "1920x1080-p06-r3-dark-evolucao-sqlite.png",
+          "width": 1920,
+          "height": 1080,
+          "bytes": 71384,
+          "sha256": "3f67f56ea57784a709079d09799b278e9fe34f97e77ebb18ce93a51902a22a63"
+        },
+        {
+          "name": "1920x1080-p06-r3-dark-falha-operacional.png",
+          "width": 1920,
+          "height": 1080,
+          "bytes": 71161,
+          "sha256": "70e6b2ead15e6c0f353e815e321adbb33a95e2630b5e36e0bc804e65ce98332d"
+        },
+        {
+          "name": "1920x1080-p06-r3-dark-falha-saude.png",
+          "width": 1920,
+          "height": 1080,
+          "bytes": 70768,
+          "sha256": "9ed998b4377dc0201f0c47866fbfa659be30e241c76056ea03797024158bcfdf"
+        },
+        {
+          "name": "1920x1080-p06-r3-dark-fila-ativa.png",
+          "width": 1920,
+          "height": 1080,
+          "bytes": 71343,
+          "sha256": "821097611a506e8986803c4c7f18f79217f78aca3efc799d0400ac5bd04ad84f"
+        },
+        {
+          "name": "1920x1080-p06-r3-dark-outra-janela.png",
+          "width": 1920,
+          "height": 1080,
+          "bytes": 16427,
+          "sha256": "c36a08d9f3054dc32780abc9b9830ff951c6fbd43b177355c5de9e62243130ab"
+        },
+        {
+          "name": "1920x1080-p06-r3-dark-pacote-validado.png",
+          "width": 1920,
+          "height": 1080,
+          "bytes": 70585,
+          "sha256": "063d9a21586cdaf7614c86bf3d1859722d91512ebdbb55ff10e3e83be87521ab"
+        },
+        {
+          "name": "1920x1080-p06-r3-dark-perfil-ocupado.png",
+          "width": 1920,
+          "height": 1080,
+          "bytes": 72469,
+          "sha256": "aa03e49f95f725d266f9158646ae3b8df84c19a92cacdff3227a84ed4914c2af"
+        },
+        {
+          "name": "1920x1080-p06-r3-dark-preparacao.png",
+          "width": 1920,
+          "height": 1080,
+          "bytes": 70610,
+          "sha256": "7d9b9b2a646c86e11370482cab030e734722d1fa1ba3bde5357ad4c3322f042b"
+        },
+        {
+          "name": "1920x1080-p06-r3-dark-progresso-transferencia.png",
+          "width": 1920,
+          "height": 1080,
+          "bytes": 75821,
+          "sha256": "8c069eb453c0da2263c26d011890fa980fbd01c29427ec31cb51f3bd21617d2d"
+        },
+        {
+          "name": "1920x1080-p06-r3-dark-publicacao-incerta.png",
+          "width": 1920,
+          "height": 1080,
+          "bytes": 73471,
+          "sha256": "63750604dfed01093c6f172d5931bff452a192da5502d805bca5ddc63c45c9ff"
+        },
+        {
+          "name": "1920x1080-p06-r3-dark-recuperacao-pendente.png",
+          "width": 1920,
+          "height": 1080,
+          "bytes": 70768,
+          "sha256": "9ed998b4377dc0201f0c47866fbfa659be30e241c76056ea03797024158bcfdf"
+        },
+        {
+          "name": "1920x1080-p06-r3-dark-restauracao-confirmada.png",
+          "width": 1920,
+          "height": 1080,
+          "bytes": 67833,
+          "sha256": "e1ba8b56667797f3ccbd16d05c14776c2f986b378b69d0794ba165c851831556"
+        },
+        {
+          "name": "1920x1080-p06-r3-dark-restauracao-manual.png",
+          "width": 1920,
+          "height": 1080,
+          "bytes": 76175,
+          "sha256": "ca504a523366a369d0579f6d1ef07e39263c2dd821b1e2872bb97de2bad69810"
+        },
+        {
+          "name": "1920x1080-p06-r3-dark-rollback-abertura-provisoria.png",
+          "width": 1920,
+          "height": 1080,
+          "bytes": 71349,
+          "sha256": "f2c15a793441af5655440531932100dc19735a0018aa45addaea7040b03af5b9"
+        },
+        {
+          "name": "1920x1080-p06-r3-dark-rollback-aguardando-fechamento.png",
+          "width": 1920,
+          "height": 1080,
+          "bytes": 73202,
+          "sha256": "49dd745670ee6dc90cd206cb2ffb3f1266cd1d12ddfe2533465e6e83fb53d239"
+        },
+        {
+          "name": "1920x1080-p06-r3-dark-rollback-concluido.png",
+          "width": 1920,
+          "height": 1080,
+          "bytes": 70986,
+          "sha256": "97af4ebc4b9e4ef668a894782c31662b7eed4682976e375c8d0828658a598e57"
+        },
+        {
+          "name": "1920x1080-p06-r3-dark-rollback-disponivel.png",
+          "width": 1920,
+          "height": 1080,
+          "bytes": 70713,
+          "sha256": "3232a543067ff3367017b860c5c517af852e0e65c6e0085aedbb7f481885486d"
+        },
+        {
+          "name": "1920x1080-p06-r3-dark-rollback-em-verificacao.png",
+          "width": 1920,
+          "height": 1080,
+          "bytes": 71171,
+          "sha256": "6176ce438a5e17dd512d5ae56f1336f5ed735643f5c46adf4c8f352a7f23bc59"
+        },
+        {
+          "name": "1920x1080-p06-r3-dark-saude-preliminar.png",
+          "width": 1920,
+          "height": 1080,
+          "bytes": 71126,
+          "sha256": "4dc59232af767d231272fa501c2b174591f7b07e798ded1e4a13152a4b0bc2f2"
+        },
+        {
+          "name": "1920x1080-p06-r3-light-abertura-provisoria.png",
+          "width": 1920,
+          "height": 1080,
+          "bytes": 70526,
+          "sha256": "1a7cfc42cec814006704505791ff3c1f4f7b00c096034560a9564b6789e02a5c"
+        },
+        {
+          "name": "1920x1080-p06-r3-light-abertura-recusada.png",
+          "width": 1920,
+          "height": 1080,
+          "bytes": 17236,
+          "sha256": "77bdb90d250368294a821f20d91912d62240093724e7c027a78954338f960f4a"
+        },
+        {
+          "name": "1920x1080-p06-r3-light-aguardando-fechamento.png",
+          "width": 1920,
+          "height": 1080,
+          "bytes": 72285,
+          "sha256": "9a8fdd3bd2bc5a74f32f81ae2a5ed0bc7fb463bee64d3e1c54a02f24ce947943"
+        },
+        {
+          "name": "1920x1080-p06-r3-light-atualizacao-disponivel.png",
+          "width": 1920,
+          "height": 1080,
+          "bytes": 79088,
+          "sha256": "3f1da47911bd483f7fe971d62a8b0376ec44f19d45714dacd75832899124ee85"
+        },
+        {
+          "name": "1920x1080-p06-r3-light-confirmada.png",
+          "width": 1920,
+          "height": 1080,
+          "bytes": 70008,
+          "sha256": "d820c42072ec54378b632f6687a5c86cc2742c09da19e4476fe64a8d052be7eb"
+        },
+        {
+          "name": "1920x1080-p06-r3-light-esquema-incompativel.png",
+          "width": 1920,
+          "height": 1080,
+          "bytes": 78931,
+          "sha256": "7acfab6e7a67ced55b0be3194ff81e2d5d58a7a51bd9b0f334d5880f3ebcb276"
+        },
+        {
+          "name": "1920x1080-p06-r3-light-evolucao-sqlite.png",
+          "width": 1920,
+          "height": 1080,
+          "bytes": 70708,
+          "sha256": "27c62f7c89d0fbe1596f81ed5defc642d83d5bdd5e36254e16e6c0b448a6f14f"
+        },
+        {
+          "name": "1920x1080-p06-r3-light-falha-operacional.png",
+          "width": 1920,
+          "height": 1080,
+          "bytes": 70475,
+          "sha256": "edb0eb5c1b26614936eec74a32fcd68b5f787ae0ca69bccd9fb00bcaaaeb0c69"
+        },
+        {
+          "name": "1920x1080-p06-r3-light-falha-saude.png",
+          "width": 1920,
+          "height": 1080,
+          "bytes": 70066,
+          "sha256": "218ce7210063505a2894d43b4c6c8009edfde59980f1cc838aa1587cda956075"
+        },
+        {
+          "name": "1920x1080-p06-r3-light-fila-ativa.png",
+          "width": 1920,
+          "height": 1080,
+          "bytes": 70893,
+          "sha256": "f2eff983106b179b776679cbc36a9cc24b339ae226c1115d3d9af0309dea1ca4"
+        },
+        {
+          "name": "1920x1080-p06-r3-light-outra-janela.png",
+          "width": 1920,
+          "height": 1080,
+          "bytes": 16509,
+          "sha256": "c0606bf263fe4e9cfa1f8062dc71be105ecb1c89615ac5ecd01cd9de94f33dbc"
+        },
+        {
+          "name": "1920x1080-p06-r3-light-pacote-validado.png",
+          "width": 1920,
+          "height": 1080,
+          "bytes": 69874,
+          "sha256": "067ad8890e94d408b653e9a9e0d6fc0d0b447a1e37bc8bed3077fe05c1d3ee4a"
+        },
+        {
+          "name": "1920x1080-p06-r3-light-perfil-ocupado.png",
+          "width": 1920,
+          "height": 1080,
+          "bytes": 72102,
+          "sha256": "eaf4f5e02bd4890f152901144f2fd34193d7d4c02f0afbe508050cecd06ffdb5"
+        },
+        {
+          "name": "1920x1080-p06-r3-light-preparacao.png",
+          "width": 1920,
+          "height": 1080,
+          "bytes": 69917,
+          "sha256": "77d173fd3f9f5a67d896a92bab4f38543dbce15920db982f3595a8779f27a9b5"
+        },
+        {
+          "name": "1920x1080-p06-r3-light-progresso-transferencia.png",
+          "width": 1920,
+          "height": 1080,
+          "bytes": 75746,
+          "sha256": "6ff02c53a1ded7a261da733958f88f3c386a5bf4fdf2497f2faf80300e5fef00"
+        },
+        {
+          "name": "1920x1080-p06-r3-light-publicacao-incerta.png",
+          "width": 1920,
+          "height": 1080,
+          "bytes": 73076,
+          "sha256": "b19510bd58fe7a868361dd71dd815a900685524415101349f579a8510aa034f2"
+        },
+        {
+          "name": "1920x1080-p06-r3-light-recuperacao-pendente.png",
+          "width": 1920,
+          "height": 1080,
+          "bytes": 70066,
+          "sha256": "218ce7210063505a2894d43b4c6c8009edfde59980f1cc838aa1587cda956075"
+        },
+        {
+          "name": "1920x1080-p06-r3-light-restauracao-confirmada.png",
+          "width": 1920,
+          "height": 1080,
+          "bytes": 67452,
+          "sha256": "b7d661777e40769300cd96e8b8bd3c2324e00f87c4b4cc85c058cbe468e24cfc"
+        },
+        {
+          "name": "1920x1080-p06-r3-light-restauracao-manual.png",
+          "width": 1920,
+          "height": 1080,
+          "bytes": 76333,
+          "sha256": "5f7db3e78df9fca26f1948906f7258753f4075962a50b4e931e4becfc02fe07d"
+        },
+        {
+          "name": "1920x1080-p06-r3-light-rollback-abertura-provisoria.png",
+          "width": 1920,
+          "height": 1080,
+          "bytes": 70680,
+          "sha256": "0dccd131b122e51154701d2e9a6328cbfa57e91e2693a0bb4d3c715ca377423c"
+        },
+        {
+          "name": "1920x1080-p06-r3-light-rollback-aguardando-fechamento.png",
+          "width": 1920,
+          "height": 1080,
+          "bytes": 72876,
+          "sha256": "42755a78ee1878f5e09512ae3d3fcbad01b4460c7d999188a5a52bcda263ff39"
+        },
+        {
+          "name": "1920x1080-p06-r3-light-rollback-concluido.png",
+          "width": 1920,
+          "height": 1080,
+          "bytes": 70307,
+          "sha256": "8fd2dcafd1aa8063be12dc82022c1ad4f0154953f8c4eb3f7b1e9404d0fe1e82"
+        },
+        {
+          "name": "1920x1080-p06-r3-light-rollback-disponivel.png",
+          "width": 1920,
+          "height": 1080,
+          "bytes": 70008,
+          "sha256": "d820c42072ec54378b632f6687a5c86cc2742c09da19e4476fe64a8d052be7eb"
+        },
+        {
+          "name": "1920x1080-p06-r3-light-rollback-em-verificacao.png",
+          "width": 1920,
+          "height": 1080,
+          "bytes": 70495,
+          "sha256": "59cfba9f2fa3bb5a233cbb409acdcbdf42dfb176897397fcca34cc3b4df32d53"
+        },
+        {
+          "name": "1920x1080-p06-r3-light-saude-preliminar.png",
+          "width": 1920,
+          "height": 1080,
+          "bytes": 70432,
+          "sha256": "f16bf50c5185dd035c33e005e1643eb71287cf9f2f38dde36a3e2313194a8ea3"
+        },
+        {
+          "name": "1920x1080-p06-r3-system-abertura-provisoria.png",
+          "width": 1920,
+          "height": 1080,
+          "bytes": 70565,
+          "sha256": "615d59f429940d6ca0092eed7e3cb64191601b52bc18f75ce7ffc327908a7b1b"
+        },
+        {
+          "name": "1920x1080-p06-r3-system-abertura-recusada.png",
+          "width": 1920,
+          "height": 1080,
+          "bytes": 17137,
+          "sha256": "17d4ca4054b97024bc587282b809606c76f7b416737f1977ad8d742a1af50f1e"
+        },
+        {
+          "name": "1920x1080-p06-r3-system-aguardando-fechamento.png",
+          "width": 1920,
+          "height": 1080,
+          "bytes": 72070,
+          "sha256": "333dce9a6f7a17d1789b2aed20760523c316aea4bda99b2610ec5ec38ec2ec8c"
+        },
+        {
+          "name": "1920x1080-p06-r3-system-atualizacao-disponivel.png",
+          "width": 1920,
+          "height": 1080,
+          "bytes": 78835,
+          "sha256": "eb34ba5d3543145fcc352038dc6628fb6798f04344379466d487afb3b66d0817"
+        },
+        {
+          "name": "1920x1080-p06-r3-system-confirmada.png",
+          "width": 1920,
+          "height": 1080,
+          "bytes": 70063,
+          "sha256": "5df0c42a4661d26dbaead63e4d651a2128534718fe99954472b882f5b207a59a"
+        },
+        {
+          "name": "1920x1080-p06-r3-system-esquema-incompativel.png",
+          "width": 1920,
+          "height": 1080,
+          "bytes": 78752,
+          "sha256": "2e0b655474b1afe43114b8401032a9a6b5bb41b9d91a811f044bae63a66e47bf"
+        },
+        {
+          "name": "1920x1080-p06-r3-system-evolucao-sqlite.png",
+          "width": 1920,
+          "height": 1080,
+          "bytes": 70734,
+          "sha256": "e55275cb4b83b28c0e6bc6e6aef772b3b7364cb79bd82bb718696ba391c4482b"
+        },
+        {
+          "name": "1920x1080-p06-r3-system-falha-operacional.png",
+          "width": 1920,
+          "height": 1080,
+          "bytes": 70512,
+          "sha256": "19e6a8692a4d6dea91583d5110dff4d47d19784bcaa377c731cd762a5f18f01f"
+        },
+        {
+          "name": "1920x1080-p06-r3-system-falha-saude.png",
+          "width": 1920,
+          "height": 1080,
+          "bytes": 70119,
+          "sha256": "3b9e8d7eb31919c3ae8b6637a31f14f4717a00b7a700b99e306a57b88f6841d9"
+        },
+        {
+          "name": "1920x1080-p06-r3-system-fila-ativa.png",
+          "width": 1920,
+          "height": 1080,
+          "bytes": 70693,
+          "sha256": "676b1bf17779b0d80f1ee83d923608431dd2b6a9763483073fb0758be7e35161"
+        },
+        {
+          "name": "1920x1080-p06-r3-system-outra-janela.png",
+          "width": 1920,
+          "height": 1080,
+          "bytes": 16427,
+          "sha256": "c36a08d9f3054dc32780abc9b9830ff951c6fbd43b177355c5de9e62243130ab"
+        },
+        {
+          "name": "1920x1080-p06-r3-system-pacote-validado.png",
+          "width": 1920,
+          "height": 1080,
+          "bytes": 69935,
+          "sha256": "e8d3a1442b8181dd949e8d84578b8a15e85b8e9e4ddfad997e7f8d42884a06b3"
+        },
+        {
+          "name": "1920x1080-p06-r3-system-perfil-ocupado.png",
+          "width": 1920,
+          "height": 1080,
+          "bytes": 72138,
+          "sha256": "0889a86f42771a04f24117608d02d0fa97bf8fed86ab29212e4138c56be1857e"
+        },
+        {
+          "name": "1920x1080-p06-r3-system-preparacao.png",
+          "width": 1920,
+          "height": 1080,
+          "bytes": 69961,
+          "sha256": "b522c65338afc8c02bf0b02aa073a574ab54d90ea2b86adec9300161bf057108"
+        },
+        {
+          "name": "1920x1080-p06-r3-system-progresso-transferencia.png",
+          "width": 1920,
+          "height": 1080,
+          "bytes": 75307,
+          "sha256": "195623003c80f8e942490e7a9da681c1ebea5a4bfff82a2ff12c19260352a364"
+        },
+        {
+          "name": "1920x1080-p06-r3-system-publicacao-incerta.png",
+          "width": 1920,
+          "height": 1080,
+          "bytes": 72918,
+          "sha256": "326ccf8f3b65a9a86c778c03cc621b2fcf3ad41c07effd395fd73794e07ef98e"
+        },
+        {
+          "name": "1920x1080-p06-r3-system-recuperacao-pendente.png",
+          "width": 1920,
+          "height": 1080,
+          "bytes": 70381,
+          "sha256": "1d87defd284640447b9d7108ebd14b781df6c65bae435a5851e2b0e25679d9f8"
+        },
+        {
+          "name": "1920x1080-p06-r3-system-restauracao-confirmada.png",
+          "width": 1920,
+          "height": 1080,
+          "bytes": 67260,
+          "sha256": "efe8001260315e60eb35b82182b50151233a334025453de5196590b8db046a11"
+        },
+        {
+          "name": "1920x1080-p06-r3-system-restauracao-manual.png",
+          "width": 1920,
+          "height": 1080,
+          "bytes": 75669,
+          "sha256": "28fa02e389dbf94f92bee3b7add0686cc3b9394a2e988d917033efdacc4b1619"
+        },
+        {
+          "name": "1920x1080-p06-r3-system-rollback-abertura-provisoria.png",
+          "width": 1920,
+          "height": 1080,
+          "bytes": 70699,
+          "sha256": "5a903c7e1bc77c7ed1584251a5444346d9ff37655179c9996695ed8b695d2da1"
+        },
+        {
+          "name": "1920x1080-p06-r3-system-rollback-aguardando-fechamento.png",
+          "width": 1920,
+          "height": 1080,
+          "bytes": 72671,
+          "sha256": "a4f584ca6027155ce1bba1efcff3a05fcee88c4db24ea2f00d4dcd3776dd17d5"
+        },
+        {
+          "name": "1920x1080-p06-r3-system-rollback-concluido.png",
+          "width": 1920,
+          "height": 1080,
+          "bytes": 70596,
+          "sha256": "216890cc8114045ef1b9f0267836d76eb1961c7867d48acd052f1256b1683fe3"
+        },
+        {
+          "name": "1920x1080-p06-r3-system-rollback-disponivel.png",
+          "width": 1920,
+          "height": 1080,
+          "bytes": 70063,
+          "sha256": "5df0c42a4661d26dbaead63e4d651a2128534718fe99954472b882f5b207a59a"
+        },
+        {
+          "name": "1920x1080-p06-r3-system-rollback-em-verificacao.png",
+          "width": 1920,
+          "height": 1080,
+          "bytes": 70521,
+          "sha256": "e7d0f4ef5f594f0a053bd976694391adfe97919db4df02bfde9f7ab8978b9b18"
+        },
+        {
+          "name": "1920x1080-p06-r3-system-saude-preliminar.png",
+          "width": 1920,
+          "height": 1080,
+          "bytes": 70477,
+          "sha256": "9c26c6b18db75f0ed3f98c4093a2e46b271a093610bd60cf28baf202f556b646"
+        },
+        {
+          "name": "1920x1080-p06-sem-release-oficial.png",
+          "width": 1920,
+          "height": 1080,
+          "bytes": 78443,
+          "sha256": "427c62254ed1ef9b7be2cc440301b6293afbd4e0dc9c1058f7117cb1c28280be"
+        }
+      ],
+      "localNamesMatch": true
+    },
+    "release": {
+      "name": "MediaFlow-Windows-x64-P06-R3",
+      "id": 16901116992,
+      "bytes": 15093397,
+      "sha256": "78c12f22061a9bb90a0b9e185b34e04731a100cbad9575dba2995e81e0658808",
+      "url": "https://github.com/Magayver89/MediaFlow/actions/runs/49578716090/artifacts/16901116992",
+      "files": [
+        {
+          "path": "data/app.so",
+          "bytes": 9651088,
+          "sha256": "01C694AE4B10BAE1539F7EA01D2FA9B2E65DAB96E75EDCDA8A85E65A0603B22E"
+        },
+        {
+          "path": "data/flutter_assets/AssetManifest.bin",
+          "bytes": 174,
+          "sha256": "95C932846048ABAF939829D68CF863353C5871E075904800DE08E5CEA55A335A"
+        },
+        {
+          "path": "data/flutter_assets/assets/logos/mediaflow.svg",
+          "bytes": 606,
+          "sha256": "7F8165B26EB92B1253D652424E8E74871988935A5E0930559363457DC3EEB652"
+        },
+        {
+          "path": "data/flutter_assets/FontManifest.json",
+          "bytes": 82,
+          "sha256": "28B1EB2B3D2E1AD60B8C8B0F9100B1CCBF492F7FA97F5BEBB51EA97E73926E7D"
+        },
+        {
+          "path": "data/flutter_assets/fonts/MaterialIcons-Regular.otf",
+          "bytes": 1645184,
+          "sha256": "D9865B671A09D683D13A863089D8825E0F61A37696CE5D7D448BC8023AA62453"
+        },
+        {
+          "path": "data/flutter_assets/NativeAssetsManifest.json",
+          "bytes": 131,
+          "sha256": "4AC70F7D67ABB2FFC105D2CABFDEE68C9AA138D132107E5BE4949C539F7CE379"
+        },
+        {
+          "path": "data/flutter_assets/NOTICES.Z",
+          "bytes": 105081,
+          "sha256": "8C0A1EE103A7A41AA7A2156860FD61A84219F309C7ACAC401AEEC32A7CBE91D6"
+        },
+        {
+          "path": "data/flutter_assets/packages/material_ui/shaders/ink_sparkle.frag",
+          "bytes": 21856,
+          "sha256": "1FE8436A743884CB65078FE8C7B38E18F5365F2A2961270916F426FD13C604AF"
+        },
+        {
+          "path": "data/flutter_assets/shaders/ink_sparkle.frag",
+          "bytes": 21856,
+          "sha256": "1FE8436A743884CB65078FE8C7B38E18F5365F2A2961270916F426FD13C604AF"
+        },
+        {
+          "path": "data/flutter_assets/shaders/stretch_effect.frag",
+          "bytes": 17624,
+          "sha256": "62A899FF4E168AC6CA888CE7C2F40E5D3FBF8CA20A1C3DED781A116A6D7907E2"
+        },
+        {
+          "path": "data/icudtl.dat",
+          "bytes": 862304,
+          "sha256": "998367809A821D595928089C197B3F7959F0420F81F79D4D0DAEE53378492ED5"
+        },
+        {
+          "path": "flutter_windows.dll",
+          "bytes": 21284352,
+          "sha256": "3168C546AEB0B0E6A77ABC97E0DE95B45D13ADA150FAAAD6DE75E79ACAF3B050"
+        },
+        {
+          "path": "MediaFlow.exe",
+          "bytes": 135680,
+          "sha256": "A097A9D1F76FC365C4526679457583B4279CBE71D3A4368F2CFF4D5F34644148"
+        },
+        {
+          "path": "MediaFlowProcessHost.exe",
+          "bytes": 20480,
+          "sha256": "9EB44EA2C69CFAE3E6134F56A32E91E67C65412C60413F70977B20D5C8A1FAB7"
+        },
+        {
+          "path": "sqlite3.dll",
+          "bytes": 1709056,
+          "sha256": "2BF39F2AADAFDC59A90B260F582A8FCCEBC5B89EB94175FDBAA9148C1E1F084D"
+        }
+      ],
+      "peX64": {
+        "MediaFlow.exe": "a097a9d1f76fc365c4526679457583b4279cbe71d3a4368f2cff4d5f34644148",
+        "MediaFlowProcessHost.exe": "9eb44ea2c69cfae3e6134f56a32e91e67c65412c60413f70977b20d5c8a1fab7"
+      }
+    }
+  }
+}

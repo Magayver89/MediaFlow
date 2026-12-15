@@ -1,5 +1,7 @@
 # MediaFlow — P06-R3
 
+**P06-R3 READY FOR ACCEPTANCE**
+
 A revisão parte de `b196176abb4129539055a46559d1e9b43198059f`, confirmado pelo Fetch no GitHub Desktop sem captura da janela. `main` e `origin/main` coincidiam e a árvore estava limpa. A referência executável da R2 é `38ddad6cc530e2ee6f1a1a2c75568a489f4a339a`. [CI R2](https://github.com/Magayver89/MediaFlow/actions/runs/49555838250) · [Evidências R2](../p06-r2-final-gates/REPORT.md)
 
 ## Correções e revisão independente
@@ -19,4 +21,22 @@ As sondagens locais de rollback e restauração passaram nos três grupos usando
 
 ## Entrega
 
-As evidências da execução local e do CI são consolidadas após a conclusão das suítes. A homologação usa o pacote do CI e o roteiro da revisão. [Roteiro](ACCEPTANCE.md)
+O pacote local foi compilado em Windows Release PE x64 e conferido com os 15 arquivos do inventário e o SHA-256 da DLL Release do SDK Flutter. As dependências com lockfile, a formatação, a análise estática, os 254 testes Flutter, os 18 nativos, os 13 ensaios NTFS e o ICO passaram. As suítes isoladas conferiram quatro sentinelas do perfil de teste e do perfil original. [Manifesto](SHA256.json) · [Resultados](resultados.json)
+
+A matriz A–J e a evolução do SQLite passaram novamente. A candidata sintética v15 usou o backup com WAL e assumiu o banco por seleção transacional. A falha e a interrupção durante a migração preservaram o banco original v14. O rollback incompatível conservou o banco ativo com suas gravações posteriores. A v15 permanece reservada ao laboratório. [Matriz A–J](MATRIX.md)
+
+A integração gerou 225 imagens dos 25 estados da revisão e 27 de regressão. O inventário local confirmou os nomes e as dimensões permitidos. A inspeção de amostras verificou o progresso com o diálogo já fechado, a mensagem de perfil ocupado na recuperação e o alinhamento com a coluna de Configurações. A comparação usa as referências P06, P05 e P04-R4 preservadas no repositório. [Matriz visual](VISUAL.md) · [Referência P06](../../design/p06/README.md)
+
+O primeiro CI da R3 chegou à ativação SQLite com sucesso e à recusa por falha de migração. No cenário interrompido, o Windows retornou `ERROR_LOCK_VIOLATION` ao reabrir o arquivo de trava antes de liberar o handle do trabalhador encerrado. O laboratório passou a aguardar por até cinco segundos apenas a liberação dessa trava identificada. A recuperação continua usando a mesma exclusividade e exige os mesmos estados e hashes ao final. [Primeiro CI Windows](https://github.com/Magayver89/MediaFlow/actions/runs/49569618412) · [Roteiro de homologação](ACCEPTANCE.md)
+
+O segundo CI registrou falha de abertura do SQLite ao recuperar uma interrupção do laboratório dos motores. O trabalhador passou a fornecer seu PID à fixture, que observa o término pelo handle do Windows antes de ler novamente o banco. Uma abertura temporariamente indisponível é repetida sob a trava do executor por tempo limitado. O laboratório continua exigindo integridade, estado persistido, consumo das atestações conhecidas e preservação do conjunto antes de emitir o resultado. [Segundo CI Windows](https://github.com/Magayver89/MediaFlow/actions/runs/49573688194)
+
+A confirmação do término passou três vezes para os nove cenários de motores. O conector do GitHub publicou `a6c69322e786cf32a528e12a1a839fffaa508b4a` por avanço normal de `main`. A árvore `32d3ac4497fd99e758027d39a80a74930b470e1f` corresponde exatamente ao commit local validado `2ba231e6f2372bd739ceed6a70a77342c063012d`, preservado em `codex/p06-r3-local-2ba231e`. A sincronização local usou o objeto Git verificado sem alterar os arquivos de trabalho. [Terceiro CI Windows](https://github.com/Magayver89/MediaFlow/actions/runs/49578716090)
+
+O CI final passou com 254 testes Flutter, 18 nativos, 13 ensaios NTFS, o ICO, nove interrupções dos motores, A–J e três cenários de evolução do SQLite. Os dois ZIPs foram baixados e corresponderam aos tamanhos e digests publicados. Os 15 arquivos do pacote conferem com o manifesto interno, que identifica o commit compilado. Os dois executáveis são PE x64. [CI Windows](https://github.com/Magayver89/MediaFlow/actions/runs/49578716090) · [Pacote Windows x64](https://github.com/Magayver89/MediaFlow/actions/runs/49578716090/artifacts/16901116992)
+
+- SHA-256 do ZIP Release `78c12f22061a9bb90a0b9e185b34e04731a100cbad9575dba2995e81e0658808`.
+- SHA-256 do `MediaFlow.exe` hospedado `a097a9d1f76fc365c4526679457583b4279cbe71d3a4368f2cff4d5f34644148`.
+- SHA-256 do ZIP de capturas `181053454359738c56f9f70da7bbf9a0dbcf387aa07dbf1c767cad612857c569`. Os 252 nomes coincidem com o inventário local, e o ZIP e os PNGs foram conferidos por hashes, dimensões e integridade. [Capturas](https://github.com/Magayver89/MediaFlow/actions/runs/49578716090/artifacts/16901831689) · [Manifesto](SHA256.json)
+
+A candidata está disponível como artefato do CI. As operações do atualizador do aplicativo foram exercitadas com pacotes equivalentes de laboratório. A homologação formal do proprietário encerra a P06 e autoriza a P07. [Roteiro](ACCEPTANCE.md)

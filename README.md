@@ -28,7 +28,7 @@ Aplicativo desktop Windows x64 em Flutter/Dart para download autorizado, convers
 
 **P05-R1 APPROVED.** Homologação formal em 14/12/2026, com 17 cenários aprovados. [Aceite do proprietário](docs/evidence/p05-r1-review/OWNER-ACCEPTANCE.md).
 
-**P06 BLOCKED.** Desenvolvimento local de acesso opcional, diagnóstico, logs e atualizações de motores. As validações e os gates abertos estão no [relatório da P06](docs/evidence/p06-auth-diagnostics-updates/REPORT.md).
+**P06-R3 READY FOR ACCEPTANCE.** O CI Windows passou e o pacote da candidata foi conferido. A homologação formal da P06 aguarda o proprietário. [Pacote Windows x64](https://github.com/Magayver89/MediaFlow/actions/runs/49578716090/artifacts/16901116992) · [Roteiro de homologação](docs/evidence/p06-r3-acceptance/ACCEPTANCE.md)
 
 Em **Configurações → Desempenho e conversão**, o diagnóstico mostra GPUs e testa cada encoder com um clipe sintético. O modo Automático prefere remux quando possível. Quando é preciso recodificar, ele prioriza encoders de hardware que passaram no teste para o perfil e resolução. O perfil padrão é Equilibrado. [Desempenho da P04-R2](docs/evidence/p04-r2-performance/REPORT.md)
 
