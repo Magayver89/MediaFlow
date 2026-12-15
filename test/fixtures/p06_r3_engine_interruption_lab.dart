@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:ffi' as ffi;
 import 'dart:io';
 
 import 'package:mediaflow/core/windows_path.dart';
@@ -27,6 +28,22 @@ enum _Point { staging, committing, committed }
 
 const _unknown = 'conteúdo de identidade desconhecida';
 const _package = 'package.bin';
+final _kernel = ffi.DynamicLibrary.open('kernel32.dll');
+final _openProcess = _kernel
+    .lookupFunction<
+      ffi.IntPtr Function(ffi.Uint32, ffi.Int32, ffi.Uint32),
+      int Function(int, int, int)
+    >('OpenProcess');
+final _waitForProcess = _kernel
+    .lookupFunction<
+      ffi.Uint32 Function(ffi.IntPtr, ffi.Uint32),
+      int Function(int, int)
+    >('WaitForSingleObject');
+final _closeProcess = _kernel
+    .lookupFunction<ffi.Int32 Function(ffi.IntPtr), int Function(int)>(
+      'CloseHandle',
+    );
+final _workerMarker = RegExp(r'^WORKER (\d+)\r?$', multiLine: true);
 
 Future<void> main(List<String> args) async {
   if (args.length != 1 && args.length != 3) {
@@ -44,6 +61,8 @@ Future<void> main(List<String> args) async {
     launcher: WindowsPath.parse(p.absolute(args.first), localOnly: true),
   );
   if (args.length == 3) {
+    stdout.writeln('WORKER $pid');
+    await stdout.flush();
     await _Case(
       profile,
       runner,
@@ -95,6 +114,27 @@ final class _Case {
       rethrow;
     }
     throw StateError('O callback do motor recebeu autorização indevida.');
+  }
+
+  Future<ManagedSelection> _selectionAfterProcessExit() async {
+    for (var attempt = 0; ; attempt++) {
+      try {
+        return await locked(() => store.selection(component));
+      } on FileSystemException catch (error) {
+        final lockStillHeld =
+            error.osError?.errorCode == 33 &&
+            error.path != null &&
+            p.windows.equals(error.path!, lockFile);
+        if (!lockStillHeld || attempt == 25) rethrow;
+      } on DatabaseFailure catch (error) {
+        final openingWhileReleasingWal =
+            File(database).existsSync() &&
+            (error.problem == DatabaseProblem.busy ||
+                error.problem == DatabaseProblem.unavailable);
+        if (!openingWhileReleasingWal || attempt == 25) rethrow;
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    }
   }
 
   OfficialRelease release(String version) => (
@@ -235,6 +275,7 @@ final class _Case {
     final wal = File('$database-wal');
     final initialWalBytes = wal.existsSync() ? wal.lengthSync() : 0;
     var observed = false;
+    var workerHandle = 0;
     var stdoutTail = '';
     Future<void>? observation;
     Future<void> checkCompetingWorker() async {
@@ -268,43 +309,68 @@ final class _Case {
       }
     }
 
-    final result = await runner.run(
-      ProcessRequest(
-        executable: WindowsPath.parse(
-          Platform.resolvedExecutable,
-          localOnly: true,
+    late final ProcessReport result;
+    try {
+      result = await runner.run(
+        ProcessRequest(
+          executable: WindowsPath.parse(
+            Platform.resolvedExecutable,
+            localOnly: true,
+          ),
+          workingDirectory: WindowsPath.parse(
+            p.dirname(database),
+            localOnly: true,
+          ),
+          arguments: [...currentTestProgram, host, component.name, point.name],
+          timeout: const Duration(seconds: 30),
         ),
-        workingDirectory: WindowsPath.parse(
-          p.dirname(database),
-          localOnly: true,
-        ),
-        arguments: [...currentTestProgram, host, component.name, point.name],
-        timeout: const Duration(seconds: 30),
-      ),
-      cancellation: cancel,
-      onOutput: (chunk) {
-        if (chunk.channel != OutputChannel.stdout || stdoutTail.length > 256) {
-          return;
-        }
-        stdoutTail += chunk.text;
-        if (point == _Point.committing && stdoutTail.contains('ACTIVATING')) {
-          observation ??= stopAfterWriter();
-        } else if (point == _Point.staging && stdoutTail.contains('STAGING')) {
-          observation ??= checkCompetingWorker();
-        } else if (point == _Point.committed &&
-            stdoutTail.contains('COMMITTED')) {
-          observed = true;
-          cancel.cancel();
-        }
-      },
-    );
-    await observation;
-    _check(
-      observed && result.outcome == ProcessOutcome.cancelled,
-      'Trabalhador não atingiu a fronteira esperada: ${result.diagnostic} ${result.stderr}',
-    );
+        cancellation: cancel,
+        onOutput: (chunk) {
+          if (chunk.channel != OutputChannel.stdout ||
+              stdoutTail.length > 256) {
+            return;
+          }
+          stdoutTail += chunk.text;
+          final worker = _workerMarker.firstMatch(stdoutTail);
+          if (workerHandle == 0 && worker != null) {
+            workerHandle = _openProcess(0x00100000, 0, int.parse(worker[1]!));
+          }
+          if (workerHandle == 0) return;
+          if (point == _Point.committing && stdoutTail.contains('ACTIVATING')) {
+            observation ??= stopAfterWriter();
+          } else if (point == _Point.staging &&
+              stdoutTail.contains('STAGING')) {
+            observation ??= checkCompetingWorker();
+          } else if (point == _Point.committed &&
+              stdoutTail.contains('COMMITTED')) {
+            observed = true;
+            cancel.cancel();
+          }
+        },
+      );
+      await observation;
+      _check(
+        workerHandle != 0 &&
+            observed &&
+            result.outcome == ProcessOutcome.cancelled,
+        'Trabalhador não atingiu a fronteira esperada: ${result.diagnostic} ${result.stderr}',
+      );
+      final elapsed = Stopwatch()..start();
+      var signalled = _waitForProcess(workerHandle, 0);
+      while (signalled == 0x102 &&
+          elapsed.elapsed < const Duration(seconds: 5)) {
+        await Future<void>.delayed(const Duration(milliseconds: 25));
+        signalled = _waitForProcess(workerHandle, 0);
+      }
+      _check(
+        signalled == 0,
+        'O Windows não confirmou o término do trabalhador.',
+      );
+    } finally {
+      if (workerHandle != 0) _closeProcess(workerHandle);
+    }
 
-    final before = await store.selection(component);
+    final before = await _selectionAfterProcessExit();
     final candidate = Directory(p.join(root.value, 'bundle-candidate'));
     final known = File(p.join(candidate.path, _package));
     final unknown = File(p.join(candidate.path, 'unknown.txt'));
@@ -375,6 +441,7 @@ final class _Case {
       'previousPreserved': true,
       'knownPackageRemoved': true,
       'unknownFilePreserved': true,
+      'processExitObserved': true,
       if (point == _Point.staging) 'competingInstanceBlocked': true,
       if (point == _Point.staging) 'uncertainPublicationBlocked': true,
       if (point == _Point.committing) 'uncommittedWalObserved': true,
