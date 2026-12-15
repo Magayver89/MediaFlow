@@ -135,7 +135,9 @@ A homologação da P04-R2 identificou quatro correções e ficou pendente. [Rela
 - [x] Separar saúde preliminar de abertura operacional no diário de atualização.
 - [x] Executar os pontos de interrupção do atualizador Windows, incluindo G em migração sintética com rollback transacional.
 - [x] Validar a evolução SQLite pelo atualizador real com candidata sintética v15, falha, interrupção e bloqueio do rollback incompatível após gravações.
+- [x] Instalar isoladamente yt-dlp, Deno e FFmpeg/FFprobe de fontes oficiais e validar suas sondagens funcionais.
+- [ ] Completar os ensaios negativos por grupo de motores em condições de interrupção, dependência alterada e bloqueios concorrentes.
 - [ ] Concluir a matriz de homologação visual nos estados pendentes.
-- [ ] Registrar o parecer de entrega com regressão, CI e artefatos conferidos.
+- [x] Registrar o parecer de entrega com regressão, CI e artefatos conferidos.
 
 [Evidências da P06-R2](docs/evidence/p06-r2-final-gates/REPORT.md)

@@ -209,7 +209,321 @@
       }
     }
   },
-  "p06R2CI": null,
+  "p06R2CI": {
+    "commit": "38ddad6cc530e2ee6f1a1a2c75568a489f4a339a",
+    "release": {
+      "sha256": "eb7bc34c9267b4d67912bf97faacdde7b94e9faa6125b5815de7faa45b931766",
+      "files": [
+        {
+          "path": "data/app.so",
+          "bytes": 9634704,
+          "sha256": "0DDB5860117FE7FFA1039517EC7BA63491049233CAEC390B7B61989B76ED7802"
+        },
+        {
+          "path": "data/flutter_assets/AssetManifest.bin",
+          "bytes": 174,
+          "sha256": "95C932846048ABAF939829D68CF863353C5871E075904800DE08E5CEA55A335A"
+        },
+        {
+          "path": "data/flutter_assets/assets/logos/mediaflow.svg",
+          "bytes": 606,
+          "sha256": "7F8165B26EB92B1253D652424E8E74871988935A5E0930559363457DC3EEB652"
+        },
+        {
+          "path": "data/flutter_assets/FontManifest.json",
+          "bytes": 82,
+          "sha256": "28B1EB2B3D2E1AD60B8C8B0F9100B1CCBF492F7FA97F5BEBB51EA97E73926E7D"
+        },
+        {
+          "path": "data/flutter_assets/fonts/MaterialIcons-Regular.otf",
+          "bytes": 1645184,
+          "sha256": "D9865B671A09D683D13A863089D8825E0F61A37696CE5D7D448BC8023AA62453"
+        },
+        {
+          "path": "data/flutter_assets/NativeAssetsManifest.json",
+          "bytes": 131,
+          "sha256": "4AC70F7D67ABB2FFC105D2CABFDEE68C9AA138D132107E5BE4949C539F7CE379"
+        },
+        {
+          "path": "data/flutter_assets/NOTICES.Z",
+          "bytes": 105081,
+          "sha256": "8C0A1EE103A7A41AA7A2156860FD61A84219F309C7ACAC401AEEC32A7CBE91D6"
+        },
+        {
+          "path": "data/flutter_assets/packages/material_ui/shaders/ink_sparkle.frag",
+          "bytes": 21856,
+          "sha256": "1FE8436A743884CB65078FE8C7B38E18F5365F2A2961270916F426FD13C604AF"
+        },
+        {
+          "path": "data/flutter_assets/shaders/ink_sparkle.frag",
+          "bytes": 21856,
+          "sha256": "1FE8436A743884CB65078FE8C7B38E18F5365F2A2961270916F426FD13C604AF"
+        },
+        {
+          "path": "data/flutter_assets/shaders/stretch_effect.frag",
+          "bytes": 17624,
+          "sha256": "62A899FF4E168AC6CA888CE7C2F40E5D3FBF8CA20A1C3DED781A116A6D7907E2"
+        },
+        {
+          "path": "data/icudtl.dat",
+          "bytes": 862304,
+          "sha256": "998367809A821D595928089C197B3F7959F0420F81F79D4D0DAEE53378492ED5"
+        },
+        {
+          "path": "flutter_windows.dll",
+          "bytes": 21284352,
+          "sha256": "3168C546AEB0B0E6A77ABC97E0DE95B45D13ADA150FAAAD6DE75E79ACAF3B050"
+        },
+        {
+          "path": "MediaFlow.exe",
+          "bytes": 135680,
+          "sha256": "043552BFDF7652C98EBF1751F20DCA1D3328968DD70E77FE2538C77942D114C9"
+        },
+        {
+          "path": "MediaFlowProcessHost.exe",
+          "bytes": 20480,
+          "sha256": "CC3C67AB485CE41E41FF798E0646C31F50CDE21811EEF3843BDA22814EB6C3E4"
+        },
+        {
+          "path": "sqlite3.dll",
+          "bytes": 1709056,
+          "sha256": "2BF39F2AADAFDC59A90B260F582A8FCCEBC5B89EB94175FDBAA9148C1E1F084D"
+        }
+      ],
+      "executableSha256": "043552bfdf7652c98ebf1751f20dca1d3328968dd70e77fe2538c77942d114c9",
+      "architecture": {
+        "MediaFlow.exe": "PE x64",
+        "MediaFlowProcessHost.exe": "PE x64"
+      }
+    },
+    "captures": {
+      "sha256": "129fc07f1ebb8f13129d4bf3659d1ac9fda927d2572e0dff37bd8e1d344ff881",
+      "images": [
+        {
+          "name": "1024x768-p06-acesso-dark.png",
+          "width": 1024,
+          "height": 768,
+          "bytes": 47256,
+          "sha256": "535d9031f57e5ec7478d3e16f1abf009c4ef42c486d4a203f5c75c3cb5eb54ce"
+        },
+        {
+          "name": "1024x768-p06-acesso-light.png",
+          "width": 1024,
+          "height": 768,
+          "bytes": 46949,
+          "sha256": "21a9e7caa15188f567458a4a2cc4d790533b8625d9b1dc026b07057b01d12ea4"
+        },
+        {
+          "name": "1024x768-p06-acesso-system.png",
+          "width": 1024,
+          "height": 768,
+          "bytes": 46448,
+          "sha256": "be07914e5e58b03b9b56dd688f74ca810588ef66172da24b19687f299a11edcf"
+        },
+        {
+          "name": "1280x720-p06-acesso-dark.png",
+          "width": 1280,
+          "height": 720,
+          "bytes": 46401,
+          "sha256": "992abfd8b4c0f48506a9b5080d70d27152879e7d85bce19b7368f49fcef623d8"
+        },
+        {
+          "name": "1280x720-p06-acesso-light.png",
+          "width": 1280,
+          "height": 720,
+          "bytes": 46021,
+          "sha256": "b1414cde4a8b398eb818ab9da6a82f3c2d6f3b981c4ad929b12dcdd74b8b24f6"
+        },
+        {
+          "name": "1280x720-p06-acesso-system.png",
+          "width": 1280,
+          "height": 720,
+          "bytes": 45507,
+          "sha256": "acd96f1048eae4feca838f4482c416abb5995d20525e5fe9c592ca1f5639168b"
+        },
+        {
+          "name": "1280x720-p06-r2-desconexao.png",
+          "width": 1280,
+          "height": 720,
+          "bytes": 42696,
+          "sha256": "b62e7c6c328eda969606e323da452a97e64f588d7572d46d44ac09e8cf080965"
+        },
+        {
+          "name": "1280x720-p06-r2-diagnostico.png",
+          "width": 1280,
+          "height": 720,
+          "bytes": 47153,
+          "sha256": "0e640dea37a1e919d11b84a3d49aa0f5fb5bf5976df158ec9e68f522c44d7c6f"
+        },
+        {
+          "name": "1280x720-p06-r2-downloads-preservado.png",
+          "width": 1280,
+          "height": 720,
+          "bytes": 38053,
+          "sha256": "7a387fad683e4dc78e231481a9b6010fb5a2dd3341a8dd6d75a5749cadddd945"
+        },
+        {
+          "name": "1280x720-p06-r2-exportacao-sanitizada.png",
+          "width": 1280,
+          "height": 720,
+          "bytes": 48620,
+          "sha256": "59070311091b0f62eb23aca95f69ad8c0ba644d8ca823dd8565bc4266426d474"
+        },
+        {
+          "name": "1280x720-p06-r2-firefox-autorizado.png",
+          "width": 1280,
+          "height": 720,
+          "bytes": 45063,
+          "sha256": "c63dc78ef019b3768699d2bd71324f67aa755d28d572a56dd8416983061f77cb"
+        },
+        {
+          "name": "1280x720-p06-r2-identidade-firefox-divergente.png",
+          "width": 1280,
+          "height": 720,
+          "bytes": 44786,
+          "sha256": "e8e398acf4cc377a7bdf97c6d8f2b562082f46783ecef337b98368406e9d3a33"
+        },
+        {
+          "name": "1280x720-p06-r2-inicio-preservado.png",
+          "width": 1280,
+          "height": 720,
+          "bytes": 48117,
+          "sha256": "6f780397e19d757de7ce8ff165b9541a9f46af1c43cb837bed186c61f319c786"
+        },
+        {
+          "name": "1280x720-p06-r2-pacote-recusado.png",
+          "width": 1280,
+          "height": 720,
+          "bytes": 45069,
+          "sha256": "32d1116f76fbd8298d38cd039e2f27fe176cb8d303c92f439f4e8e4802724417"
+        },
+        {
+          "name": "1280x720-p06-r2-progresso-atualizacao.png",
+          "width": 1280,
+          "height": 720,
+          "bytes": 54928,
+          "sha256": "be6190b5046deec3500fe0104865088255c3f03e979d95ebab2c73398023cd52"
+        },
+        {
+          "name": "1280x720-p06-r2-teste-acesso-andamento.png",
+          "width": 1280,
+          "height": 720,
+          "bytes": 43495,
+          "sha256": "2cd2f1956131c5abff47b821bb21181900f0470090e4bafe8a0d0735faba8f22"
+        },
+        {
+          "name": "1280x720-p06-r2-teste-acesso-falha.png",
+          "width": 1280,
+          "height": 720,
+          "bytes": 44325,
+          "sha256": "f3148e6f4476f5e41f61ef0f403a4dc7b39fea6c2687b45fc78c69f1e40221d2"
+        },
+        {
+          "name": "1280x720-p06-r2-teste-acesso-sucesso.png",
+          "width": 1280,
+          "height": 720,
+          "bytes": 45291,
+          "sha256": "379a2e4e78ff2f97b6d8a3740e42ecb3cf53d52627a80bef1ade373a9a6fd4bd"
+        },
+        {
+          "name": "1920x1080-p06-acesso-dark.png",
+          "width": 1920,
+          "height": 1080,
+          "bytes": 67744,
+          "sha256": "113e3853917318db208ca0a9429c4a7d1ced532138e8f40507308004bc1660b6"
+        },
+        {
+          "name": "1920x1080-p06-acesso-light.png",
+          "width": 1920,
+          "height": 1080,
+          "bytes": 67378,
+          "sha256": "f997994ca6ede951956d0ca0c24af7c3e79bfbd4ed7b7f5a7a8c4ebdac5179ae"
+        },
+        {
+          "name": "1920x1080-p06-acesso-system.png",
+          "width": 1920,
+          "height": 1080,
+          "bytes": 66927,
+          "sha256": "030b5b0cf786eb81a6553ddacb8dfc8a194925cb7471d714d17d075939cff5d0"
+        },
+        {
+          "name": "1920x1080-p06-arquivo-autorizado.png",
+          "width": 1920,
+          "height": 1080,
+          "bytes": 70448,
+          "sha256": "856ae2a3cdb30fcab3239a52ad7d7b81490ee150da3b6735ffa4a0d2bce9d17b"
+        },
+        {
+          "name": "1920x1080-p06-atualizacao-disponivel-fixture.png",
+          "width": 1920,
+          "height": 1080,
+          "bytes": 82477,
+          "sha256": "4fd308f6824a4eec9a2f1cbbb186ccfb6d26367e83adccc0e0aeda8302dce20f"
+        },
+        {
+          "name": "1920x1080-p06-logs-filtrados.png",
+          "width": 1920,
+          "height": 1080,
+          "bytes": 77072,
+          "sha256": "4e8cf85167b9f96c3da93aa6adbecbf1000825ba75c045e89aa949f2322f2e3c"
+        },
+        {
+          "name": "1920x1080-p06-logs-sanitizados.png",
+          "width": 1920,
+          "height": 1080,
+          "bytes": 79008,
+          "sha256": "d07a27219bb0c597a0898d4ab239af19fd3e461f197ccd39e56907d10d59fa61"
+        },
+        {
+          "name": "1920x1080-p06-logs-vazios-filtrados.png",
+          "width": 1920,
+          "height": 1080,
+          "bytes": 74166,
+          "sha256": "6d72deb272be308a8ba547fb5c45c083d7ad8d5adc1e338df65b4fd2b89ccad2"
+        },
+        {
+          "name": "1920x1080-p06-sem-release-oficial.png",
+          "width": 1920,
+          "height": 1080,
+          "bytes": 78480,
+          "sha256": "b5dbad66c42139cc7313553900b98a3c4ce582762969785b478c98f19ba57a0c"
+        }
+      ],
+      "matchesLocalCaptureNames": true
+    },
+    "run": 49555838250,
+    "job": 152582027522,
+    "status": "success",
+    "checks": {
+      "flutter": 244,
+      "nativeWindows": 17,
+      "ntfs": 13,
+      "ico": 1,
+      "interruptionCheckpoints": "A–J",
+      "schemaEvolution": [
+        "success",
+        "failure",
+        "interrupt"
+      ],
+      "syntheticSensitiveMarkersAbsentFromJobLog": true
+    },
+    "artifacts": [
+      {
+        "id": 16887048561,
+        "name": "MediaFlow-Capturas-P06-R2",
+        "compressedBytes": 1317657,
+        "sha256": "129fc07f1ebb8f13129d4bf3659d1ac9fda927d2572e0dff37bd8e1d344ff881",
+        "url": "https://github.com/Magayver89/MediaFlow/actions/runs/49555838250/artifacts/16887048561"
+      },
+      {
+        "id": 16886313864,
+        "name": "MediaFlow-Windows-x64-P06-R2",
+        "compressedBytes": 15091735,
+        "sha256": "eb7bc34c9267b4d67912bf97faacdde7b94e9faa6125b5815de7faa45b931766",
+        "url": "https://github.com/Magayver89/MediaFlow/actions/runs/49555838250/artifacts/16886313864"
+      }
+    ]
+  },
   "localSuites": {
     "unit": {
       "suite": "Unit",
@@ -331,6 +645,37 @@
       "sentinelsChecked": 4,
       "manualRestoreExit": 0,
       "originalProfileUnchanged": true
+    },
+    "additionalOfficialReleases": [
+      {
+        "component": "deno",
+        "version": "2.9.9",
+        "archiveSha256": "efdeb5d780faba02b4af2dddaaae6b360c188f97f0e43774df56e0240b7aeade",
+        "members": {
+          "deno": "0c4af03c7512cd49fb3133539a75d4df13359ea4dc60fbf0029c8303ec061b88"
+        },
+        "officialSource": true,
+        "actualProbes": true,
+        "mediaProviderRequests": false
+      },
+      {
+        "component": "ffmpeg",
+        "version": "9.1",
+        "archiveSha256": "b9bbbb3acece000cbeec994f856649354e52c773807841e78908374b24d658fd",
+        "members": {
+          "ffmpeg": "ed8f66cb877087a96f5bbb40a2944f0e764f2ad8870d5cb647360d912e62bc07",
+          "ffprobe": "df0199f606faa88e9ad192732a7c3987acfb647663534c297772e17730611a08"
+        },
+        "officialSource": true,
+        "actualProbes": true,
+        "mediaProviderRequests": false
+      }
+    ],
+    "additionalOfficialIsolation": {
+      "sentinelsChecked": 4,
+      "originalProfileUnchanged": true,
+      "isolatedProfileUnchanged": true,
+      "exitCode": 0
     }
   },
   "interruption": {
