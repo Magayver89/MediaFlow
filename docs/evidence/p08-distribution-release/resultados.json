@@ -1,0 +1,103 @@
+{
+  "status": "P08 BLOCKED",
+  "baseline": "54ce4417b302b9e516b3abe5f128171fecf9433a",
+  "candidateCommit": "644194145ca5ada6a693ca56e2fd55950ba283e3",
+  "ownerAcceptance": {
+    "P07": 12,
+    "P08": null
+  },
+  "schema": 15,
+  "local": {
+    "lockfile": "PASS",
+    "format": "PASS",
+    "analyze": "PASS",
+    "flutterTestsPassed": 274,
+    "nativeWindowsTestsPassed": 21,
+    "nativeP06RestoreFocusRetest": "PASS",
+    "ntfsPublicationChecksPassed": 13,
+    "engineInterruptionChecksPassed": 9,
+    "updateInterruptionChecksPassed": [
+      "A",
+      "B",
+      "C",
+      "D",
+      "E",
+      "F",
+      "G",
+      "H",
+      "I",
+      "J"
+    ],
+    "integratedSchemaChecksPassed": [
+      "success",
+      "failure",
+      "interrupt"
+    ],
+    "syntheticConversionChecksPassed": 10,
+    "syntheticOriginalChecksPassed": 6,
+    "syntheticSubtitleChecksPassed": 3,
+    "icoChecksPassed": 1,
+    "syntheticCaptures": {
+      "P06": 252,
+      "P07": 144,
+      "P08": 9
+    },
+    "originalProfileSentinels": 4,
+    "originalProfileUnchanged": true,
+    "releaseBuild": "PASS",
+    "releaseArchitecture": "windows-x64",
+    "installerCompile": "PASS",
+    "installerAuthenticode": "NotSigned",
+    "updateReaderMembersVerified": 18,
+    "tamperedDigestRejected": true,
+    "portable": {
+      "firstWindowAcknowledged": true,
+      "gracefulExit": true,
+      "integrityCheck": "ok",
+      "foreignKeyViolations": 0,
+      "cleanWindows": false
+    },
+    "packageFiles": {
+      "MediaFlow-Windows-x64.zip": {
+        "bytes": 15341703,
+        "sha256": "2109b663b4f0e41b6a67f297f15adac625b196b5960abd01ace5791a785d054e"
+      },
+      "MediaFlow-Setup-1.0.0-x64.exe": {
+        "bytes": 13669801,
+        "sha256": "75413a6fa557d7a0165c364c24db866e1c590861e8155340c6618c95786c0656"
+      }
+    }
+  },
+  "priorHostedVerification": {
+    "commit": "5835d6147ee8851d13bd440de176362ac8d4b901",
+    "run": 49651233475,
+    "conclusion": "success",
+    "matchesCandidateRuntimeSources": true,
+    "artifactDigestsVerified": 4,
+    "imagesOcrChecked": 9,
+    "zipSha256": "2ecb77737fd14885bc69b91a827c43c7515c1985fdba628907857423a4dbf9c7",
+    "installerSha256": "ae64a2fc8d4a81b34e050014971bc7867a597d2b5c7b0fcce45dddff207ef16d"
+  },
+  "candidateFirstCiAttempt": {
+    "run": 49652454397,
+    "conclusion": "failure",
+    "nativeSuitePassed": true,
+    "reason": "SQLITE_BUSY na leitura da fixture de evolução SQLite"
+  },
+  "officialRelease": false,
+  "cleanWindowsAcceptance": null,
+  "safeReinstallAndUninstall": null,
+  "candidateHosted": {
+    "run": 49652454397,
+    "attempt": 2,
+    "conclusion": "success",
+    "artifactDigestsVerified": 4,
+    "zipMembersVerified": 18,
+    "imagesOcrChecked": 9,
+    "installerSha256": "b0535faafc48b07e99c132aa817d93a6b0046df9da2b48712bfd1e876bb7e7ad",
+    "zipSha256": "8c8cc1344f9b2120b873537a10c8dbf0a65c3d09fdb5d13098930698f494219d",
+    "installerBytes": 13671451,
+    "zipBytes": 15343818,
+    "releaseFlutterDllSha256": "3168c546aeb0b0e6a77abc97e0de95b45d13ada150faaad6de75e79acaf3b050"
+  }
+}

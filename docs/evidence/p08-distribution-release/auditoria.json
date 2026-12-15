@@ -26,5 +26,11 @@
     "distinctAfterSha256Deduplication": 470,
     "ocrSuccess": 470,
     "ocrPatternMatches": 0
+  },
+  "subsequentP08Jobs": {
+    "publicJobLogsExamined": 5,
+    "credentialPatternMatches": 0,
+    "finalCandidateWidgetImagesOcrChecked": 9,
+    "widgetPatternMatches": 0
   }
 }

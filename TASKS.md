@@ -172,5 +172,6 @@ A homologação da P04-R2 identificou quatro correções e ficou pendente. [Rela
 - [ ] P08-T01 Regressão e validação Windows em máquina limpa, instalação, primeira abertura, atualização e desinstalação.
 - [ ] P08-T02 Preparar instalador e ZIP, manifestos, dependências, licenças e revisão de marca; documentar canal de distribuição e assinatura, sujeitos à decisão do proprietário.
 - [ ] P08-T03 Preparar candidata 1.0.0, homologação e publicação oficial somente após autorização.
+- [x] Conferir a compilação candidata Windows x64 e os quatro artefatos do CI, incluindo SHA-256, manifestos e capturas sintéticas. [Distribuição](docs/evidence/p08-distribution-release/DISTRIBUTION.md)
 
 **P08 BLOCKED** — instalador inicial de laboratório e ZIP candidato preparados. Reinstalação e desinstalação seguras, validação em Windows 10 e 11 limpos e homologação continuam pendentes. [Relatório](docs/evidence/p08-distribution-release/REPORT.md)

@@ -1,0 +1,309 @@
+{
+  "algorithm": "SHA-256",
+  "candidateCommit": "644194145ca5ada6a693ca56e2fd55950ba283e3",
+  "actionsRun": 49652454397,
+  "actionsAttempt": 2,
+  "evidenceFiles": [
+    {
+      "path": "docs/distribution/dependencies-lock.json",
+      "bytes": 33041,
+      "sha256": "8b45f7024f316e7e50b09d6fe5920d7f3d1c1a98e924d459e5080c6d5d7b30d0"
+    },
+    {
+      "path": "docs/distribution/DEPENDENCIES.md",
+      "bytes": 4421,
+      "sha256": "52da355d1bc7026797d67c6ca7ecc867dbf3b49eb9faa0cd2a89bf7ebe256372"
+    },
+    {
+      "path": "docs/distribution/RELEASE-NOTES.md",
+      "bytes": 1685,
+      "sha256": "38af680f7b28e402b279ac4b3e65182d7f90840eceef93068a729213c5c9a83a"
+    },
+    {
+      "path": "docs/distribution/USO.md",
+      "bytes": 3388,
+      "sha256": "5c7e7ce7886ecf30503ac41ea46166ef3db49f5d668efed8cc817d24929cddae"
+    },
+    {
+      "path": "docs/evidence/p08-distribution-release/ACCEPTANCE.md",
+      "bytes": 1992,
+      "sha256": "43745126a5bc5252e0390141e8db47dc5f6f4ba70ffec4ee6577c0057fc1bf3f"
+    },
+    {
+      "path": "docs/evidence/p08-distribution-release/AUDIT.md",
+      "bytes": 3710,
+      "sha256": "e9b5c4ec28daa27910ac87c079a9a8562a9e11ea5b825db0decad27c3a9d031f"
+    },
+    {
+      "path": "docs/evidence/p08-distribution-release/auditoria.json",
+      "bytes": 975,
+      "sha256": "286e48c60c70f78c31b1fd2ed80bc976e7b1ab3966c8d501897de6f520f55dc8"
+    },
+    {
+      "path": "docs/evidence/p08-distribution-release/DISTRIBUTION.md",
+      "bytes": 1813,
+      "sha256": "acf315bc570c882504938a53c094416411295eada4c842e1c74e7643aaa2f2a1"
+    },
+    {
+      "path": "docs/evidence/p08-distribution-release/INVENTORY.md",
+      "bytes": 1330,
+      "sha256": "0e0f2a5a2ad6cd01bacf121f7da14abd303b05d84ed5a0f83a06bb340534abba"
+    },
+    {
+      "path": "docs/evidence/p08-distribution-release/LICENSE-REVIEW.md",
+      "bytes": 1121,
+      "sha256": "fc0cf39545775275d350b7fa3bb3d1f3b8d3e4bd0f2c9ca412046a0687ad7096"
+    },
+    {
+      "path": "docs/evidence/p08-distribution-release/REPORT.md",
+      "bytes": 6906,
+      "sha256": "cce156b16f2dcc90c013413f09b6bc9b92b9fdf30a440804edb9470e33f8016f"
+    },
+    {
+      "path": "docs/evidence/p08-distribution-release/resultados.json",
+      "bytes": 3053,
+      "sha256": "18017d12b7f1ed72cd1baeff9c5f23311bfb88c6742b82d68112d7f5a28cc2fe"
+    },
+    {
+      "path": "docs/evidence/p08-distribution-release/REVIEW.md",
+      "bytes": 2629,
+      "sha256": "7bee47f3a923797931843e08c9b5de8d079ce3c1d619f67e4b0971a3bc229c28"
+    }
+  ],
+  "localDistributionFiles": [
+    {
+      "path": "MediaFlow-Setup-1.0.0-x64.exe",
+      "bytes": 13669801,
+      "sha256": "75413a6fa557d7a0165c364c24db866e1c590861e8155340c6618c95786c0656"
+    },
+    {
+      "path": "mediaflow-update.json",
+      "bytes": 3081,
+      "sha256": "c6abc52d3fea88208acff54114e6f8567a66fb69a3b317fb9aae3232f8248c0a"
+    },
+    {
+      "path": "MediaFlow-Windows-x64.zip",
+      "bytes": 15341703,
+      "sha256": "2109b663b4f0e41b6a67f297f15adac625b196b5960abd01ace5791a785d054e"
+    },
+    {
+      "path": "RELEASE-NOTES.md",
+      "bytes": 1685,
+      "sha256": "38af680f7b28e402b279ac4b3e65182d7f90840eceef93068a729213c5c9a83a"
+    },
+    {
+      "path": "SHA256.json",
+      "bytes": 2886,
+      "sha256": "a50fc281bc276feb3b6aa0933a47d56c907aac5dff5459e56ab165cd2e3c552a"
+    },
+    {
+      "path": "THIRD-PARTY-NOTICES.txt",
+      "bytes": 1356691,
+      "sha256": "3cdcefdc0ebfae930ce54980bb17c95c1566f9befcc62b1a54781a14adf87853"
+    }
+  ],
+  "hostedDistributionFiles": [
+    {
+      "path": "MediaFlow-Windows-x64.zip",
+      "bytes": 15343818,
+      "sha256": "8c8cc1344f9b2120b873537a10c8dbf0a65c3d09fdb5d13098930698f494219d"
+    },
+    {
+      "path": "MediaFlow-Setup-1.0.0-x64.exe",
+      "bytes": 13671451,
+      "sha256": "b0535faafc48b07e99c132aa817d93a6b0046df9da2b48712bfd1e876bb7e7ad"
+    }
+  ],
+  "hostedArtifacts": [
+    {
+      "id": 16936737973,
+      "name": "MediaFlow-Capturas-P08",
+      "digest": "sha256:aba03995be2b177debc5a50be9db95d11e1c82867f0e2b630d7dd14c27edc62d",
+      "size_in_bytes": 475863,
+      "group": "captures",
+      "url": "https://github.com/Magayver89/MediaFlow/actions/runs/49652454397/artifacts/16936737973"
+    },
+    {
+      "id": 16936393343,
+      "name": "MediaFlow-Windows-x64-P08",
+      "digest": "sha256:ef808e74446d1e9b489e24e627f238a23cfbe94124d8ea2db02d314f78f70dd9",
+      "size_in_bytes": 15433928,
+      "group": "portable",
+      "url": "https://github.com/Magayver89/MediaFlow/actions/runs/49652454397/artifacts/16936393343"
+    },
+    {
+      "id": 16935762504,
+      "name": "MediaFlow-Distribution-Evidence-P08",
+      "digest": "sha256:383b9ed68dbbc3cf7b873cc98716b8a1d26b56250ac5b30525a47d940c041434",
+      "size_in_bytes": 3499,
+      "group": "evidence",
+      "url": "https://github.com/Magayver89/MediaFlow/actions/runs/49652454397/artifacts/16935762504"
+    },
+    {
+      "id": 16935303380,
+      "name": "MediaFlow-Installer-P08",
+      "digest": "sha256:0da0790740d6c3f652e11c17e5cced9c5ac4f1aa706e386e385d8bdf814bec07",
+      "size_in_bytes": 12797327,
+      "group": "installer",
+      "url": "https://github.com/Magayver89/MediaFlow/actions/runs/49652454397/artifacts/16935303380"
+    }
+  ],
+  "hostedApplicationMembers": [
+    {
+      "path": "MediaFlow.exe",
+      "bytes": 155136,
+      "sha256": "aed79a443ff440b8cf531152b50a30443cfacc7e4456dd8756b97602e95fb23d"
+    },
+    {
+      "path": "MediaFlowProcessHost.exe",
+      "bytes": 20480,
+      "sha256": "3eca8cedac26ab4bbfba238c836a7a4b0627c11146a05fb8866ede37637a96de"
+    },
+    {
+      "path": "SHA256.json",
+      "bytes": 2886,
+      "sha256": "a88b078673df75910ceaf359800111cd5781c442ad3eeb31f13a12035516f2bc"
+    },
+    {
+      "path": "THIRD-PARTY-NOTICES.txt",
+      "bytes": 1356691,
+      "sha256": "3cdcefdc0ebfae930ce54980bb17c95c1566f9befcc62b1a54781a14adf87853"
+    },
+    {
+      "path": "data/app.so",
+      "bytes": 9749392,
+      "sha256": "4551565c2379aa6104b2f3da2654e441ab229cfa4a8796da17e530ad4b63f605"
+    },
+    {
+      "path": "data/flutter_assets/AssetManifest.bin",
+      "bytes": 174,
+      "sha256": "95c932846048abaf939829d68cf863353c5871e075904800de08e5cea55a335a"
+    },
+    {
+      "path": "data/flutter_assets/FontManifest.json",
+      "bytes": 82,
+      "sha256": "28b1eb2b3d2e1ad60b8c8b0f9100b1ccbf492f7fa97f5bebb51ea97e73926e7d"
+    },
+    {
+      "path": "data/flutter_assets/NOTICES.Z",
+      "bytes": 105081,
+      "sha256": "8c0a1ee103a7a41aa7a2156860fd61a84219f309c7acac401aeec32a7cbe91d6"
+    },
+    {
+      "path": "data/flutter_assets/NativeAssetsManifest.json",
+      "bytes": 131,
+      "sha256": "4ac70f7d67abb2ffc105d2cabfdee68c9aa138d132107e5be4949c539f7ce379"
+    },
+    {
+      "path": "data/flutter_assets/assets/logos/mediaflow.svg",
+      "bytes": 606,
+      "sha256": "7f8165b26eb92b1253d652424e8e74871988935a5e0930559363457dc3eeb652"
+    },
+    {
+      "path": "data/flutter_assets/fonts/MaterialIcons-Regular.otf",
+      "bytes": 1645184,
+      "sha256": "d9865b671a09d683d13a863089d8825e0f61a37696ce5d7d448bc8023aa62453"
+    },
+    {
+      "path": "data/flutter_assets/packages/material_ui/shaders/ink_sparkle.frag",
+      "bytes": 21856,
+      "sha256": "1fe8436a743884cb65078fe8c7b38e18f5365f2a2961270916f426fd13c604af"
+    },
+    {
+      "path": "data/flutter_assets/shaders/ink_sparkle.frag",
+      "bytes": 21856,
+      "sha256": "1fe8436a743884cb65078fe8c7b38e18f5365f2a2961270916f426fd13c604af"
+    },
+    {
+      "path": "data/flutter_assets/shaders/stretch_effect.frag",
+      "bytes": 17624,
+      "sha256": "62a899ff4e168ac6ca888ce7c2f40e5d3fbf8ca20a1c3ded781a116a6d7907e2"
+    },
+    {
+      "path": "data/icudtl.dat",
+      "bytes": 862304,
+      "sha256": "998367809a821d595928089c197b3f7959f0420f81f79d4d0daee53378492ed5"
+    },
+    {
+      "path": "flutter_windows.dll",
+      "bytes": 21284352,
+      "sha256": "3168c546aeb0b0e6a77abc97e0de95b45d13ada150faaad6de75e79acaf3b050"
+    },
+    {
+      "path": "mediaflow-update.json",
+      "bytes": 3081,
+      "sha256": "12f7cc0a486966e898c974221e64654f6c04cda0eb87bc2c972f11d85e46f6f1"
+    },
+    {
+      "path": "sqlite3.dll",
+      "bytes": 1709056,
+      "sha256": "2bf39f2aadafdc59a90b260f582a8fccebc5b89eb94175fdbaa9148c1e1f084d"
+    }
+  ],
+  "hostedSyntheticCaptures": [
+    {
+      "path": "1024x768-dark.png",
+      "width": 1024,
+      "height": 768,
+      "sha256": "40a04cd0cc44b420326c30ff66b72d84ec6f0b0082bdf66082f1444d00a12307",
+      "bytes": 52167
+    },
+    {
+      "path": "1024x768-light.png",
+      "width": 1024,
+      "height": 768,
+      "sha256": "554bb45a2aeb9b606bf4de2332de7daaa09135aba2e3ba9d3dd450d2271bfa63",
+      "bytes": 52087
+    },
+    {
+      "path": "1024x768-system.png",
+      "width": 1024,
+      "height": 768,
+      "sha256": "e798cad2d964b217bdce301978c12c78a73da547c5ceffea069224e44f4e829f",
+      "bytes": 51764
+    },
+    {
+      "path": "1280x720-dark.png",
+      "width": 1280,
+      "height": 720,
+      "sha256": "df6a6a1f434b6957807443ed9a024374ea1ad1c1590aa313c3446aa314c8133e",
+      "bytes": 49782
+    },
+    {
+      "path": "1280x720-light.png",
+      "width": 1280,
+      "height": 720,
+      "sha256": "ae1844e88d7abdd62e2f73c2fb127bc4adc2f86f4edcc8d40ec79fb9d2004797",
+      "bytes": 49565
+    },
+    {
+      "path": "1280x720-system.png",
+      "width": 1280,
+      "height": 720,
+      "sha256": "dc9d01f0f40bf535633e5a6cabb9e30ba40c0da7949edb1d56ea5f334d2feeea",
+      "bytes": 49099
+    },
+    {
+      "path": "1920x1080-dark.png",
+      "width": 1920,
+      "height": 1080,
+      "sha256": "902d5a4093b068671b0671da5a5debfeb61042d9121c744700d645045d03bf23",
+      "bytes": 76925
+    },
+    {
+      "path": "1920x1080-light.png",
+      "width": 1920,
+      "height": 1080,
+      "sha256": "5fc86fbb2cecf1e4352006a892afa9c6766e3a7fbfbd65769f9cb8e6260a861f",
+      "bytes": 76656
+    },
+    {
+      "path": "1920x1080-system.png",
+      "width": 1920,
+      "height": 1080,
+      "sha256": "8875901aa8100ed078337029b5554fb9e102afba7019d281488f94168a9bff22",
+      "bytes": 76081
+    }
+  ],
+  "evidenceRepresentation": "git-blob"
+}

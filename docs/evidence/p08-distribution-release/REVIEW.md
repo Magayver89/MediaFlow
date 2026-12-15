@@ -10,3 +10,5 @@
 | Licenciamento e marca | Avisos de terceiros e fontes de pré-requisitos inventariados. Licença do código-fonte, assinatura da candidata e disponibilidade da marca continuam pendentes. Nenhum parecer jurídico conclusivo foi emitido. |
 
 Os pareceres independentes examinaram a implementação e os artefatos preliminares somente em leitura. Os testes e a compilação estão registrados separadamente no [relatório de execução](REPORT.md).
+
+Uma segunda revisão conferiu a candidata local `644194145ca5ada6a693ca56e2fd55950ba283e3`. As seis somas externas, os 18 arquivos do ZIP e suas entradas nos dois manifestos conferiram. Os quatro PE do ZIP e o setup são x64. O inventário e os avisos extraídos conferiram. Essa revisão não executou o instalador nem examinou seu conteúdo interno.

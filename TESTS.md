@@ -283,3 +283,5 @@ O CI Windows passou no commit `431822fddafc4d0bebb31bba6710ec21539bfe36`. A insp
 ## P08 — Distribuição e primeira configuração
 
 Os casos Flutter cobrem a espera pela abertura do banco, o adiamento da configuração inicial e a supressão na abertura provisória. A inspeção do ZIP chama o parser usado pelo atualizador e confere ambos os manifestos. A compilação do setup de laboratório comprova geração do pacote e deixa os ensaios nativos de instalação para o ambiente isolado. [Relatório](docs/evidence/p08-distribution-release/REPORT.md) · [Aceite](docs/evidence/p08-distribution-release/ACCEPTANCE.md)
+
+Passaram 274 testes Flutter, 21 testes nativos, 13 ensaios NTFS e a validação ICO. A matriz nova produziu nove capturas sintéticas. O ZIP candidato confirmou a primeira abertura e a saída normal em perfil descartável, com SQLite 15 íntegro. O laboratório de instalação nativa em Windows limpo permanece pendente. [Resultados](docs/evidence/p08-distribution-release/resultados.json)
