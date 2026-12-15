@@ -28,7 +28,7 @@ Aplicativo desktop Windows x64 em Flutter/Dart para download autorizado, convers
 
 **P05-R1 APPROVED.** Homologação formal em 14/12/2026, com 17 cenários aprovados. [Aceite do proprietário](docs/evidence/p05-r1-review/OWNER-ACCEPTANCE.md).
 
-**P06-R3 READY FOR ACCEPTANCE.** O CI Windows passou e o pacote da candidata foi conferido. A homologação formal da P06 aguarda o proprietário. [Pacote Windows x64](https://github.com/Magayver89/MediaFlow/actions/runs/49578716090/artifacts/16901116992) · [Roteiro de homologação](docs/evidence/p06-r3-acceptance/ACCEPTANCE.md)
+**P06-R3 APPROVED. P07 AUTHORIZED.** O proprietário confirmou os 16 cenários em 15/12/2026. [Aceite formal](docs/evidence/p06-r3-acceptance/OWNER-ACCEPTANCE.md). [Pacote Windows x64](https://github.com/Magayver89/MediaFlow/actions/runs/49578716090/artifacts/16901116992) · [Roteiro de homologação](docs/evidence/p06-r3-acceptance/ACCEPTANCE.md)
 
 Em **Configurações → Desempenho e conversão**, o diagnóstico mostra GPUs e testa cada encoder com um clipe sintético. O modo Automático prefere remux quando possível. Quando é preciso recodificar, ele prioriza encoders de hardware que passaram no teste para o perfil e resolução. O perfil padrão é Equilibrado. [Desempenho da P04-R2](docs/evidence/p04-r2-performance/REPORT.md)
 
@@ -109,3 +109,7 @@ A revisão fortalece a autorização de perfil Firefox, o carregamento de miniat
 ## Revisão P06-R3
 
 A revisão valida falhas e interrupções dos motores, a recuperação do atualizador e os estados da interface. O relatório identifica o pacote validado e o roteiro para homologação. [Relatório da R3](docs/evidence/p06-r3-acceptance/REPORT.md) · [Roteiro](docs/evidence/p06-r3-acceptance/ACCEPTANCE.md)
+
+## P07
+
+Referências de evolução da interface: [contrato visual e protótipo](docs/design/p07/README.md). P08 permanece bloqueada até homologação P07.

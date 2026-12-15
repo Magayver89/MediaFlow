@@ -98,3 +98,7 @@ A saúde preliminar é seguida por abertura provisória. A seleção durável ag
 ## R20 — Validação final P06-R3
 
 A homologação técnica exige regressão Windows isolada, matriz de falhas por grupo de motores, interrupções A–J, evolução SQLite, matriz visual em três resoluções e três temas e artefatos verificados. Os estados apresentados ao usuário derivam da seleção persistida e de resultados das operações. A prova para restaurar uma origem manual pertence ao ciclo gerenciado que a registrou. As capturas de validação usam exclusivamente widgets com dados sintéticos. A P07 exige aprovação formal do proprietário.
+
+## R17 — Evolução P07
+
+P06-R3 homologada em 15/12/2026; P07 autorizada. Aplicar R02 e R09 com múltiplos links, monitoramento de clipboard opt-in, bandeja e notificações. Os controles propostos estão em [docs/design/p07](docs/design/p07/README.md). Não consultar ou baixar automaticamente por detecção de link. Não iniciar com Windows nem retomar fila automaticamente. Preservar as telas e a confirmação operacional P06, inclusive durante ativação provisória; não registrar observadores de clipboard, tray ou notificações antes de abertura normal autorizada. Duração selecionada é a soma das durações conhecidas, não ETA. P08 exige aceite formal P07.

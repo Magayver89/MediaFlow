@@ -88,3 +88,7 @@ Partir da R1 publicada, atestar a pasta Firefox, centralizar miniaturas, confirm
 ## P06-R3 — Validação final
 
 Partir da candidata R2 e reproduzir falhas dos motores com processos Windows, NTFS e SQLite isolados. Exercitar a matriz visual nas três resoluções e temas usando widgets de produção e fixtures. Reexecutar A–J e a evolução de esquema com v15 restrita ao laboratório. Verificar os artefatos Windows e de capturas antes de encaminhar a homologação. [Evidências](docs/evidence/p06-r3-acceptance/REPORT.md)
+
+## P07 — Transição autorizada
+
+P06-R3 APPROVED (16 cenários, 15/12/2026). P07 AUTHORIZED. Sincronizar pelo GitHub Desktop sem capturas externas; conferir [referência P07](docs/design/p07/README.md). Evoluir entrada de múltiplos links e clipboard opcional, ciclo de vida da janela/tray, notificações e acabamento. Validar integração Windows em perfis isolados e a regressão P06-R3, com atenção à abertura provisória e migração, mantendo o esquema de produção 14 e migrações anteriores. Se necessária nova migração, versioná-la; a v15 sintética do laboratório não é migração de produção. P08 bloqueada.

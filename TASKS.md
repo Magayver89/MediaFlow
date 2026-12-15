@@ -149,6 +149,14 @@ A homologação da P04-R2 identificou quatro correções e ficou pendente. [Rela
 - [x] Validar a matriz de interrupções, bloqueios e restauração dos três grupos.
 - [x] Validar os estados visuais da candidata nas três resoluções e temas.
 - [x] Reexecutar a regressão, publicar pelo CI e conferir os dois ZIPs.
-- [ ] Registrar a homologação formal do proprietário antes da P07.
+- [x] Registrar a homologação formal do proprietário (16 cenários, 15/12/2026). [Aceite](docs/evidence/p06-r3-acceptance/OWNER-ACCEPTANCE.md)
 
-**P06-R3 READY FOR ACCEPTANCE.** [Evidências da P06-R3](docs/evidence/p06-r3-acceptance/REPORT.md)
+**P06-R3 APPROVED. P07 AUTHORIZED.** [Evidências da P06-R3](docs/evidence/p06-r3-acceptance/REPORT.md)
+
+## P07 — execução autorizada
+
+- [x] P07-T00 Publicar proposta visual [P07](docs/design/p07/README.md). Conferência interativa pendente.
+- [ ] P07-T01A Múltiplos links e clipboard opt-in, sem consultas ou downloads automáticos.
+- [ ] P07-T01B Bandeja, ciclo de vida e notificações opcionais, preservando travas e atualização P06.
+- [ ] P07-T02A Duração conhecida dos selecionados, atalhos locais, acessibilidade e acabamento restrito ao contrato visual.
+- [ ] P07-T03 Regressão, laboratório Windows, CI, artefatos e homologação. P08 permanece bloqueada.
