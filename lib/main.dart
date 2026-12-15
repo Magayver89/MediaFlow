@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'core/database_startup.dart';
+import 'core/desktop_preferences.dart';
 import 'core/mediaflow_app.dart';
 import 'core/windows_path.dart';
 import 'data/sqlite/sqlite_infrastructure_settings.dart';
@@ -84,12 +85,17 @@ Future<void> main(List<String> arguments) async {
       await stdout.flush();
     });
   }
-  runApp(_profileApp(databasePath));
+  runApp(_profileApp(databasePath, desktopEnabled: databasePath != null));
 }
 
-ProviderScope _profileApp(String? databasePath, {Key? key}) => ProviderScope(
+ProviderScope _profileApp(
+  String? databasePath, {
+  Key? key,
+  required bool desktopEnabled,
+}) => ProviderScope(
   key: key,
   overrides: [
+    desktopSessionEnabledProvider.overrideWithValue(desktopEnabled),
     if (databasePath != null)
       infrastructureSettingsProvider.overrideWithValue(
         SqliteInfrastructureSettings(databasePath),
@@ -160,7 +166,11 @@ Future<void> _operationalStartup(
             excluding: !allowed,
             child: AbsorbPointer(
               absorbing: !allowed,
-              child: _profileApp(databasePath, key: ValueKey(allowed)),
+              child: _profileApp(
+                databasePath,
+                key: ValueKey(allowed),
+                desktopEnabled: allowed,
+              ),
             ),
           ),
         ),

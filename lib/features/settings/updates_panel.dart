@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/database_startup.dart';
+import '../../core/desktop_session.dart';
 import '../../core/windows_path.dart';
 import '../../core/technical_services.dart';
 import '../../domain/execution/execution.dart';
@@ -395,7 +396,9 @@ class _ComponentTileState extends ConsumerState<_ComponentTile> {
                   if (_waitingForClose ||
                       app?.phase == ApplicationUpdatePhase.waiting)
                     FilledButton(
-                      onPressed: _operation == null ? () => exit(0) : null,
+                      onPressed: _operation == null
+                          ? () => DesktopSession.requestExit(context)
+                          : null,
                       child: const Text('Fechar para concluir a atualização'),
                     ),
                   if (_operation case final running?)

@@ -72,6 +72,8 @@ bool FlutterWindow::OnCreate() {
     return false;
   }
   RegisterPlugins(flutter_controller_->engine());
+  desktop_ = std::make_unique<DesktopIntegration>(
+      GetHandle(), flutter_controller_->engine()->messenger());
   path_picker_ = std::make_unique<flutter::MethodChannel<flutter::EncodableValue>>(
       flutter_controller_->engine()->messenger(), "mediaflow/windows_paths",
       &flutter::StandardMethodCodec::GetInstance());
@@ -108,6 +110,7 @@ bool FlutterWindow::OnCreate() {
 }
 
 void FlutterWindow::OnDestroy() {
+  desktop_.reset();
   if (path_picker_) {
     path_picker_->SetMethodCallHandler(nullptr);
     path_picker_.reset();
@@ -123,6 +126,11 @@ LRESULT
 FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
                               WPARAM const wparam,
                               LPARAM const lparam) noexcept {
+  if (desktop_) {
+    if (const auto handled = desktop_->HandleMessage(message, wparam, lparam)) {
+      return *handled;
+    }
+  }
   // Give Flutter, including plugins, an opportunity to handle window messages.
   if (flutter_controller_) {
     std::optional<LRESULT> result =

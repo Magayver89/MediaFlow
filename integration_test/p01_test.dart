@@ -16,6 +16,8 @@ import 'p02_native.dart';
 import 'p03_native.dart';
 import 'p04_native.dart';
 import 'p06_native.dart';
+import 'p07_native.dart';
+import 'p07_visual.dart';
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
@@ -91,4 +93,6 @@ void main() {
   registerP03NativeTests();
   registerP04NativeTests();
   registerP06NativeTests();
+  registerP07NativeTests();
+  registerP07VisualTests();
 }

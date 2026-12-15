@@ -103,3 +103,10 @@
 - Consulta as versões dos motores sob a mesma guarda de fila e publicação incerta da consulta de atualização.
 - Isola o registro dos membros extraídos dos callbacks de progresso da interface, preservando a validação do manifesto após a transferência.
 - Apresenta no painel os estados já persistidos pelo atualizador. Acrescenta ensaios de interrupção de motores em NTFS e capturas da matriz de widgets sintéticos. [Evidências](docs/evidence/p06-r3-acceptance/REPORT.md)
+
+## P07 — 15/12/2026
+
+- Revisão de vários links com seleção, escopo explícito e consultas sequenciais.
+- Monitor de links copiados, bandeja e notificações opcionais no Windows.
+- Atalhos locais e soma da duração conhecida da seleção.
+- Migração 15 com três preferências desktop. O laboratório de atualização utiliza evolução sintética para a v16.

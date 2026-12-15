@@ -155,8 +155,10 @@ A homologação da P04-R2 identificou quatro correções e ficou pendente. [Rela
 
 ## P07 — execução autorizada
 
-- [x] P07-T00 Publicar proposta visual [P07](docs/design/p07/README.md). Conferência interativa pendente.
-- [ ] P07-T01A Múltiplos links e clipboard opt-in, sem consultas ou downloads automáticos.
-- [ ] P07-T01B Bandeja, ciclo de vida e notificações opcionais, preservando travas e atualização P06.
-- [ ] P07-T02A Duração conhecida dos selecionados, atalhos locais, acessibilidade e acabamento restrito ao contrato visual.
+- [x] P07-T00 Sincronizar `0fe2ac0` pelo GitHub Desktop e conferir o [protótipo P07](docs/design/p07/README.md) no Edge isolado.
+- [x] P07-T01A Implementar revisão de links e sugestões opt-in do clipboard.
+- [x] P07-T01B Implementar bandeja, ciclo de vida e notificações opcionais com as travas da P06.
+- [x] P07-T02A Implementar duração conhecida, atalhos locais, acessibilidade e acabamento restrito ao contrato visual.
 - [ ] P07-T03 Regressão, laboratório Windows, CI, artefatos e homologação. P08 permanece bloqueada.
+
+[Evidências P07](docs/evidence/p07-usability-tray-notifications/REPORT.md) · [Roteiro](docs/evidence/p07-usability-tray-notifications/ACCEPTANCE.md)

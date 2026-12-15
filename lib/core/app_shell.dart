@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../domain/settings/appearance_preference.dart';
@@ -8,46 +9,71 @@ import '../features/settings/settings_page.dart';
 import '../features/settings/appearance_controller.dart';
 import '../widgets/brand_mark.dart';
 import 'app_theme.dart';
+import 'database_startup.dart';
+import 'desktop_platform.dart';
+import 'desktop_preferences.dart';
+import 'desktop_session.dart';
 
 enum _Section {
-  home('Início', Icons.home_outlined, Icons.home_rounded, HomePage()),
+  home('Início', Icons.home_outlined, Icons.home_rounded),
   downloads(
     'Downloads',
     Icons.file_download_outlined,
     Icons.file_download_rounded,
-    DownloadsPage(),
   ),
-  settings(
-    'Configurações',
-    Icons.settings_outlined,
-    Icons.settings_rounded,
-    SettingsPage(),
-  );
+  settings('Configurações', Icons.settings_outlined, Icons.settings_rounded);
 
-  const _Section(this.label, this.icon, this.selectedIcon, this.page);
+  const _Section(this.label, this.icon, this.selectedIcon);
 
   final String label;
   final IconData icon;
   final IconData selectedIcon;
-  final Widget page;
 }
 
-class AppShell extends StatefulWidget {
+class AppShell extends ConsumerStatefulWidget {
   const AppShell({super.key});
 
   @override
-  State<AppShell> createState() => _AppShellState();
+  ConsumerState<AppShell> createState() => _AppShellState();
 }
 
-class _AppShellState extends State<AppShell> {
+class _AppShellState extends ConsumerState<AppShell> {
   var _section = _Section.home;
   var _railExpanded = false;
+  final _shellFocus = FocusNode(debugLabel: 'Atalhos da área de trabalho');
+  final _linkFocus = FocusNode(debugLabel: 'Link do YouTube');
+  final _homeSearch = FocusNode(debugLabel: 'Pesquisa da área de trabalho');
+  final _librarySearch = FocusNode(debugLabel: 'Pesquisa da biblioteca');
 
-  void _select(int index) => setState(() => _section = _Section.values[index]);
+  void _select(int index) {
+    setState(() => _section = _Section.values[index]);
+    if (_shellFocus.context != null) _shellFocus.requestFocus();
+  }
+
+  @override
+  void dispose() {
+    _shellFocus.dispose();
+    _linkFocus.dispose();
+    _homeSearch.dispose();
+    _librarySearch.dispose();
+    super.dispose();
+  }
+
+  void _focus(FocusNode target) {
+    if (ModalRoute.of(context)?.isCurrent != true) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && target.context != null) target.requestFocus();
+    });
+    WidgetsBinding.instance.ensureVisualUpdate();
+  }
 
   @override
   Widget build(BuildContext context) {
-    return LayoutBuilder(
+    final database = ref.watch(desktopSessionEnabledProvider)
+        ? ref.watch(databaseStartupProvider).asData?.value
+        : null;
+    final desktop = database != null && database.problem == null;
+    final layout = LayoutBuilder(
       builder: (context, constraints) {
         final width = constraints.maxWidth;
         final expanded =
@@ -59,13 +85,25 @@ class _AppShellState extends State<AppShell> {
           children: [
             Offstage(
               offstage: _section != _Section.home,
-              child: TickerMode(
-                enabled: _section == _Section.home,
-                child: const _SectionContent(section: _Section.home),
+              child: ExcludeFocus(
+                excluding: _section != _Section.home,
+                child: TickerMode(
+                  enabled: _section == _Section.home,
+                  child: HomePage(
+                    linkFocus: _linkFocus,
+                    searchFocus: _homeSearch,
+                  ),
+                ),
               ),
             ),
             if (_section != _Section.home)
-              _SectionContent(key: ValueKey(_section), section: _section),
+              _SectionContent(
+                key: ValueKey(_section),
+                section: _section,
+                page: _section == _Section.downloads
+                    ? DownloadsPage(searchFocus: _librarySearch)
+                    : const SettingsPage(),
+              ),
           ],
         );
 
@@ -73,7 +111,10 @@ class _AppShellState extends State<AppShell> {
           return Scaffold(
             appBar: AppBar(
               title: const Text('MediaFlow'),
-              actions: const [_ThemeControl()],
+              actions: [
+                if (desktop) const _DesktopTrayAction(compact: true),
+                const _ThemeControl(),
+              ],
             ),
             drawer: Drawer(
               semanticLabel: 'Navegação principal',
@@ -153,7 +194,7 @@ class _AppShellState extends State<AppShell> {
               Expanded(
                 child: Column(
                   children: [
-                    const _TopBar(),
+                    _TopBar(desktop: desktop),
                     Expanded(child: page),
                   ],
                 ),
@@ -163,11 +204,32 @@ class _AppShellState extends State<AppShell> {
         );
       },
     );
+    if (!desktop) return layout;
+    return DesktopSession(
+      openDownloads: () => _select(_Section.downloads.index),
+      child: CallbackShortcuts(
+        bindings: {
+          const SingleActivator(LogicalKeyboardKey.keyL, control: true): () {
+            if (ModalRoute.of(context)?.isCurrent != true) return;
+            if (_section != _Section.home) _select(_Section.home.index);
+            _focus(_linkFocus);
+          },
+          if (_section != _Section.settings)
+            const SingleActivator(LogicalKeyboardKey.keyF, control: true): () =>
+                _focus(
+                  _section == _Section.downloads ? _librarySearch : _homeSearch,
+                ),
+        },
+        child: Focus(focusNode: _shellFocus, autofocus: true, child: layout),
+      ),
+    );
   }
 }
 
 class _TopBar extends StatelessWidget {
-  const _TopBar();
+  const _TopBar({required this.desktop});
+
+  final bool desktop;
 
   @override
   Widget build(BuildContext context) {
@@ -216,11 +278,47 @@ class _TopBar extends StatelessWidget {
                 ],
               ),
             ),
+            if (desktop) const _DesktopTrayAction(),
             const _ThemeControl(),
           ],
         ),
       ),
     );
+  }
+}
+
+class _DesktopTrayAction extends ConsumerWidget {
+  const _DesktopTrayAction({this.compact = false});
+
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    Future<void> hide() async {
+      final hidden = await ref.read(desktopPlatformProvider).send('hide');
+      if (!hidden && context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('A bandeja do Windows está indisponível.'),
+          ),
+        );
+      }
+    }
+
+    return compact
+        ? IconButton(
+            tooltip: 'Minimizar para a bandeja',
+            onPressed: hide,
+            icon: const Icon(Icons.vertical_align_bottom),
+          )
+        : OutlinedButton.icon(
+            style: OutlinedButton.styleFrom(
+              foregroundColor: Theme.of(context).colorScheme.onSurface,
+            ),
+            onPressed: hide,
+            icon: const Icon(Icons.vertical_align_bottom, size: 18),
+            label: const Text('Bandeja'),
+          );
   }
 }
 
@@ -287,17 +385,15 @@ class _RailIcon extends StatelessWidget {
 }
 
 class _SectionContent extends StatelessWidget {
-  const _SectionContent({super.key, required this.section});
+  const _SectionContent({super.key, required this.section, required this.page});
 
   final _Section section;
+  final Widget page;
 
   @override
   Widget build(BuildContext context) {
     final size = MediaQuery.sizeOf(context);
     final margin = size.width < 600 || size.height < 620 ? 12.0 : 24.0;
-    if (section == _Section.home) {
-      return section.page;
-    }
     final title = Semantics(
       headingLevel: 1,
       child: Text(
@@ -313,7 +409,7 @@ class _SectionContent extends StatelessWidget {
           children: [
             title,
             const SizedBox(height: 8),
-            Expanded(child: section.page),
+            Expanded(child: page),
           ],
         ),
       );
@@ -325,7 +421,7 @@ class _SectionContent extends StatelessWidget {
           constraints: const BoxConstraints(maxWidth: 1040),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [title, const SizedBox(height: 24), section.page],
+            children: [title, const SizedBox(height: 24), page],
           ),
         ),
       ),

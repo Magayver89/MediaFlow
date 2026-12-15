@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mediaflow/core/windows_path.dart';
@@ -76,6 +77,38 @@ final class _OriginalFixture implements MetadataService {
         ),
       ),
     ]);
+  }
+}
+
+final class _MultipleFixture implements MetadataService {
+  final urls = <Uri>[];
+
+  @override
+  Future<CatalogResult> query(
+    YoutubeLink link,
+    QueryKind kind,
+    ProcessCancellation cancellation,
+  ) async {
+    urls.add(link.target(kind));
+    if (link.videoId == 'aBcDeFg1235') {
+      throw const QueryFailure(QueryProblem.rateLimit);
+    }
+    if (link.videoId == 'aBcDeFg1236') {
+      throw const QueryFailure(QueryProblem.providerLimit);
+    }
+    return CatalogResult(
+      [
+        (
+          position: 1,
+          video: VideoMetadata(
+            id: link.videoId ?? 'aBcDeFg1238',
+            title: 'Item sintético',
+          ),
+        ),
+      ],
+      playlistId: kind == QueryKind.playlist ? link.playlistId : null,
+      title: 'Grupo sintético',
+    );
   }
 }
 
@@ -320,6 +353,126 @@ final class _ValidFile implements MediaValidation {
 }
 
 void main() {
+  testWidgets(
+    'consulta múltipla exige revisão e escopo, preserva sucessos e para no bloqueio',
+    (tester) async {
+      final service = _MultipleFixture();
+      final execution = _Execution();
+      final workspace = _Workspace();
+      await workspace.append(
+        const CatalogResult([
+          (
+            position: 1,
+            video: VideoMetadata(id: 'aBcDeFg1239', title: 'Seleção anterior'),
+          ),
+        ]),
+      );
+      await workspace.select({1});
+      await _open(tester, service, workspace: workspace, execution: execution);
+      await tester.tap(find.text('Vários links'));
+      await tester.pumpAndSettle();
+      final field = find.widgetWithText(TextField, 'Links do YouTube');
+      await tester.enterText(
+        field,
+        'https://youtu.be/aBcDeFg1234?list=PL123\n'
+        'https://youtu.be/aBcDeFg1235\n'
+        'https://www.youtube.com/watch?v=aBcDeFg1235&si=sintetico\n'
+        'https://youtu.be/aBcDeFg1236\n'
+        'https://youtu.be/aBcDeFg1237\ninválido',
+      );
+      await tester.tap(find.text('Revisar links'));
+      await tester.pumpAndSettle();
+      final confirm = find.widgetWithText(
+        FilledButton,
+        'Consultar selecionados',
+      );
+      expect(tester.widget<FilledButton>(confirm).onPressed, isNull);
+      expect(service.urls, isEmpty);
+      await tester.ensureVisible(find.text('Escopo da consulta'));
+      await tester.tap(find.text('Escopo da consulta'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Playlist completa').last);
+      await tester.pumpAndSettle();
+      await tester.tap(confirm);
+      await tester.pumpAndSettle();
+      expect(service.urls.map((url) => url.queryParameters.values.single), [
+        'PL123',
+        'aBcDeFg1235',
+        'aBcDeFg1236',
+      ]);
+      expect(workspace.rows.first.selected, isTrue);
+      expect(workspace.rows.last.playlistId, 'PL123');
+      expect(execution.batches, isEmpty);
+      expect(
+        find.textContaining('1 consulta concluída · 2 falhas'),
+        findsOneWidget,
+      );
+    },
+  );
+
+  testWidgets('editar invalida revisão e Esc cancela sem consultar', (
+    tester,
+  ) async {
+    final service = _MultipleFixture();
+    await _open(tester, service, execution: _Execution());
+    await tester.tap(find.text('Vários links'));
+    await tester.pumpAndSettle();
+    final field = find.widgetWithText(TextField, 'Links do YouTube');
+    await tester.enterText(field, 'https://youtu.be/aBcDeFg1234');
+    await tester.tap(find.text('Revisar links'));
+    await tester.pumpAndSettle();
+    final confirm = find.widgetWithText(FilledButton, 'Consultar selecionados');
+    expect(tester.widget<FilledButton>(confirm).onPressed, isNotNull);
+    await tester.enterText(field, 'https://youtu.be/aBcDeFg1235');
+    await tester.pumpAndSettle();
+    expect(tester.widget<FilledButton>(confirm).onPressed, isNull);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(confirm, findsNothing);
+    expect(service.urls, isEmpty);
+  });
+
+  testWidgets('duração conhecida inclui seleção recolhida e filtrada', (
+    tester,
+  ) async {
+    final work = _Workspace();
+    await work.append(
+      const CatalogResult(
+        [
+          (
+            position: 1,
+            video: VideoMetadata(
+              id: 'aBcDeFg1234',
+              title: 'Primeiro',
+              durationMs: 5700000,
+            ),
+          ),
+          (
+            position: 2,
+            video: VideoMetadata(id: 'aBcDeFg1235', title: 'Segundo'),
+          ),
+        ],
+        playlistId: 'PL123',
+        title: 'Playlist sintética',
+      ),
+    );
+    await work.select({1, 2});
+    await _open(tester, _MultipleFixture(), workspace: work);
+    expect(
+      find.textContaining('1h 35min de duração conhecida · 1 sem duração'),
+      findsOneWidget,
+    );
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Pesquisar por título ou canal'),
+      'filtro sem correspondência',
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.textContaining('1h 35min de duração conhecida · 1 sem duração'),
+      findsOneWidget,
+    );
+  });
+
   testWidgets(
     'falha individual na consulta Original deixa os outros itens elegíveis',
     (tester) async {

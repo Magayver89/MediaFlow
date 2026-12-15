@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 
@@ -110,6 +112,7 @@ final executionControllerProvider =
 class ExecutionController extends Notifier<ExecutionView> {
   ProcessCancellation? _cancellation;
   BatchControl? _control;
+  Completer<void>? _completion;
 
   Future<T> prepareDispatch<T>(Future<T> Function() prepare) {
     final service = ref.read(executionServiceProvider);
@@ -142,6 +145,7 @@ class ExecutionController extends Notifier<ExecutionView> {
     final authorized = Set<int>.unmodifiable(selected);
     final cancellation = ProcessCancellation();
     final controls = BatchControl();
+    final completion = _completion = Completer<void>();
     _cancellation = cancellation;
     _control = controls;
     state = (
@@ -250,7 +254,10 @@ class ExecutionController extends Notifier<ExecutionView> {
       message =
           'Não foi possível iniciar a execução. Confira a pasta de dados e o diagnóstico.';
     }
-    if (!ref.mounted) return;
+    if (!ref.mounted) {
+      completion.complete();
+      return;
+    }
     _cancellation = null;
     _control = null;
     state = (
@@ -263,11 +270,19 @@ class ExecutionController extends Notifier<ExecutionView> {
       authorized: const {},
     );
     _refresh();
+    _completion = null;
+    completion.complete();
   }
 
   void pause() => _request(BatchCommand.pause);
 
   void cancel() => _request(BatchCommand.stop);
+
+  Future<void> stopAndWait() async {
+    final completion = _completion;
+    cancel();
+    await completion?.future;
+  }
 
   void _request(BatchCommand command) {
     if (!state.active ||

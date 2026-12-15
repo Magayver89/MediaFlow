@@ -5,7 +5,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 
+import '../../core/desktop_preferences.dart';
+import '../../core/desktop_session.dart';
 import '../../data/sqlite/sqlite_workspace_repository.dart';
+import '../../domain/catalog/link_review.dart';
 import '../../domain/infrastructure/access_configuration.dart';
 import '../../domain/catalog/metadata.dart';
 import '../../domain/catalog/planning.dart';
@@ -22,6 +25,7 @@ import '../downloads/subtitle_dialog.dart';
 import '../downloads/execution_details.dart';
 import 'catalog_providers.dart';
 import 'catalog_thumbnail.dart';
+import 'link_review_dialog.dart';
 import 'workspace_dialogs.dart';
 import 'output_editor.dart';
 
@@ -37,7 +41,10 @@ final _providerPause = Provider.autoDispose.family<bool, DateTime>((
 });
 
 class CatalogPanel extends ConsumerStatefulWidget {
-  const CatalogPanel({super.key});
+  const CatalogPanel({super.key, this.linkFocus, this.searchFocus});
+
+  final FocusNode? linkFocus;
+  final FocusNode? searchFocus;
   @override
   ConsumerState<CatalogPanel> createState() => _CatalogPanelState();
 }
@@ -87,7 +94,9 @@ class _CatalogPanelState extends ConsumerState<CatalogPanel> {
   }
 
   Future<void> _consult() async {
-    if (_query != null || _busy) return;
+    if (_query != null || _busy || ref.read(workspaceProvider).value == null) {
+      return;
+    }
     try {
       final link = YoutubeLink.parse(_link.text);
       final kind = link.isMixed
@@ -130,6 +139,35 @@ class _CatalogPanelState extends ConsumerState<CatalogPanel> {
     YoutubeLink link,
     QueryKind kind, {
     required bool append,
+  }) => _retrieveQueries([(link: link, kind: kind)], append: append);
+
+  Future<void> _consultMultiple([String initialText = '']) async {
+    if (_query != null || _busy) return;
+    final queries = await showDialog<List<LinkQuery>>(
+      context: context,
+      builder: (_) => LinkReviewDialog(initialText: initialText),
+    );
+    if (!mounted || queries == null || _query != null || _busy) return;
+    await _retrieveQueries(queries, append: true, multiple: true);
+  }
+
+  Future<void> _useClipboard(List<String> links) async {
+    if (_query != null || _busy) return;
+    ref.read(clipboardSuggestionProvider.notifier).clear();
+    if (_link.text.trim().isEmpty && links.length == 1) {
+      _link.text = links.single;
+      widget.linkFocus?.requestFocus();
+      return;
+    }
+    await _consultMultiple(
+      [if (_link.text.trim().isNotEmpty) _link.text, ...links].join('\n'),
+    );
+  }
+
+  Future<CatalogResult?> _retrieveQueries(
+    List<LinkQuery> queries, {
+    required bool append,
+    bool multiple = false,
   }) async {
     final cancellation = ProcessCancellation();
     setState(() {
@@ -145,73 +183,98 @@ class _CatalogPanelState extends ConsumerState<CatalogPanel> {
       final session = service is YoutubeMetadataService
           ? await service.access?.session()
           : null;
-      final metadata = service is YoutubeMetadataService && session != null
-          ? session.authenticated
-                ? await controller.prepareDispatch(
-                    () => service.queryWithAccess(
-                      link,
-                      kind,
-                      cancellation,
-                      session: session,
-                    ),
-                  )
-                : await service.queryWithAccess(
-                    link,
-                    kind,
-                    cancellation,
-                    session: session,
-                  )
-          : await service.query(link, kind, cancellation);
-      if (cancellation.isCancelled || !mounted) {
-        throw const QueryFailure(QueryProblem.cancelled);
-      }
-      final result = await catalog.saveMetadata(metadata);
-      if (append) {
-        final count = await workspace.append(result);
-        if (mounted) {
-          _message = [
-            '$count novos na lista',
-            if (count < result.items.length)
-              '${result.items.length - count} já presentes',
-            if (result.omittedPositions > 0)
-              '${result.omittedPositions} posições sem dados',
-            if (result.playlistId != null && result.knownCount == null)
-              'total da origem desconhecido',
-          ].join(' · ');
-        }
-      } else {
-        await workspace.updateVideo(result.items.single.video);
-      }
-      if (mounted) {
-        await _refresh();
-        if (mounted) _plans.clear();
-      }
-      return result;
-    } on QueryFailure catch (error) {
-      if (!mounted) return null;
-      _message = _failure(error.problem);
-      if (error.problem == QueryProblem.videoUnavailable &&
-          link.videoId != null) {
+      var completed = 0;
+      var failures = 0;
+      String? failureMessage;
+      CatalogResult? last;
+      for (final (:link, :kind) in queries) {
         try {
-          final stored = await catalog.saveMetadata(
-            CatalogResult([
-              (
-                position: 1,
-                video: VideoMetadata(
-                  id: link.videoId,
-                  availability: Availability.unavailable,
-                ),
-              ),
-            ]),
-          );
-          await workspace.updateVideo(stored.items.single.video);
-          if (mounted) await _refresh();
-        } catch (_) {
-          // A mensagem da consulta permanece visível.
+          Future<CatalogResult> request() async {
+            if (cancellation.isCancelled || !mounted) {
+              throw const QueryFailure(QueryProblem.cancelled);
+            }
+            if (service is YoutubeMetadataService) {
+              return service.queryWithAccess(
+                link,
+                kind,
+                cancellation,
+                session: session,
+              );
+            }
+            return service.query(link, kind, cancellation);
+          }
+
+          final metadata = multiple || session?.authenticated == true
+              ? await controller.prepareDispatch(request)
+              : await request();
+          if (cancellation.isCancelled || !mounted) {
+            throw const QueryFailure(QueryProblem.cancelled);
+          }
+          final result = await catalog.saveMetadata(metadata);
+          if (append) {
+            final count = await workspace.append(result);
+            if (mounted && !multiple) {
+              _message = [
+                '$count novos na lista',
+                if (count < result.items.length)
+                  '${result.items.length - count} já presentes',
+                if (result.omittedPositions > 0)
+                  '${result.omittedPositions} posições sem dados',
+                if (result.playlistId != null && result.knownCount == null)
+                  'total da origem desconhecido',
+              ].join(' · ');
+            }
+          } else {
+            await workspace.updateVideo(result.items.single.video);
+          }
+          completed++;
+          last = result;
+          if (mounted) {
+            await _refresh();
+            if (mounted) _plans.clear();
+          }
+        } on QueryFailure catch (error) {
+          if (!mounted) return null;
+          failures++;
+          failureMessage = _failure(error.problem);
+          if (error.problem == QueryProblem.videoUnavailable &&
+              link.videoId != null &&
+              kind == QueryKind.video) {
+            try {
+              final stored = await catalog.saveMetadata(
+                CatalogResult([
+                  (
+                    position: 1,
+                    video: VideoMetadata(
+                      id: link.videoId,
+                      availability: Availability.unavailable,
+                    ),
+                  ),
+                ]),
+              );
+              await workspace.updateVideo(stored.items.single.video);
+              if (mounted) await _refresh();
+            } catch (_) {
+              // A mensagem da consulta permanece visível.
+            }
+          }
+          if (error.problem.stopsPlanning) break;
+        } on ExecutionFailure catch (error) {
+          failures++;
+          failureMessage = error.issue.label;
+          break;
         }
       }
-    } on ExecutionFailure catch (error) {
-      if (mounted) _message = error.issue.label;
+      if (mounted && multiple) {
+        _message = [
+          _count(completed, 'consulta concluída', 'consultas concluídas'),
+          if (failures > 0) _count(failures, 'falha'),
+          ?failureMessage,
+        ].join(' · ');
+      } else if (mounted && failureMessage != null) {
+        _message = failureMessage;
+      }
+      return last;
     } on AccessFailure catch (error) {
       if (mounted) _message = error.problem.label;
     } catch (_) {
@@ -867,6 +930,11 @@ class _CatalogPanelState extends ConsumerState<CatalogPanel> {
     final snapshot = state.value;
     final size = MediaQuery.sizeOf(context);
     final inset = size.width < 600 || size.height < 620 ? 12.0 : 28.0;
+    final largeText = MediaQuery.textScalerOf(context).scale(14) >= 24;
+    final canConsult = _query == null && !_busy && snapshot != null;
+    final suggestion = ref.watch(desktopSessionEnabledProvider)
+        ? ref.watch(clipboardSuggestionProvider)
+        : const <String>[];
     final header = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -883,6 +951,7 @@ class _CatalogPanelState extends ConsumerState<CatalogPanel> {
             Expanded(
               child: TextField(
                 controller: _link,
+                focusNode: widget.linkFocus,
                 enabled: _query == null && !_busy,
                 decoration: const InputDecoration(
                   labelText: 'Link do YouTube',
@@ -894,14 +963,36 @@ class _CatalogPanelState extends ConsumerState<CatalogPanel> {
               ),
             ),
             const SizedBox(width: 8),
-            FilledButton.icon(
-              style: FilledButton.styleFrom(minimumSize: const Size(0, 44)),
-              onPressed: _query == null && !_busy && snapshot != null
-                  ? _consult
-                  : null,
-              icon: const Icon(Icons.search),
-              label: const Text('Consultar'),
-            ),
+            if (size.width >= 760 && !largeText)
+              OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size(0, 44),
+                  foregroundColor: Theme.of(context).colorScheme.onSurface,
+                ),
+                onPressed: canConsult ? _consultMultiple : null,
+                icon: const Icon(Icons.playlist_add),
+                label: const Text('Vários links'),
+              )
+            else
+              IconButton(
+                tooltip: 'Vários links',
+                onPressed: canConsult ? _consultMultiple : null,
+                icon: const Icon(Icons.playlist_add),
+              ),
+            const SizedBox(width: 8),
+            if (largeText && size.width < 760)
+              IconButton.filled(
+                tooltip: 'Consultar',
+                onPressed: canConsult ? _consult : null,
+                icon: const Icon(Icons.search),
+              )
+            else
+              FilledButton.icon(
+                style: FilledButton.styleFrom(minimumSize: const Size(0, 44)),
+                onPressed: canConsult ? _consult : null,
+                icon: const Icon(Icons.search),
+                label: const Text('Consultar'),
+              ),
             if (_query != null)
               IconButton(
                 tooltip: 'Cancelar consulta',
@@ -910,6 +1001,64 @@ class _CatalogPanelState extends ConsumerState<CatalogPanel> {
               ),
           ],
         ),
+        if (suggestion.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Card.outlined(
+              margin: EdgeInsets.zero,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 4,
+                ),
+                child: Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 8,
+                  children: [
+                    Semantics(
+                      liveRegion: true,
+                      child: const Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('Link do YouTube detectado'),
+                          Text('Nenhuma consulta ou download iniciado.'),
+                        ],
+                      ),
+                    ),
+                    Wrap(
+                      spacing: 8,
+                      children: [
+                        TextButton(
+                          style: TextButton.styleFrom(
+                            foregroundColor: Theme.of(
+                              context,
+                            ).colorScheme.onSurface,
+                          ),
+                          onPressed: ref
+                              .read(clipboardSuggestionProvider.notifier)
+                              .clear,
+                          child: const Text('Ignorar'),
+                        ),
+                        OutlinedButton(
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: Theme.of(
+                              context,
+                            ).colorScheme.onSurface,
+                          ),
+                          onPressed:
+                              !_busy && _query == null && snapshot != null
+                              ? () => _useClipboard(suggestion)
+                              : null,
+                          child: const Text('Usar link'),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
         if (_query != null || (_busy && !_resolvingConflicts))
           const Padding(
             padding: EdgeInsets.only(top: 4),
@@ -994,6 +1143,11 @@ class _CatalogPanelState extends ConsumerState<CatalogPanel> {
       jobs: _markedJobs.intersection(eligibleJobs),
     );
     final selectedCount = selection.rows.length + selection.jobs.length;
+    final selectedDuration = _selectionDuration([
+      for (final row in snapshot.rows)
+        if (selection.rows.contains(row.id)) row.video.durationMs,
+      for (final id in selection.jobs) byId[id]?.durationMs,
+    ]);
     final anyEligible = candidates.isNotEmpty || eligibleJobs.isNotEmpty;
     final needle = _search.trim().toLowerCase();
     bool matches(List<String?> sources) =>
@@ -1276,6 +1430,7 @@ class _CatalogPanelState extends ConsumerState<CatalogPanel> {
                       const SizedBox(height: 12),
                       TextField(
                         controller: _searchInput,
+                        focusNode: widget.searchFocus,
                         decoration: const InputDecoration(
                           labelText: 'Pesquisar por título ou canal',
                           hintText: 'Pesquisar títulos, canais e playlists',
@@ -1423,13 +1578,23 @@ class _CatalogPanelState extends ConsumerState<CatalogPanel> {
                       crossAxisAlignment: WrapCrossAlignment.center,
                       spacing: 8,
                       children: [
-                        Text(
-                          [
-                            _count(selectedCount, 'selecionado'),
+                        Wrap(
+                          children: [
+                            Text(
+                              _count(selectedCount, 'selecionado'),
+                              style: theme.textTheme.labelLarge,
+                            ),
+                            if (selectedDuration.isNotEmpty)
+                              Text(
+                                ' · ${selectedDuration.join(' · ')}',
+                                style: theme.textTheme.labelLarge,
+                              ),
                             if (waiting.isNotEmpty || batches.isNotEmpty)
-                              '${waiting.length} na fila',
-                          ].join(' · '),
-                          style: theme.textTheme.labelLarge,
+                              Text(
+                                ' · ${waiting.length} na fila',
+                                style: theme.textTheme.labelLarge,
+                              ),
+                          ],
                         ),
                         Wrap(
                           spacing: 8,
@@ -2095,8 +2260,34 @@ Widget _workspaceAction(String label, VoidCallback? action) => Builder(
 
 String? _nonempty(String value) => value.isEmpty ? null : value;
 
-String _count(int value, String singular) =>
-    '$value $singular${value == 1 ? '' : 's'}';
+String _count(int value, String singular, [String? plural]) =>
+    '$value ${value == 1 ? singular : plural ?? '${singular}s'}';
+
+List<String> _selectionDuration(Iterable<int?> durations) {
+  var milliseconds = 0;
+  var known = 0;
+  var unknown = 0;
+  for (final duration in durations) {
+    if (duration == null || duration < 0) {
+      unknown++;
+    } else {
+      milliseconds += duration;
+      known++;
+    }
+  }
+  final seconds = milliseconds ~/ 1000;
+  final hours = seconds ~/ 3600;
+  final minutes = seconds ~/ 60 % 60;
+  final label = [
+    if (hours > 0) '${hours}h',
+    if (minutes > 0) '${minutes}min',
+    if (seconds % 60 > 0 || seconds == 0) '${seconds % 60}s',
+  ].join(' ');
+  return [
+    if (known > 0) '$label de duração${unknown > 0 ? ' conhecida' : ''}',
+    if (unknown > 0) '$unknown sem duração',
+  ];
+}
 
 String _duration(int milliseconds) {
   final seconds = milliseconds ~/ 1000;

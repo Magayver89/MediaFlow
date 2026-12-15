@@ -477,4 +477,11 @@ CREATE TABLE update_staging_files (
   PRIMARY KEY(intent_id,name)
 ) STRICT;
 '''),
+  Migration(15, 'desktop_preferences', '''
+CREATE TABLE desktop_preferences (
+  key TEXT PRIMARY KEY CHECK (key IN
+    ('desktop.clipboard', 'desktop.minimize', 'desktop.notifications')),
+  enabled INTEGER NOT NULL CHECK (enabled IN (0,1))
+) STRICT;
+'''),
 ];

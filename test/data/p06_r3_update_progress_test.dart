@@ -22,7 +22,7 @@ void main() {
       addTearDown(() => root.delete(recursive: true));
       final database = p.join(root.path, 'fixture.db');
       final settings = SqliteInfrastructureSettings(database);
-      expect((await settings.initialize()).schemaVersion, 14);
+      expect((await settings.initialize()).schemaVersion, 15);
       final archive = _LocalArchive(applicationFixtureArchive(schema: 13));
       final release = (
         component: UpdateComponent.mediaFlow,

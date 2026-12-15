@@ -1,0 +1,26 @@
+{
+  "algorithm": "SHA-256",
+  "encoding": "UTF-8 LF",
+  "files": [
+    {
+      "path": "ACCEPTANCE.md",
+      "bytesUtf8Lf": 2552,
+      "sha256": "e7cacd5ad9090615af4a33ffce0f1cdf08f6edc26f4dcdda51674bd532c5b8a9"
+    },
+    {
+      "path": "REPORT.md",
+      "bytesUtf8Lf": 4722,
+      "sha256": "4dcaa9c7e9b2a4f49158d8c4c08bacffa7f7390a0e531871f5e544b648f47957"
+    },
+    {
+      "path": "resultados.json",
+      "bytesUtf8Lf": 26936,
+      "sha256": "6001688ed84c0093a4342817e97deeac098486d09c2f7134bfc1957707b80e2a"
+    },
+    {
+      "path": "REVIEW.md",
+      "bytesUtf8Lf": 2031,
+      "sha256": "4a883c65492de07a220c58258cca5aa14c10760073422ded04de4f2cb36f0dd1"
+    }
+  ]
+}

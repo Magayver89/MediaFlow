@@ -4,7 +4,8 @@ param(
     [Parameter(Mandatory)]
     [ValidateSet('Unit', 'Icon', 'Native', 'Publication')]
     [string] $Suite,
-    [string] $EvidencePath
+    [string] $EvidencePath,
+    [string] $NamePattern
 )
 
 $ErrorActionPreference = 'Stop'
@@ -36,7 +37,8 @@ foreach ($relative in $tracked) {
 $guard = @(Get-ProfileSnapshot $sentinels)
 
 $names = @('LOCALAPPDATA', 'APPDATA', 'TEMP', 'TMP', 'PUB_CACHE', 'MEDIAFLOW_P02_DART',
-    'MEDIAFLOW_P04_PUBLICATION_FIXTURE', 'FLUTTER_SUPPRESS_ANALYTICS', 'DART_SUPPRESS_ANALYTICS')
+    'MEDIAFLOW_P04_PUBLICATION_FIXTURE', 'MEDIAFLOW_P07_RELEASE',
+    'FLUTTER_SUPPRESS_ANALYTICS', 'DART_SUPPRESS_ANALYTICS')
 $environment = @{}
 foreach ($name in $names) {
     $environment[$name] = [Environment]::GetEnvironmentVariable($name)
@@ -56,7 +58,12 @@ try {
     switch ($Suite) {
         'Unit' { & $flutter test --no-pub --exclude-tags windows-publication --reporter expanded }
         'Icon' { & $flutter test --no-pub scripts/generate_windows_icon_test.dart --reporter expanded }
-        'Native' { & $flutter test --no-pub -d windows integration_test }
+        'Native' {
+            $release = Resolve-Path 'build/windows/x64/runner/Release/MediaFlow.exe' -ErrorAction SilentlyContinue
+            if ($release) { $env:MEDIAFLOW_P07_RELEASE = $release.Path }
+            $selection = if ($NamePattern) { @('--name', $NamePattern) } else { @() }
+            & $flutter test --no-pub -d windows integration_test @selection
+        }
         'Publication' {
             $worker = Join-Path $scratch 'publication-worker'
             & $env:MEDIAFLOW_P02_DART build cli --target test/fixtures/p04_publication_fixture.dart --output $worker

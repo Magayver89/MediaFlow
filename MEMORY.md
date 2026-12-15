@@ -166,3 +166,10 @@
 ## 15/12/2026 — Aceite P06-R3 e autorização P07
 - Proprietário confirmou os 16 cenários de homologação e autorizou P07, incluindo referências visuais. [Aceite](docs/evidence/p06-r3-acceptance/OWNER-ACCEPTANCE.md). Base documental `2ad663d`, candidata `a6c6932`.
 - P07: múltiplos links, clipboard opt-in, bandeja, notificações e acabamento restrito. Propostas: três preferências desativadas por padrão; nenhuma consulta/download automático, nenhum autostart, saída segura, duração conhecida da seleção e atalhos locais. [Contrato visual](docs/design/p07/README.md). Conferência interativa pendente; nenhuma alteração executável neste registro. Preservar AGENTS.md e protocolo P06; P08 bloqueada.
+
+## 15/12/2026 — Implementação P07
+
+- GitHub Desktop sincronizou `main` em `0fe2ac0` com árvore limpa. O protótipo passou em cinco grupos de interações no Edge isolado, com HTTP temporário em `127.0.0.1` limitado a dois arquivos públicos.
+- A migração 15 introduz as preferências desktop e preserva o histórico das migrações 1–14. A v16 sintética do laboratório P06 mantém o ensaio de evolução e interrupção.
+- O byte 3 de `execution.lock` coordena consentimento e monitor exclusivo de clipboard. A saída mantém os bytes 0–1 até o fechamento real; a abertura provisionada pela P06 habilita a integração somente após a confirmação operacional. [ADR 0017](docs/decisions/0017-p07-desktop-integration.md)
+- A revisão independente produziu correções de exclusividade, fechamento, notificação, contraste e teste. [Pareceres](docs/evidence/p07-usability-tray-notifications/REVIEW.md)

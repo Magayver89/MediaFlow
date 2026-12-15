@@ -1,4 +1,4 @@
-// A migração v15 pertence apenas ao binário Windows compilado para este ensaio.
+// A migração v16 pertence apenas ao binário Windows compilado para este ensaio.
 import 'dart:convert';
 import 'dart:io';
 
@@ -20,6 +20,8 @@ const _success = r'C:\fixture-p06-r2-original';
 const _failure = r'C:\fixture-p06-r2-failure';
 const _interruption = r'C:\fixture-p06-r2-interrupt';
 const _later = r'C:\fixture-p06-r2-later';
+const _productionSchema = 15;
+const _fixtureSchema = 16;
 
 Future<void> main(List<String> args) async {
   final local = Platform.environment['LOCALAPPDATA'];
@@ -50,7 +52,7 @@ Future<void> main(List<String> args) async {
   final original = MediaDatabase.open(source);
   try {
     _require(
-      original.versions.schemaVersion == 14,
+      original.versions.schemaVersion == _productionSchema,
       'Esquema de origem incorreto.',
     );
     original.connection.execute('INSERT INTO settings VALUES (?, ?)', [
@@ -108,7 +110,7 @@ Future<void> main(List<String> args) async {
   );
   final reportData = {
     'scenario': scenario,
-    'originalSchema': 14,
+    'originalSchema': _productionSchema,
     'originalSha256': originalHash,
     'originalDataPreserved': true,
     'journal': state.phase.name,
@@ -123,7 +125,7 @@ Future<void> main(List<String> args) async {
           selection == null &&
           state.previous != null &&
           failed.activation == null &&
-          failed.databases.candidate?.schema == 14,
+          failed.databases.candidate?.schema == _productionSchema,
       'Migração com falha: fase ${state.phase.name}, esquema ativo ${selection?.schema}, esquema preparado ${failed.databases.candidate?.schema}.',
     );
     stdout.writeln(jsonEncode(reportData));
@@ -133,7 +135,7 @@ Future<void> main(List<String> args) async {
     report.stdout.contains('ACTIVATED true') &&
         state.phase == ApplicationUpdatePhase.confirmed &&
         state.active != null &&
-        selection?.schema == 15,
+        selection?.schema == _fixtureSchema,
     'A seleção precisa vincular pacote e banco v15.',
   );
   final evolved = File(
@@ -204,7 +206,7 @@ Future<void> _verifyInterruption(
     after.selection.phase == ApplicationUpdatePhase.openingFailed &&
         after.databases.active == null &&
         after.activation == null &&
-        after.databases.candidate?.schema == 14 &&
+        after.databases.candidate?.schema == _productionSchema &&
         await _hash(source) == originalHash,
     'A interrupção precisa manter o perfil original e invalidar a tentativa.',
   );
@@ -215,7 +217,7 @@ Future<void> _verifyInterruption(
       'after': after.selection.phase.name,
       'observedRollbackJournalBeforeCancellation': true,
       'processOutcome': report.outcome.name,
-      'originalSchema': 14,
+      'originalSchema': _productionSchema,
       'originalSha256': originalHash,
       'result': 'PASS',
     }),

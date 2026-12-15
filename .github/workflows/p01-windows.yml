@@ -71,12 +71,19 @@ jobs:
               [BitConverter]::ToUInt16($binary, $peOffset + 4) -ne 0x8664) {
             throw 'MediaFlow.exe não é um executável PE x64.'
           }
+          $flutter = (Get-Command flutter.bat -CommandType Application | Select-Object -First 1).Source
+          $dll = Join-Path (Split-Path -Parent $flutter) 'cache/artifacts/engine/windows-x64-release/flutter_windows.dll'
+          if ((Get-FileHash $dll).Hash -ne (Get-FileHash (Join-Path $release 'flutter_windows.dll')).Hash) {
+            throw 'A DLL empacotada diverge da DLL Release do SDK Flutter.'
+          }
       - name: Executar a integração nativa Windows
         shell: pwsh
         env:
           MEDIAFLOW_P06_SCREENSHOTS: ${{ runner.temp }}/mediaflow-p06-capturas
+          MEDIAFLOW_P07_SCREENSHOTS: ${{ runner.temp }}/mediaflow-p07-capturas
         run: |
           New-Item -ItemType Directory -Path $env:MEDIAFLOW_P06_SCREENSHOTS -Force | Out-Null
+          New-Item -ItemType Directory -Path $env:MEDIAFLOW_P07_SCREENSHOTS -Force | Out-Null
           ./scripts/test-isolated-windows.ps1 -Suite Native
       - name: Exercitar backup, migração e interrupção em SQLite sintético
         shell: pwsh
@@ -107,6 +114,18 @@ jobs:
           name: MediaFlow-Capturas-P06-R3
           path: ${{ runner.temp }}/mediaflow-p06-capturas/*-p06-*.png
           if-no-files-found: error
+      - name: Verificar o inventário de capturas sintéticas da P07
+        shell: pwsh
+        run: ./scripts/check-p07-captures.ps1 -Directory "$env:RUNNER_TEMP/mediaflow-p07-capturas"
+      - name: Publicar capturas da P07
+        id: upload-p07-images
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: MediaFlow-Capturas-P07
+          path: |
+            ${{ runner.temp }}/mediaflow-p07-capturas/*-p07-*.png
+            ${{ runner.temp }}/mediaflow-p07-capturas/SHA256.json
+          if-no-files-found: error
       - name: Gerar manifesto do pacote Release
         shell: pwsh
         run: |
@@ -117,7 +136,7 @@ jobs:
         id: upload-release
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: MediaFlow-Windows-x64-P06-R3
+          name: MediaFlow-Windows-x64-P07
           path: |
             build/windows/x64/runner/Release/
             !build/windows/x64/runner/Release/native_assets.json
@@ -128,9 +147,15 @@ jobs:
         env:
           MEDIAFLOW_ARTIFACT_URL: ${{ steps.upload-release.outputs.artifact-url }}
           MEDIAFLOW_ARTIFACT_DIGEST: ${{ steps.upload-release.outputs.artifact-digest }}
+          MEDIAFLOW_IMAGES_URL: ${{ steps.upload-p07-images.outputs.artifact-url }}
+          MEDIAFLOW_IMAGES_DIGEST: ${{ steps.upload-p07-images.outputs.artifact-digest }}
         run: |
           @(
-            "[MediaFlow-Windows-x64-P06-R3]($env:MEDIAFLOW_ARTIFACT_URL)"
+            "[MediaFlow-Windows-x64-P07]($env:MEDIAFLOW_ARTIFACT_URL)"
             ""
             "SHA-256 do arquivo compactado — $env:MEDIAFLOW_ARTIFACT_DIGEST"
+            ""
+            "[MediaFlow-Capturas-P07]($env:MEDIAFLOW_IMAGES_URL)"
+            ""
+            "SHA-256 do arquivo compactado — $env:MEDIAFLOW_IMAGES_DIGEST"
           ) | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Encoding utf8

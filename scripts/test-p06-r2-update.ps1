@@ -50,7 +50,7 @@ function Write-CandidateArchive([string] $Path, [string] $Version) {
         project = 'Magayver89/MediaFlow'
         version = $Version
         architecture = 'windows-x64'
-        schema = 14
+        schema = 15
         files = $payload
     } | ConvertTo-Json -Depth 6
     $stream = [IO.File]::Open($Path, [IO.FileMode]::Create, [IO.FileAccess]::Write, [IO.FileShare]::None)

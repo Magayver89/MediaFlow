@@ -45,7 +45,7 @@ void main() {
       );
       previous.close();
       final db = MediaDatabase.open(file);
-      expect(db.versions.schemaVersion, _schema);
+      expect(db.versions.schemaVersion, mediaMigrations.last.version);
       final now = DateTime.now().millisecondsSinceEpoch;
       for (final event in [
         'started',
@@ -209,7 +209,10 @@ void main() {
         rollback: false,
       ));
       expect(await journal.pending(), isTrue);
-      expect(await applicationDatabaseSchema(file.path), _schema);
+      expect(
+        await applicationDatabaseSchema(file.path),
+        mediaMigrations.last.version,
+      );
       expect(db.connection.select('SELECT * FROM settings'), hasLength(1));
       db.close();
       final reopened = ApplicationUpdateJournal(file.path);

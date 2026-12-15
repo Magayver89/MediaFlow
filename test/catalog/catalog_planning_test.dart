@@ -177,7 +177,7 @@ void main() {
       expect(flat.items.first.video.availability, Availability.available);
       final migrated = MediaDatabase.open(db);
       addTearDown(migrated.close);
-      expect(migrated.versions.schemaVersion, 14);
+      expect(migrated.versions.schemaVersion, mediaMigrations.last.version);
       expect(
         migrated.connection
             .select('SELECT * FROM schema_migrations WHERE version=1')
@@ -672,7 +672,7 @@ void main() {
       old.close();
       final current = MediaDatabase.open(db);
       addTearDown(current.close);
-      expect(current.versions.schemaVersion, 14);
+      expect(current.versions.schemaVersion, mediaMigrations.last.version);
       expect(
         current.connection.select(
           'SELECT * FROM schema_migrations WHERE version<=2 ORDER BY version',

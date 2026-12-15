@@ -10,6 +10,16 @@ import '../../domain/execution/execution.dart';
 import '../../domain/execution/queue_limits.dart';
 import 'media_database.dart';
 
+typedef DesktopBatchOutcome = ({
+  int event,
+  bool completed,
+  int total,
+  int succeeded,
+  int failures,
+  int completedPlaylists,
+  ExecutionIssue? issue,
+});
+
 final class SqliteAuthorizedQueue implements AuthorizedQueue {
   const SqliteAuthorizedQueue(this.path);
   final String path;
@@ -141,6 +151,73 @@ final class SqliteAuthorizedQueue implements AuthorizedQueue {
 
   @override
   Future<List<QueueGroup>> latestGroups() => _use((db) => _groups(db, null));
+
+  Future<int> desktopEventCursor() => _use(
+    (db) =>
+        db
+                .select(
+                  'SELECT coalesce(max(id),0) FROM authorized_queue_events',
+                )
+                .single
+                .values
+                .single
+            as int,
+  );
+
+  Future<DesktopBatchOutcome?> desktopOutcome(int batch, int after) =>
+      _use((db) {
+        final ending = db
+            .select(
+              '''
+        SELECT e.id, b.state, e.issue FROM authorized_queue_events e
+        JOIN authorized_batches b ON b.id=e.batch_id
+        WHERE e.batch_id=? AND e.id>? AND e.event IN ('drained','suspended')
+          AND e.id=(SELECT max(latest.id) FROM authorized_queue_events latest
+            WHERE latest.batch_id=e.batch_id)
+        ORDER BY e.id DESC LIMIT 1
+        ''',
+              [batch, after],
+            )
+            .singleOrNull;
+        if (ending == null) return null;
+        final counts = db
+            .select(
+              '''
+        SELECT count(*) AS total,
+          count(*) FILTER (WHERE outcome='done') AS succeeded,
+          count(*) FILTER (WHERE outcome IN ('failed','blocked')) AS failures
+        FROM authorized_batch_jobs WHERE batch_id=?
+        ''',
+              [batch],
+            )
+            .single;
+        final groups = db.select(
+          '''
+        SELECT playlist_id FROM authorized_batch_jobs
+        WHERE batch_id=? AND playlist_id IS NOT NULL
+        GROUP BY playlist_id HAVING count(*)=count(*) FILTER (WHERE outcome='done')
+        AND EXISTS (
+          SELECT 1 FROM authorized_queue_events e
+          JOIN authorized_batch_jobs recent
+            ON recent.job_id=e.job_id AND recent.batch_id=e.batch_id
+          WHERE e.batch_id=? AND e.id>? AND e.id<=? AND e.event='done'
+            AND recent.playlist_id=authorized_batch_jobs.playlist_id
+        )
+        ''',
+          [batch, batch, after, ending['id']],
+        );
+        return (
+          event: ending['id'] as int,
+          completed: ending['state'] == 'completed',
+          issue: ExecutionIssue.values
+              .where((issue) => issue.name == ending['issue'])
+              .firstOrNull,
+          total: counts['total'] as int,
+          succeeded: counts['succeeded'] as int,
+          failures: counts['failures'] as int,
+          completedPlaylists: groups.length,
+        );
+      });
 
   Future<List<QueueHistoryEvent>> history({int? job}) => _use(
     (db) => [

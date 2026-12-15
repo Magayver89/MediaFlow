@@ -11,7 +11,7 @@ $repo = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $fixture = Join-Path ([IO.Path]::GetFullPath($EvidenceDirectory)) 'schema-activation'
 $null = New-Item -ItemType Directory -Path $fixture -Force
 $original = Join-Path $fixture 'original'
-$archive = Join-Path $fixture 'schema15.zip'
+$archive = Join-Path $fixture 'synthetic-schema16.zip'
 $lab = Join-Path $fixture 'cli'
 $checkout = Join-Path ([IO.Path]::GetTempPath()) ('mediaflow-p06-r2-candidate-' + [Guid]::NewGuid().ToString('N').Substring(0, 8))
 $flutter = (Get-Command flutter.bat -CommandType Application | Select-Object -First 1).Source
@@ -54,7 +54,7 @@ function Copy-FixtureSource {
         throw 'A lista de migrações da fixture não foi reconhecida.'
     }
     $migration = @'
-  Migration(15, 'r2_fixture_not_for_distribution', r'''
+  Migration(16, 'r2_fixture_not_for_distribution', r'''
 CREATE TABLE r2_fixture_gate(value TEXT NOT NULL) STRICT;
 INSERT INTO r2_fixture_gate(value)
 SELECT CASE WHEN EXISTS(SELECT 1 FROM settings WHERE key='destination'
@@ -91,8 +91,8 @@ function New-SchemaFixture {
         project = 'Magayver89/MediaFlow'
         version = '0.1.2'
         architecture = 'windows-x64'
-        schema = 15
-        compatibleSourceSchemas = @(14)
+        schema = 16
+        compatibleSourceSchemas = @(15)
         files = @($inventory.files | ForEach-Object {
             @{ path = $_.path; bytes = $_.bytes; sha256 = $_.sha256.ToLowerInvariant() }
         })

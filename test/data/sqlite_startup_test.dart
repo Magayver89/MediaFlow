@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mediaflow/core/windows_path.dart';
 import 'package:mediaflow/data/file_appearance_repository.dart';
 import 'package:mediaflow/data/sqlite/media_database.dart';
+import 'package:mediaflow/data/sqlite/schema.dart';
 import 'package:mediaflow/data/sqlite/sqlite_infrastructure_settings.dart';
 import 'package:mediaflow/data/sqlite/sqlite_job_repository.dart';
 import 'package:mediaflow/data/sqlite/sqlite_library_repository.dart';
@@ -27,7 +28,7 @@ void main() {
       expect(file.existsSync(), isFalse);
       final status = await SqliteInfrastructureSettings(file.path).initialize();
       expect(status.problem, isNull);
-      expect(status.schemaVersion, 14);
+      expect(status.schemaVersion, mediaMigrations.last.version);
       expect(file.existsSync(), isTrue);
 
       final db = MediaDatabase.open(file);
@@ -36,7 +37,7 @@ void main() {
         db.connection
             .select('SELECT version FROM schema_migrations ORDER BY version')
             .map((row) => row['version']),
-        [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14],
+        List.generate(mediaMigrations.length, (index) => index + 1),
       );
     },
   );
@@ -136,7 +137,7 @@ void main() {
                   'SELECT version FROM schema_migrations ORDER BY version',
                 )
                 .map((row) => row['version']),
-            [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14],
+            List.generate(mediaMigrations.length, (index) => index + 1),
           );
         } finally {
           db.close();

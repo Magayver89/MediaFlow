@@ -42,7 +42,9 @@ final libraryFileStateProvider = FutureProvider.autoDispose
     );
 
 class DownloadsPage extends ConsumerStatefulWidget {
-  const DownloadsPage({super.key});
+  const DownloadsPage({super.key, this.searchFocus});
+
+  final FocusNode? searchFocus;
 
   @override
   ConsumerState<DownloadsPage> createState() => _DownloadsPageState();
@@ -72,6 +74,7 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
               ),
               const SizedBox(height: 8),
               TextField(
+                focusNode: widget.searchFocus,
                 decoration: const InputDecoration(
                   labelText: 'Pesquisar na biblioteca',
                   prefixIcon: Icon(Icons.search),

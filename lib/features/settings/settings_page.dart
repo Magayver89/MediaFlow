@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../domain/settings/appearance_preference.dart';
+import '../../core/desktop_preferences.dart';
 import '../catalog/catalog_providers.dart';
 import 'appearance_controller.dart';
 import 'diagnostics_panel.dart';
@@ -9,6 +10,7 @@ import 'conversion_panel.dart';
 import 'access_panel.dart';
 import 'technical_logs_panel.dart';
 import 'updates_panel.dart';
+import 'desktop_preferences_panel.dart';
 
 class SettingsPage extends ConsumerWidget {
   const SettingsPage({super.key});
@@ -98,6 +100,10 @@ class SettingsPage extends ConsumerWidget {
                 ),
               ),
             ),
+            if (ref.watch(desktopSessionEnabledProvider)) ...[
+              const SizedBox(height: 28),
+              const DesktopPreferencesPanel(),
+            ],
             const SizedBox(height: 28),
             const DiagnosticsPanel(),
             const SizedBox(height: 10),

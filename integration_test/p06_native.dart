@@ -914,7 +914,7 @@ void _registerP06R3VisualMatrix() {
     final healthRunner = _FailedApplicationHealth();
     final updater = ApplicationUpdates(database, releases, healthRunner);
     releases.appDownload = null;
-    releases.appArchive = applicationFixtureArchive(schema: 14);
+    releases.appArchive = applicationFixtureArchive(schema: 15);
     final release = (await releases.latest(
       UpdateComponent.mediaFlow,
       ProcessCancellation(),

@@ -24,6 +24,15 @@ final class YoutubeLink {
   final String? playlistId;
   bool get isMixed => videoId != null && playlistId != null;
 
+  String get canonical => isMixed
+      ? Uri.https('www.youtube.com', '/watch', {
+          'v': videoId!,
+          'list': playlistId!,
+        }).toString()
+      : target(
+          videoId == null ? QueryKind.playlist : QueryKind.video,
+        ).toString();
+
   static bool validVideoId(String? value) =>
       value != null && _video.hasMatch(value);
 

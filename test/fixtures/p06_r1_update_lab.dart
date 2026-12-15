@@ -419,7 +419,7 @@ Future<void> _verifyOlderSchema(
       original,
       updates.versions,
       version,
-      14,
+      mediaMigrations.last.version,
       registerStage: updates.journal.registerStage,
       registerEntry: updates.journal.registerEntry,
     ),
@@ -711,7 +711,8 @@ final class _StaleHealth implements ProcessRunner {
   }) async => ProcessReport(
     ProcessOutcome.exited,
     exitCode: 0,
-    stdout: 'MEDIAFLOW_HEALTH ${'0' * 48} 0.1.1 14\n',
+    stdout:
+        'MEDIAFLOW_HEALTH ${'0' * 48} 0.1.1 ${mediaMigrations.last.version}\n',
   );
 }
 

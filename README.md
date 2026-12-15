@@ -112,4 +112,8 @@ A revisão valida falhas e interrupções dos motores, a recuperação do atuali
 
 ## P07
 
-Referências de evolução da interface: [contrato visual e protótipo](docs/design/p07/README.md). P08 permanece bloqueada até homologação P07.
+**Vários links** abre uma revisão de vídeos e playlists com seleção, duplicados e escolha de escopo. A duração dos itens selecionados aparece no rodapé. Ctrl+L foca o link e Ctrl+F foca a pesquisa da área atual.
+
+Em **Configurações → Comportamento do aplicativo**, os controles de links copiados, minimização para a bandeja e notificações começam desativados. O monitor oferece links para revisão. A bandeja permite restaurar a mesma janela e controlar a fila. A saída com execução ativa pede confirmação.
+
+P08 permanece bloqueada até homologação P07. [Contrato visual e protótipo](docs/design/p07/README.md) · [Roteiro P07](docs/evidence/p07-usability-tray-notifications/ACCEPTANCE.md)

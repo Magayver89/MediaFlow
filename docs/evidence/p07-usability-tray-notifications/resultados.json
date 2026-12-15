@@ -1,0 +1,774 @@
+{
+  "status": "P07 BLOCKED",
+  "baseline": "0fe2ac0e7c636819155d616bd9ad044a57440cfd",
+  "ownerAcceptanceP06R3": 16,
+  "prototype": {
+    "scenarios": [
+      "Duração parcial e seleção sob filtro",
+      "Monitor opt-in, descarte, preenchimento e revisão conjunta simulados",
+      "Prévia, escopo, duplicidade, invalidação da revisão e autorização simulada",
+      "Atalhos, tema e navegação expansível",
+      "Bandeja, pausa, restauração, saída e notificações simuladas"
+    ],
+    "browser": "Edge isolado",
+    "onlyLoopbackFiles": 2,
+    "screenshots": 0
+  },
+  "schemaVersion": 15,
+  "productionMigrations1To14Preserved": true,
+  "local": {
+    "enforceLockfile": 0,
+    "format": 0,
+    "analyze": 0,
+    "flutter": {
+      "suite": "Unit",
+      "testExitCode": 0,
+      "sentinelsChecked": 4,
+      "isolatedProfileUnchanged": true,
+      "originalProfileUnchanged": true,
+      "passed": 263
+    },
+    "ntfs": {
+      "suite": "Publication",
+      "testExitCode": 0,
+      "sentinelsChecked": 4,
+      "isolatedProfileUnchanged": true,
+      "originalProfileUnchanged": true,
+      "passed": 13
+    },
+    "native": {
+      "suite": "Native",
+      "testExitCode": 0,
+      "sentinelsChecked": 4,
+      "isolatedProfileUnchanged": true,
+      "originalProfileUnchanged": true,
+      "passed": 21
+    },
+    "icon": {
+      "suite": "Icon",
+      "testExitCode": 0,
+      "sentinelsChecked": 4,
+      "isolatedProfileUnchanged": true,
+      "originalProfileUnchanged": true,
+      "passed": 1
+    },
+    "release": {
+      "peMachine": "0x8664",
+      "files": {
+        "MediaFlow.exe": {
+          "sha256": "585efaab223bcd5ebf717d901da864f0b62b086777732c53d5420891f4fb0a75",
+          "bytes": 152064
+        },
+        "MediaFlowProcessHost.exe": {
+          "sha256": "fa917903debdc45cb1ac8a5cc9e2c51c79caa4ca3eae0a4229eabdd1a2173eb3",
+          "bytes": 19968
+        },
+        "flutter_windows.dll": {
+          "sha256": "3168c546aeb0b0e6a77abc97e0de95b45d13ada150faaad6de75e79acaf3b050",
+          "bytes": 21284352
+        },
+        "sqlite3.dll": {
+          "sha256": "2bf39f2aadafdc59a90b260f582a8fccebc5b89eb94175fdbaa9148c1e1f084d",
+          "bytes": 1709056
+        }
+      },
+      "dllMatchesReleaseSdk": true
+    },
+    "engineInterruptions": {
+      "cases": [
+        {
+          "component": "ytDlp",
+          "checkpoint": "staging",
+          "activeBeforeRecovery": "1.0.0",
+          "activeAfterRecovery": "1.0.0",
+          "previousPreserved": true,
+          "knownPackageRemoved": true,
+          "unknownFilePreserved": true,
+          "processExitObserved": true,
+          "competingInstanceBlocked": true,
+          "uncertainPublicationBlocked": true,
+          "membersVerifiedTogether": 1,
+          "result": "PASS"
+        },
+        {
+          "component": "ytDlp",
+          "checkpoint": "committing",
+          "activeBeforeRecovery": "1.0.0",
+          "activeAfterRecovery": "1.0.0",
+          "previousPreserved": true,
+          "knownPackageRemoved": true,
+          "unknownFilePreserved": true,
+          "processExitObserved": true,
+          "uncommittedWalObserved": true,
+          "membersVerifiedTogether": 1,
+          "result": "PASS"
+        },
+        {
+          "component": "ytDlp",
+          "checkpoint": "committed",
+          "activeBeforeRecovery": "2.0.0",
+          "activeAfterRecovery": "2.0.0",
+          "previousPreserved": true,
+          "knownPackageRemoved": true,
+          "unknownFilePreserved": true,
+          "processExitObserved": true,
+          "membersVerifiedTogether": 1,
+          "result": "PASS"
+        },
+        {
+          "component": "ffmpeg",
+          "checkpoint": "staging",
+          "activeBeforeRecovery": "1.0.0",
+          "activeAfterRecovery": "1.0.0",
+          "previousPreserved": true,
+          "knownPackageRemoved": true,
+          "unknownFilePreserved": true,
+          "processExitObserved": true,
+          "competingInstanceBlocked": true,
+          "uncertainPublicationBlocked": true,
+          "membersVerifiedTogether": 2,
+          "result": "PASS"
+        },
+        {
+          "component": "ffmpeg",
+          "checkpoint": "committing",
+          "activeBeforeRecovery": "1.0.0",
+          "activeAfterRecovery": "1.0.0",
+          "previousPreserved": true,
+          "knownPackageRemoved": true,
+          "unknownFilePreserved": true,
+          "processExitObserved": true,
+          "uncommittedWalObserved": true,
+          "membersVerifiedTogether": 2,
+          "result": "PASS"
+        },
+        {
+          "component": "ffmpeg",
+          "checkpoint": "committed",
+          "activeBeforeRecovery": "2.0.0",
+          "activeAfterRecovery": "2.0.0",
+          "previousPreserved": true,
+          "knownPackageRemoved": true,
+          "unknownFilePreserved": true,
+          "processExitObserved": true,
+          "membersVerifiedTogether": 2,
+          "result": "PASS"
+        },
+        {
+          "component": "deno",
+          "checkpoint": "staging",
+          "activeBeforeRecovery": "1.0.0",
+          "activeAfterRecovery": "1.0.0",
+          "previousPreserved": true,
+          "knownPackageRemoved": true,
+          "unknownFilePreserved": true,
+          "processExitObserved": true,
+          "competingInstanceBlocked": true,
+          "uncertainPublicationBlocked": true,
+          "membersVerifiedTogether": 1,
+          "result": "PASS"
+        },
+        {
+          "component": "deno",
+          "checkpoint": "committing",
+          "activeBeforeRecovery": "1.0.0",
+          "activeAfterRecovery": "1.0.0",
+          "previousPreserved": true,
+          "knownPackageRemoved": true,
+          "unknownFilePreserved": true,
+          "processExitObserved": true,
+          "uncommittedWalObserved": true,
+          "membersVerifiedTogether": 1,
+          "result": "PASS"
+        },
+        {
+          "component": "deno",
+          "checkpoint": "committed",
+          "activeBeforeRecovery": "2.0.0",
+          "activeAfterRecovery": "2.0.0",
+          "previousPreserved": true,
+          "knownPackageRemoved": true,
+          "unknownFilePreserved": true,
+          "processExitObserved": true,
+          "membersVerifiedTogether": 1,
+          "result": "PASS"
+        }
+      ],
+      "exitCode": 0,
+      "sentinelsChecked": 4,
+      "originalProfileUnchanged": true,
+      "isolatedProfileUnchanged": true
+    },
+    "sqliteStandalone": {
+      "laboratory": "P06-R2 SQLite migration",
+      "productionSchemaChanged": false,
+      "sourceBeforeAndAfter": {
+        "sha256": "3c6f686a8ceaf1b41981d15ebeae5ebc7937aa9f11643f2d0c2108e9d5d72ec4",
+        "ntfsIdentitySha256": "9e11047c0b86105a8c4dd50add941e8fae3dff10ad08f6512eb97fcca58cdbbc",
+        "bytes": 397312
+      },
+      "committedWalSha256": "7144dc782b84cb4efd07c9be0835e786f1f00f2cb179e1e3173e893ee63b08f9",
+      "consistentBackup": {
+        "sha256": "4d51bce95384d56adeb2cda4d5e779e0b353a7566404dd251fb8f085a8707632",
+        "ntfsIdentitySha256": "d674952a0829b62bd14751b859bf5705b587b94e5fa8c005229adebcb722f2d7",
+        "bytes": 397312
+      },
+      "validatedCandidate": {
+        "sha256": "fced6e0160f4b6eab4de64c305693f1e2faa4ffde628ed9db94f2eebd9cbbd15",
+        "ntfsIdentitySha256": "e025334a6219086d29eea0d7d83bea07dbf87563443c72546505f9b91e8e560f",
+        "bytes": 401408
+      },
+      "currentDatabaseAfterUserWriteAndRollback": {
+        "sha256": "267b5687e84ea04f794164e1ea1b68991f4648b76ec1a024f6723816963718b6",
+        "ntfsIdentitySha256": "e025334a6219086d29eea0d7d83bea07dbf87563443c72546505f9b91e8e560f",
+        "bytes": 401408
+      },
+      "checks": {
+        "backupIncludesCommittedWal": "PASS",
+        "invalidBackupRejected": "PASS",
+        "failedMigrationWithoutChanges": "PASS",
+        "compatibleMigrationOnIsolatedCopy": "PASS",
+        "incompatibleBinaryRollbackRejected": "PASS",
+        "compatibleBinaryRollbackPreservesNewWrites": "PASS"
+      },
+      "interruption": {
+        "checkpoint": "G",
+        "interruptedProcess": "SQLite migration worker",
+        "processExitCode": -1,
+        "interruptedAfter": "DDL, migration ledger and user_version before COMMIT",
+        "journalBeforeAndAfter": "migrating with original database selected",
+        "activeBundle": "old-bundle",
+        "activeDatabase": "original",
+        "previousBundle": null,
+        "originalSchema": 14,
+        "stagingSchemaAfterRecovery": 14,
+        "stagingDatabaseBefore": {
+          "sha256": "4d51bce95384d56adeb2cda4d5e779e0b353a7566404dd251fb8f085a8707632",
+          "ntfsIdentitySha256": "4866dd1bd70854772e2b615d76314ef7643af4e6a2002f0c88803d7c6f24f517",
+          "bytes": 397312
+        },
+        "stagingDatabaseAfter": {
+          "sha256": "4d51bce95384d56adeb2cda4d5e779e0b353a7566404dd251fb8f085a8707632",
+          "ntfsIdentitySha256": "4866dd1bd70854772e2b615d76314ef7643af4e6a2002f0c88803d7c6f24f517",
+          "bytes": 397312
+        },
+        "preservedFiles": [
+          "original.db",
+          "offline-backup.db",
+          "interrupted.db"
+        ],
+        "integrityCheck": "ok",
+        "foreignKeyViolations": 0,
+        "result": "PASS",
+        "scope": "real Windows process and SQLite with synthetic schema only"
+      },
+      "productionEvolutionApproved": false
+    },
+    "applicationInterruptions": {
+      "scenarios": [
+        {
+          "scenario": "A",
+          "checkpoint": "intentRegistered",
+          "process": "Windows Job Object / worker do atualizador",
+          "processOutcome": "cancelled",
+          "before": "preparing",
+          "after": "recovery",
+          "bundles": {
+            "active": null,
+            "previous": null,
+            "candidate": null
+          },
+          "sqlite": {
+            "schema": 15,
+            "integrity": true,
+            "foreignKeyViolations": 0,
+            "sha256": "dd841c5441a656fbf8297c405f6532687a3fb863fb89208f43f895dc519f45c4",
+            "identitySha256": "cf42709ee09ed33eb17bc137cc10d6ddd62a9bd5125ab0cb1f2fd623b8845326"
+          },
+          "preservedFiles": [],
+          "result": "PASS"
+        },
+        {
+          "scenario": "B",
+          "checkpoint": "downloadRegistered",
+          "process": "Windows Job Object / worker do atualizador",
+          "processOutcome": "cancelled",
+          "before": "preparing",
+          "after": "recovery",
+          "bundles": {
+            "active": null,
+            "previous": null,
+            "candidate": null
+          },
+          "sqlite": {
+            "schema": 15,
+            "integrity": true,
+            "foreignKeyViolations": 0,
+            "sha256": "9924978944914487e39ca3f46c693226e66f7b21eacae26409276a46bb7ee4e5",
+            "identitySha256": "2795c8326b718299bed7e0b3aa18b45ba4c8a47b2f29c872e8e6b272988c4577"
+          },
+          "preservedFiles": [
+            "unknown.txt"
+          ],
+          "result": "PASS",
+          "limitation": "fluxo sintético sem provedor, gravação NTFS real"
+        },
+        {
+          "scenario": "C",
+          "checkpoint": "packageValidated",
+          "process": "Windows Job Object / worker do atualizador",
+          "processOutcome": "cancelled",
+          "before": "validated",
+          "after": "recovery",
+          "bundles": {
+            "active": null,
+            "previous": {
+              "version": "0.1.0",
+              "schema": 15,
+              "manifestSha256": "b6f543b96ea3a7fbee9cac682bc608ca66020395493a4758d8b1f49e33d20550",
+              "identitySha256": "69f79ba6c151689e6e8e8d2a3b53a9f2ece2dcb9373db977f4f13ae10db43867"
+            },
+            "candidate": {
+              "version": "0.1.1",
+              "schema": 15,
+              "manifestSha256": "330f891deeb02943e08a054f34ca33a99815d8da89059ffe82b3f02376397226",
+              "identitySha256": "4524a833945812b5fc9ef355ae6fda47cfdf45f2cfa327129278e3eaf8760de2"
+            }
+          },
+          "sqlite": {
+            "schema": 15,
+            "integrity": true,
+            "foreignKeyViolations": 0,
+            "sha256": "b61c4fbc7465895ab613a2ba97341658d2cedd05365f58736186880445908599",
+            "identitySha256": "47e718a8ac980516955ac31ae32a9fe35dc7f286f7a10439001a2c5ff34b5961"
+          },
+          "preservedFiles": [],
+          "result": "PASS",
+          "atomicRecord": "candidate + previous"
+        },
+        {
+          "scenario": "D",
+          "checkpoint": "previousVersionPreserved",
+          "process": "Windows Job Object / worker do atualizador",
+          "processOutcome": "cancelled",
+          "before": "validated",
+          "after": "recovery",
+          "bundles": {
+            "active": null,
+            "previous": {
+              "version": "0.1.0",
+              "schema": 15,
+              "manifestSha256": "b6f543b96ea3a7fbee9cac682bc608ca66020395493a4758d8b1f49e33d20550",
+              "identitySha256": "d59779748a8dadc593c90269052cd8f3c32612abfeedc758d2a5928d78ffc06d"
+            },
+            "candidate": {
+              "version": "0.1.1",
+              "schema": 15,
+              "manifestSha256": "330f891deeb02943e08a054f34ca33a99815d8da89059ffe82b3f02376397226",
+              "identitySha256": "38068f586a8dc1a45f99495d4964179bb03f0b707e9873baaf34e298e2edae72"
+            }
+          },
+          "sqlite": {
+            "schema": 15,
+            "integrity": true,
+            "foreignKeyViolations": 0,
+            "sha256": "e089b667df16aaa2e65b6f2e689ef779f75638eceeda80f8fa8d6b4c65db4cee",
+            "identitySha256": "3f2aa248969f8bacd1aaf3ce000d5cd7f67c5a82aff34b96a7aa17cd5354c71e"
+          },
+          "preservedFiles": [],
+          "result": "PASS",
+          "atomicRecord": "candidate + previous"
+        },
+        {
+          "scenario": "E",
+          "checkpoint": "provisionalSelection",
+          "process": "Windows Job Object / worker do atualizador",
+          "processOutcome": "cancelled",
+          "before": "opening",
+          "after": "openingFailed",
+          "bundles": {
+            "active": null,
+            "previous": {
+              "version": "0.1.0",
+              "schema": 15,
+              "manifestSha256": "b6f543b96ea3a7fbee9cac682bc608ca66020395493a4758d8b1f49e33d20550",
+              "identitySha256": "cdc115e3aab8a5cc939baeba525ca0ed1b3585b72b870cd106980cc3324c3aef"
+            },
+            "candidate": {
+              "version": "0.1.1",
+              "schema": 15,
+              "manifestSha256": "330f891deeb02943e08a054f34ca33a99815d8da89059ffe82b3f02376397226",
+              "identitySha256": "37e0b53d1cd8ae97d75dab02fe866ef31773bb50c0ec8709ecd2e6e383629d18"
+            }
+          },
+          "sqlite": {
+            "schema": 15,
+            "integrity": true,
+            "foreignKeyViolations": 0,
+            "sha256": "c0dc3b885c00ba28dead9983b992d06bf951a85c75bb96f045b87729c2949e8c",
+            "identitySha256": "e22e03d65d44a1cabf8ad9e2427d84e0b86211c93d78029dc712fcc12e22c675"
+          },
+          "preservedFiles": [],
+          "result": "PASS"
+        },
+        {
+          "scenario": "F",
+          "checkpoint": "awaitingOperationalProof",
+          "process": "Windows Job Object / worker do atualizador",
+          "processOutcome": "cancelled",
+          "before": "opening",
+          "after": "openingFailed",
+          "bundles": {
+            "active": null,
+            "previous": {
+              "version": "0.1.0",
+              "schema": 15,
+              "manifestSha256": "b6f543b96ea3a7fbee9cac682bc608ca66020395493a4758d8b1f49e33d20550",
+              "identitySha256": "76d449e4fd4380cd40b01ca088fa18b8947790faf3f827597e09f6f376b7600d"
+            },
+            "candidate": {
+              "version": "0.1.1",
+              "schema": 15,
+              "manifestSha256": "330f891deeb02943e08a054f34ca33a99815d8da89059ffe82b3f02376397226",
+              "identitySha256": "9b2efbaf91518ab0c1c05fbaafab0c3478ea1121d595323df9ec241d42e3ed2a"
+            }
+          },
+          "sqlite": {
+            "schema": 15,
+            "integrity": true,
+            "foreignKeyViolations": 0,
+            "sha256": "ff89c6537dd0c51ba7b107fc78130843b15438b3615d9b3a3688c37ed3ff8a56",
+            "identitySha256": "e13006d2db2aee0490d4fd767dd6cd3facbc7cb2e00d42c665213be9c77e8108"
+          },
+          "preservedFiles": [],
+          "result": "PASS",
+          "equivalent": "janela operacional pendente, após saúde preliminar"
+        },
+        {
+          "scenario": "H",
+          "checkpoint": "operationalProofReceived",
+          "process": "Windows Job Object / worker do atualizador",
+          "processOutcome": "cancelled",
+          "before": "opening",
+          "after": "openingFailed",
+          "bundles": {
+            "active": null,
+            "previous": {
+              "version": "0.1.0",
+              "schema": 15,
+              "manifestSha256": "b6f543b96ea3a7fbee9cac682bc608ca66020395493a4758d8b1f49e33d20550",
+              "identitySha256": "cb4729dac89c3c2f9f12090abbd3c88540dd628cc25b635071af239f57c08b37"
+            },
+            "candidate": {
+              "version": "0.1.1",
+              "schema": 15,
+              "manifestSha256": "330f891deeb02943e08a054f34ca33a99815d8da89059ffe82b3f02376397226",
+              "identitySha256": "a299ae2af729eedc2da1d9a0bd4823a5f32185201fba394ca3b30d7a61d2cbc9"
+            }
+          },
+          "sqlite": {
+            "schema": 15,
+            "integrity": true,
+            "foreignKeyViolations": 0,
+            "sha256": "d35ed26cdca4a3e48b7c4233a9cadd203ca81238f1afee0a5bb2f994919d72aa",
+            "identitySha256": "465ee63dec6979f24fdbb23c8bd64dd04e647b638d17c6cd6013e8f74e06bff1"
+          },
+          "preservedFiles": [],
+          "result": "PASS"
+        },
+        {
+          "scenario": "I",
+          "checkpoint": "rollbackProvisional",
+          "process": "Windows Job Object / worker do atualizador",
+          "processOutcome": "cancelled",
+          "before": "opening",
+          "after": "openingFailed",
+          "bundles": {
+            "active": {
+              "version": "0.1.1",
+              "schema": 15,
+              "manifestSha256": "330f891deeb02943e08a054f34ca33a99815d8da89059ffe82b3f02376397226",
+              "identitySha256": "b7163716622335ca8f59144f901e3cfe182b8f40b2f72facba5095ad7ef42e2e"
+            },
+            "previous": {
+              "version": "0.1.0",
+              "schema": 15,
+              "manifestSha256": "b6f543b96ea3a7fbee9cac682bc608ca66020395493a4758d8b1f49e33d20550",
+              "identitySha256": "63cca65e42ad42fd5a097043a532e0388b0485be90c67c1eb6a048b7dc8be310"
+            },
+            "candidate": {
+              "version": "0.1.0",
+              "schema": 15,
+              "manifestSha256": "b6f543b96ea3a7fbee9cac682bc608ca66020395493a4758d8b1f49e33d20550",
+              "identitySha256": "63cca65e42ad42fd5a097043a532e0388b0485be90c67c1eb6a048b7dc8be310"
+            }
+          },
+          "sqlite": {
+            "schema": 15,
+            "integrity": true,
+            "foreignKeyViolations": 0,
+            "sha256": "76f031fb97a5ddd37172be5b2a871295830264d4878f65b7094f190687715c01",
+            "identitySha256": "2bb84f6106c9f50ce6db603f586c56462243b3cd5590b61130cd09919f984fe1"
+          },
+          "preservedFiles": [],
+          "result": "PASS"
+        },
+        {
+          "scenario": "J",
+          "checkpoint": "confirmedBeforeCleanup",
+          "process": "Windows Job Object / worker do atualizador",
+          "processOutcome": "cancelled",
+          "before": "confirmed",
+          "after": "confirmed",
+          "bundles": {
+            "active": {
+              "version": "0.1.1",
+              "schema": 15,
+              "manifestSha256": "330f891deeb02943e08a054f34ca33a99815d8da89059ffe82b3f02376397226",
+              "identitySha256": "b39730cc96ec819d5a1be012ef39ec93184afc273066bbca9ff1ebbc44e5c663"
+            },
+            "previous": {
+              "version": "0.1.0",
+              "schema": 15,
+              "manifestSha256": "b6f543b96ea3a7fbee9cac682bc608ca66020395493a4758d8b1f49e33d20550",
+              "identitySha256": "d80a0bb8fa3a8812e6860d7515879af38618b73b1c4c4ef7fe7f8210777901d3"
+            },
+            "candidate": null
+          },
+          "sqlite": {
+            "schema": 15,
+            "integrity": true,
+            "foreignKeyViolations": 0,
+            "sha256": "12ca52075dc5e857c07edf7fca57f1b5411e9dacad5197b69cdff5671c517d9c",
+            "identitySha256": "99ddd85a467fa5ce4e012795fb7361da62b30b969cff8a30c9dfaec58aa05421"
+          },
+          "preservedFiles": [
+            "unknown.txt"
+          ],
+          "result": "PASS"
+        }
+      ],
+      "operationalHandoffExitCode": 0,
+      "sentinelCount": 4,
+      "originalProfileUnchanged": true,
+      "isolatedSentinelsUnchanged": true
+    },
+    "schemaEvolution": {
+      "originalProfileUnchanged": true,
+      "scenarios": [
+        {
+          "scenario": "success",
+          "originalSchema": 15,
+          "originalSha256": "15d8caf95516e7a05f5022659d7e648782c0406505b6e50a658a53c5b674d0e7",
+          "originalDataPreserved": true,
+          "journal": "confirmed",
+          "result": "PASS",
+          "selectedSchema": 16,
+          "selectedSha256AfterWrite": "15e3d039ad9be6fea030777c7d46e997a032be730950d97b82e1f12c67bce7ee",
+          "incompatibleRollbackRejected": true,
+          "olderLauncherDelegated": true
+        },
+        {
+          "scenario": "failure",
+          "originalSchema": 15,
+          "originalSha256": "7939405ffcf9af3d4d8578ac3df5dec3cc35e69d63c3be5de7c7921168fac94c",
+          "originalDataPreserved": true,
+          "journal": "openingFailed",
+          "result": "PASS"
+        },
+        {
+          "scenario": "interrupt",
+          "before": "migrating",
+          "after": "openingFailed",
+          "observedRollbackJournalBeforeCancellation": true,
+          "processOutcome": "cancelled",
+          "originalSchema": 15,
+          "originalSha256": "76479041aa8fc684750e57523ac7d1f771614afc531d6f0eca67430c83ade905",
+          "result": "PASS"
+        }
+      ],
+      "sentinelsChecked": 4,
+      "isolatedProfileUnchanged": true
+    },
+    "conversions": [
+      {
+        "case": "remux",
+        "height": 240,
+        "audioCodec": "aac",
+        "bitrate": 68,
+        "durationMs": 3000,
+        "coverAndUnicodeTags": true
+      },
+      {
+        "case": "recodificacao-muda",
+        "height": 240,
+        "audioCodec": null,
+        "bitrate": null,
+        "durationMs": 3000,
+        "coverAndUnicodeTags": false
+      },
+      {
+        "case": "faixas-separadas",
+        "height": 240,
+        "audioCodec": "aac",
+        "bitrate": 68,
+        "durationMs": 3000,
+        "coverAndUnicodeTags": false
+      },
+      {
+        "case": "mp3-320",
+        "height": null,
+        "audioCodec": "mp3",
+        "bitrate": 320,
+        "durationMs": 3000,
+        "coverAndUnicodeTags": false
+      },
+      {
+        "case": "mp3-192",
+        "height": null,
+        "audioCodec": "mp3",
+        "bitrate": 192,
+        "durationMs": 3000,
+        "coverAndUnicodeTags": true
+      },
+      {
+        "case": "mp3-128",
+        "height": null,
+        "audioCodec": "mp3",
+        "bitrate": 128,
+        "durationMs": 3000,
+        "coverAndUnicodeTags": false
+      },
+      {
+        "case": "mp3-224",
+        "height": null,
+        "audioCodec": "mp3",
+        "bitrate": 224,
+        "durationMs": 3000,
+        "coverAndUnicodeTags": false
+      },
+      {
+        "case": "mp3-144",
+        "height": null,
+        "audioCodec": "mp3",
+        "bitrate": 144,
+        "durationMs": 3024,
+        "coverAndUnicodeTags": false
+      },
+      {
+        "case": "mp3-8",
+        "height": null,
+        "audioCodec": "mp3",
+        "bitrate": 8,
+        "durationMs": 3024,
+        "coverAndUnicodeTags": false
+      },
+      {
+        "case": "mp3-225-rejeitado",
+        "origemPreservada": true
+      }
+    ],
+    "original": {
+      "fixture": {
+        "seconds": 3,
+        "width": 320,
+        "height": 240,
+        "fps": 24
+      },
+      "baselineMp4Medium": {
+        "elapsedMs": 239,
+        "bytes": 165634
+      },
+      "silentVideo": "verified",
+      "cases": [
+        {
+          "video": "h264",
+          "audio": "aac",
+          "extension": "mp4",
+          "streamCopy": true,
+          "elapsedMs": 84,
+          "bytes": 133134,
+          "sha256": "00aeb7d16c7beb7cd8fe38a2e3a0f3bd49d89cdb71ebc3be3568797b67aeccc6"
+        },
+        {
+          "video": "vp9",
+          "audio": "opus",
+          "extension": "webm",
+          "streamCopy": true,
+          "elapsedMs": 83,
+          "bytes": 138517,
+          "sha256": "b437b5aee1b601119cd17507d0d1ea0c7858efabbf4d1251fd5a4f69230b0b4d"
+        },
+        {
+          "video": "av1",
+          "audio": "opus",
+          "extension": "webm",
+          "streamCopy": true,
+          "elapsedMs": 96,
+          "bytes": 96634,
+          "sha256": "6ffa3d5c1b6617309574154ee5e00e9068e76deb0c4b110a2fb5fc10a14facac"
+        },
+        {
+          "video": "h264",
+          "audio": "opus",
+          "extension": "mkv",
+          "streamCopy": true,
+          "elapsedMs": 89,
+          "bytes": 133251,
+          "sha256": "2d6655e079e372f473cecca0399e088153f8e324e2b6892abea3f0a2b9ec9639"
+        },
+        {
+          "video": "h264",
+          "audio": "aac",
+          "extension": "mp4",
+          "streamCopy": false,
+          "elapsedMs": 3,
+          "bytes": 133134,
+          "sha256": "00aeb7d16c7beb7cd8fe38a2e3a0f3bd49d89cdb71ebc3be3568797b67aeccc6",
+          "fixtureSha256": "00aeb7d16c7beb7cd8fe38a2e3a0f3bd49d89cdb71ebc3be3568797b67aeccc6"
+        },
+        {
+          "video": "vp9",
+          "audio": "opus",
+          "extension": "webm",
+          "streamCopy": false,
+          "elapsedMs": 2,
+          "bytes": 138517,
+          "sha256": "b437b5aee1b601119cd17507d0d1ea0c7858efabbf4d1251fd5a4f69230b0b4d",
+          "fixtureSha256": "b437b5aee1b601119cd17507d0d1ea0c7858efabbf4d1251fd5a4f69230b0b4d"
+        }
+      ]
+    },
+    "subtitlesWindows": 3,
+    "desktop": {
+      "tray": "registro e restauração",
+      "idleSample": {
+        "visible": {
+          "wallMs": 1001,
+          "processCpuMs": 0,
+          "rssBytes": 472387584
+        },
+        "hidden": {
+          "wallMs": 1001,
+          "processCpuMs": 0,
+          "rssBytes": 473874432
+        },
+        "clipboardEnabled": false
+      },
+      "clipboardFeed": "injetada",
+      "notification": {
+        "shellAccepted": true,
+        "syntheticOpenEvent": true,
+        "actualDisplayGuaranteed": false,
+        "sentinelsChecked": 4
+      }
+    },
+    "widgetCaptures": {
+      "p06": 252,
+      "p07": 144,
+      "captureMethod": "RenderRepaintBoundary"
+    }
+  },
+  "hosted": null,
+  "ownerAcceptanceP07": null
+}

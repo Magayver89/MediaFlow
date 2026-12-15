@@ -5,6 +5,7 @@ import '../../core/windows_path.dart';
 import '../../domain/infrastructure/infrastructure_settings.dart';
 import '../../domain/execution/conversion_preferences.dart';
 import '../../domain/execution/queue_limits.dart';
+import '../../domain/settings/desktop_preference.dart';
 import '../../services/infrastructure/managed_bundle.dart';
 import '../../services/infrastructure/official_releases.dart';
 import 'media_database.dart';
@@ -107,6 +108,35 @@ final class SqliteInfrastructureSettings
     });
   }
 
+  static String _pathKey(InfrastructurePath path) => switch (path) {
+    InfrastructurePath.destination ||
+    InfrastructurePath.engineDirectory => path.name,
+    _ => 'engine.${path.name}',
+  };
+
+  Future<Set<DesktopPreference>> loadDesktopPreferences() =>
+      _withDatabase((db) {
+        final keys = db.connection
+            .select('SELECT key FROM desktop_preferences WHERE enabled=1')
+            .map((row) => row['key'])
+            .toSet();
+        return {
+          for (final option in DesktopPreference.values)
+            if (keys.contains(option.key)) option,
+        };
+      });
+
+  Future<void> saveDesktopPreference(DesktopPreference option, bool enabled) =>
+      _withDatabase((db) {
+        db.connection.execute(
+          '''
+          INSERT INTO desktop_preferences(key,enabled) VALUES (?,?)
+          ON CONFLICT(key) DO UPDATE SET enabled=excluded.enabled
+          ''',
+          [option.key, enabled ? 1 : 0],
+        );
+      });
+
   Future<ConversionPreferences> loadConversion() => _withDatabase(
     (db) => ConversionPreferences.decode(
       db.connection
@@ -149,11 +179,7 @@ final class SqliteInfrastructureSettings
   @override
   Future<void> setPath(InfrastructurePath key, WindowsPath? path) =>
       _withDatabase((db) {
-        final name = switch (key) {
-          InfrastructurePath.destination ||
-          InfrastructurePath.engineDirectory => key.name,
-          _ => 'engine.${key.name}',
-        };
+        final name = _pathKey(key);
         if (path == null) {
           db.connection.execute('DELETE FROM settings WHERE key = ?', [name]);
         } else {
